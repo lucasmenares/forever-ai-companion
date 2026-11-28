@@ -1254,6 +1254,28 @@ test('places in the AI answer become waypoint links only for a zone the game kno
   assert.equal(plain, 'Geh zu Rok Orhan (73.6, 45.0), dann Durotar (52.0, 43.0), nicht Nirgends (10.0, 10.0) oder Fehler (0.0, 200.0). [X]');
 });
 
+test('a short zone name (as in a flight path, "Hammerfall, Arathi") finds the one zone it starts', () => {
+  const maps = `
+    MAPS = { [1417] = { name = "Arathihochland", mapType = 3 }, [1461] = { name = "Arathibecken", mapType = 3 },
+             [1428] = { name = "Brennende Steppe", mapType = 3 }, [1427] = { name = "Sengende Schlucht", mapType = 3 },
+             [1411] = { name = "Durotar", mapType = 3 } }
+    NO_WAYPOINT = { [1461] = true } -- a battleground: no waypoint there
+    C_Map = C_Map or {}
+    C_Map.GetMapInfo = function(id) return MAPS[id] end
+    C_Map.CanSetUserWaypointOnMap = function(id) return not NO_WAYPOINT[id] end
+    C_Map.GetBestMapForUnit = function() return 1411 end
+    GetRealZoneText = function() return "Durotar" end
+  `;
+  const out = runLua(`
+    RESULT = ns.UI.RenderAnswer("{{way:Arathi|73.4|36.9|Doktor Gregory Victor}} {{way:Durotar|1|1|}} "
+      .. "{{way:Dur|1|1|Kurz}} {{way:S|1|1|Zwei}}")
+  `, {}, ALL_FILES, maps + RECORD_TEXT + PRELUDE_DRIVE);
+  assert.equal(out,
+    '|cff4fc3f7|Hfaiway:1417:73.4:36.9:Doktor Gregory Victor|h[Doktor Gregory Victor (73.4, 36.9)]|h|r '
+    + '|cff4fc3f7|Hfaiway:1411:1.0:1.0:Durotar|h[Durotar (1.0, 1.0)]|h|r Kurz (1.0, 1.0) Zwei (1.0, 1.0)',
+    'only the zone that takes a waypoint counts; under 4 letters stays plain text');
+});
+
 test('a new chat suggests questions about the game window that is open (vendor, auction house...)', () => {
   const out = runLua(`
     START()

@@ -167,12 +167,26 @@ local function wayLabel(zone, x, y, name)
 end
 
 -- Map ids by name, built once from the game's maps (zones and cities first).
-local mapIdsByName
+local mapIdsByName, zoneMaps
 local function normName(s) return (tostring(s or ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
+-- A short zone name, e.g. "Arathi" from the flight path "Hammerfall, Arathi":
+-- the one zone whose name starts with it and takes a waypoint, else none.
+local function zoneByShortName(key)
+  if #key < 4 then return nil end
+  local found
+  for _, z in ipairs(zoneMaps) do
+    if z.key:sub(1, #key) == key and z.key ~= key
+      and (not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(z.id)) then
+      if found and found ~= z.id then return nil end
+      found = z.id
+    end
+  end
+  return found
+end
 local function mapIdFor(zone)
   if not (C_Map and C_Map.GetMapInfo) then return nil end
   if not mapIdsByName then
-    mapIdsByName = {}
+    mapIdsByName, zoneMaps = {}, {}
     local zoneType = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
     for id = 1, 4000 do -- WoW Forever: highest uiMapID 2665
       local info = C_Map.GetMapInfo(id)
@@ -182,6 +196,7 @@ local function mapIdFor(zone)
         if not cur or (info.mapType == zoneType and cur.mapType ~= zoneType) then
           mapIdsByName[key] = { id = id, mapType = info.mapType }
         end
+        if info.mapType == zoneType then zoneMaps[#zoneMaps + 1] = { key = key, id = id } end
       end
     end
   end
@@ -193,7 +208,8 @@ local function mapIdFor(zone)
     if here then return here end
   end
   local hit = mapIdsByName[key]
-  return hit and hit.id or nil
+  if hit then return hit.id end
+  return zoneByShortName(key)
 end
 
 local function answerWayLink(body)
