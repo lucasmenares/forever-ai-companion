@@ -12,7 +12,7 @@ import {
 } from '../install.js';
 import { knowledgeReadme, sampleContext } from '../assets.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer } from '../prompt.js';
-import { ask, canSearch, sandboxDir } from '../providers.js';
+import { ask, canSearch, closeProviderSessions, sandboxDir } from '../providers.js';
 import { startWatcher } from '../watcher.js';
 import { authStatus, findClaudeCode, openInstall, openLogin } from '../claude-code.js';
 import {
@@ -598,6 +598,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
 
     stop() {
       stopAntigravityLogin();
+      closeProviderSessions().catch(() => {});
       beacon.stop();
       clearInterval(loginTimer);
       guideUpdates.stop();
