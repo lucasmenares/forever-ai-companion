@@ -5,13 +5,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadConfig, wowPaths } from '../src/config.js';
+import { loadConfig, wowPaths, applyPreset, DEFAULTS, merge, normalizeBaseUrl } from '../src/config.js';
 import { install } from '../src/install.js';
 import { handleRequest, readRequest } from '../src/watcher.js';
 import { cleanAnswer, buildSystem, flattenPrompt } from '../src/prompt.js';
 import { anthropicWebTools, ask, canSearch, openaiUsage } from '../src/providers.js';
 import { claudeCodeArgs } from '../src/providers.js';
-import { applyPreset } from '../src/config.js';
 import { t } from '../src/i18n.js';
 import { luaString as toLuaString } from '../src/inbox.js';
 import { encodePNG, renderGrid, runLua } from './helpers.js';
@@ -121,9 +120,9 @@ test('Grok: xAI with low reasoning effort, its reasoning tokens counted, out of 
   assert.equal(cfg.openai.baseUrl, 'https://api.x.ai/v1');
   assert.equal(cfg.openai.model, 'grok-4.3');
   assert.equal(applyPreset({ preset: 'grok', models: { grok: 'grok-4.7' } }).openai.model, 'grok-4.7');
-  // Each AI keeps its own reasoning; Ollama gets none.
+  // Each AI keeps its own reasoning; the OpenAI-compatible servers get none.
   assert.deepEqual(applyPreset({ ...cfg, preset: 'chatgpt' }).openai.params, { reasoning_effort: 'low' });
-  assert.equal(applyPreset({ ...cfg, preset: 'ollama' }).openai.params, null);
+  assert.equal(applyPreset({ ...cfg, preset: 'openai' }).openai.params, null);
   const subs = { efforts: { 'claude-code': 'high', codex: 'medium', claude: 'medium' } };
   assert.equal(applyPreset({ ...subs, preset: 'claude-code', claudeCode: { effort: 'low' } }).claudeCode.effort, 'high');
   assert.equal(applyPreset({ ...subs, preset: 'codex', codex: { effort: 'low' } }).codex.effort, 'medium');
@@ -181,6 +180,54 @@ test('Grok: xAI with low reasoning effort, its reasoning tokens counted, out of 
   // OpenAI already counts reasoning inside completion_tokens: unchanged.
   assert.deepEqual(openaiUsage({ prompt_tokens: 10, completion_tokens: 50, total_tokens: 60, completion_tokens_details: { reasoning_tokens: 40 } }), { input: 10, cached: 0, output: 50 });
 });
+test('a local server that is not running says where it tried instead of "fetch failed"', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+  try {
+    const cfg = applyPreset({ preset: 'openai', bases: { openai: 'http://localhost:9231/v1' }, timeoutMs: 5000 });
+    await assert.rejects(
+      ask(cfg, 's', []),
+      { message: t('apiUnreachable', { url: 'http://localhost:9231/v1/chat/completions' }) },
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+test('the OpenAI-compatible preset: any server, editable address, ollama configs migrate', () => {
+  // "localhost:1234/v1" gains its scheme, trailing slashes go, empty resets.
+  assert.equal(normalizeBaseUrl(' localhost:1234/v1/ '), 'http://localhost:1234/v1');
+  assert.equal(normalizeBaseUrl('https://openrouter.ai/api/v1'), 'https://openrouter.ai/api/v1');
+  assert.equal(normalizeBaseUrl('   '), '');
+
+  // The saved address (bases) wins over the preset default; empty resets to it.
+  const cfg = applyPreset(merge(DEFAULTS, { preset: 'openai', bases: { openai: 'http://192.168.1.50:8080/v1' } }));
+  assert.equal(cfg.provider, 'openai');
+  assert.equal(cfg.openai.baseUrl, 'http://192.168.1.50:8080/v1');
+  assert.equal(cfg.openai.model, 'llama3.2', 'the default endpoint is Ollama\'s, with its usual model');
+  assert.equal(applyPreset(merge(DEFAULTS, { preset: 'openai' })).openai.baseUrl, 'http://localhost:11434/v1');
+  assert.equal(applyPreset(merge(DEFAULTS, { preset: 'openai', bases: { openai: null } })).openai.baseUrl, 'http://localhost:11434/v1');
+
+  // An old config with the Ollama card migrates: same endpoint, same model.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-cfg-'));
+  const file = path.join(dir, 'config.json');
+  fs.writeFileSync(file, JSON.stringify({ preset: 'ollama', models: { ollama: 'mistral' } }));
+  const migrated = loadConfig(file);
+  assert.equal(migrated.preset, 'openai');
+  assert.equal(migrated.openai.baseUrl, 'http://localhost:11434/v1');
+  assert.equal(migrated.openai.model, 'mistral');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+test('contextTools is a boolean switch in the config', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-ct-'));
+  const file = path.join(dir, 'config.json');
+  fs.writeFileSync(file, JSON.stringify({ contextTools: true }));
+  assert.equal(loadConfig(file).contextTools, true);
+  fs.writeFileSync(file, JSON.stringify({ contextTools: false }));
+  assert.equal(loadConfig(file).contextTools, false);
+  fs.writeFileSync(file, JSON.stringify({}));
+  assert.equal(loadConfig(file).contextTools, false, 'the default is off');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
 test('each assistant has its own personality over the same rules', () => {
   const fizzi = buildSystem('', 'fizzi');
   const rizzik = buildSystem('', 'rizzik');
@@ -197,6 +244,14 @@ test('each assistant has its own personality over the same rules', () => {
   assert.match(es, /client is in Spanish/);
   assert.match(buildSystem('', 'rizzik', { client: { locale: 'esMX' } }), /Rizzik Bujíaveloz/, 'old addons: from the client locale');
   assert.match(fizzi, /client is in English/);
+});
+test('the data doc follows the character data tools: inline by default, pulled when on', () => {
+  const inline = buildSystem('', 'fizzi');
+  assert.match(inline, /Every question comes with a JSON of the character's state/);
+  assert.ok(!inline.includes('only carries the core sections'), 'no tools: nothing about pulling');
+  const pulled = buildSystem('', 'fizzi', { contextTools: true });
+  assert.match(pulled, /only carries the core sections/, 'the JSON no longer carries the heavy sections');
+  assert.match(pulled, /pull the sections you need/, 'so the doc points at the tools');
 });
 test('the AI knows WoW Forever and searches only when it can', () => {
   const withSearch = buildSystem('', 'fizzi', { canSearch: true });

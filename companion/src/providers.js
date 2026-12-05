@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { flattenPrompt } from './prompt.js';
+import { anthropicTools, openaiTools } from './context-tools.js';
+import { MCP_SERVER_NAME, contextMcpPayload, contextMcpSpawn } from './mcp.js';
 import { findClaudeCode, spawnArgs } from './claude-code.js';
 import { err, t } from './i18n.js';
 import {
@@ -50,6 +52,71 @@ export function canSearch(cfg) {
   return cfg.webSearch !== false && ['claude-code', 'anthropic', 'codex', 'antigravity'].includes(cfg.provider);
 }
 
+// Providers that pull context with tools when the switch is on: the API
+// providers inside ask()'s tool loop; claude-code and codex through a
+// per-question MCP server (see mcp.js). Antigravity has no MCP settings we
+// could set for one question, so it always gets the full inline context.
+export function supportsContextTools(cfg) {
+  return cfg.contextTools === true && ['anthropic', 'openai', 'claude-code', 'codex'].includes(cfg.provider);
+}
+
+// Tool rounds per question (pauses and pulls share the count). On the last
+// one the send goes out with no tools at all, so the loop ends in an answer
+// and never in an error: tool_choice values are not portable across the
+// OpenAI-compatible servers, but an absent tools field is.
+export const TOOL_ROUNDS_MAX = 8;
+
+// The tool loop shared by the API providers. `send` performs one request and
+// returns a normalized step: stop 'tool_use' (serve `toolCalls`), 'pause' (a
+// web search paused server-side, resumed at most 3 times) or 'done'; `resume`
+// is the assistant message to append to the conversation when continuing.
+// `toolMessages(results)` shapes the answered calls back into provider
+// messages; `execute` serves one call (null = no tools to serve). The loop
+// owns the round cap and tracks usage plus the model's last words, for when
+// the final response has none.
+export async function runToolLoop({ send, toolMessages, execute, messages, onThink }) {
+  let usage = null;
+  let lastText = '';
+  const note = (step) => {
+    if (step.usage) usage = addUsage(usage, step.usage);
+    if (step.text) lastText = step.text;
+  };
+  const round = async (convo, opts) => {
+    const started = Date.now();
+    const step = await send(convo, opts);
+    onThink?.(Math.round((Date.now() - started) / 1000));
+    return step;
+  };
+  let convo = messages;
+  let step = await round(convo, {});
+  note(step);
+  let pauses = 0;
+  let rounds = 0;
+  let served = 0;
+  while (step.stop === 'pause' || (execute && step.stop === 'tool_use')) {
+    if (step.stop === 'pause') {
+      if (++pauses > 3) break;
+      convo = [...convo, step.resume];
+    } else {
+      const results = [];
+      for (const call of step.toolCalls) {
+        results.push({ id: call.id || `tool_${served++}`, text: await execute(call.name, call.args) });
+      }
+      if (!results.length) break;
+      convo = [...convo, step.resume, ...toolMessages(results)];
+    }
+    if (++rounds >= TOOL_ROUNDS_MAX) {
+      if (step.stop !== 'tool_use') break;
+      step = await round(convo, { noTools: true });
+      note(step);
+      break;
+    }
+    step = await round(convo, {});
+    note(step);
+  }
+  return { step, text: step.text || lastText, usage };
+}
+
 // Server-side web tools for the Claude API. The newest variants (dynamic
 // filtering) need Opus/Sonnet 4.6 or later; Haiku uses the basic web search.
 export function anthropicWebTools(model) {
@@ -60,38 +127,61 @@ export function anthropicWebTools(model) {
   ];
 }
 
-async function anthropic(cfg, system, messages) {
+// Pins each send's last message as a rolling cache breakpoint, so the next
+// round of the tool loop reads everything before it as a cache hit.
+const cacheTail = (msgs) => {
+  const last = msgs[msgs.length - 1];
+  if (!last || !Array.isArray(last.content) || !last.content.length) return msgs;
+  const content = last.content.slice();
+  content[content.length - 1] = { ...content[content.length - 1], cache_control: { type: 'ephemeral' } };
+  return [...msgs.slice(0, -1), { ...last, content }];
+};
+
+// Input tokens include the cache reads and the cache writes.
+const anthropicUsage = (u) => {
+  if (!u) return null;
+  const cached = u.cache_read_input_tokens || 0;
+  return tokenUsage((u.input_tokens || 0) + cached + (u.cache_creation_input_tokens || 0), cached, u.output_tokens);
+};
+
+async function anthropic(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const c = cfg.anthropic;
-  const client = new Anthropic(c.apiKey ? { apiKey: c.apiKey } : {});
+  const client = deps.client || new Anthropic(c.apiKey ? { apiKey: c.apiKey } : {});
+  const sys = dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system;
   const params = {
     model: c.model,
     max_tokens: c.maxTokens,
     // Stable prefix (rules + server knowledge) first so it can be cached.
-    system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
-    messages,
+    system: [{ type: 'text', text: sys, cache_control: { type: 'ephemeral' } }],
     output_config: { effort: c.effort },
   };
   if (canSearch(cfg)) params.tools = anthropicWebTools(c.model);
-  const send = (p) => (c.fallbacks && FALLBACK_MODELS.has(c.model)
-    ? client.beta.messages.create({ ...p, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, { timeout: cfg.timeoutMs })
-    : client.messages.create(p, { timeout: cfg.timeoutMs }));
-  let response;
-  let usage = null;
-  const count = (r) => {
-    const u = r?.usage;
-    if (!u) return;
-    const cached = u.cache_read_input_tokens || 0;
-    usage = addUsage(usage, tokenUsage((u.input_tokens || 0) + cached + (u.cache_creation_input_tokens || 0), cached, u.output_tokens));
+  if (dataPlane) params.tools = [...(params.tools || []), ...anthropicTools()];
+  // One normalized step per response, so runToolLoop can drive the loop.
+  const send = async (convo, { noTools } = {}) => {
+    const body = { ...params, messages: cacheTail(convo) };
+    // The forced last round carries no tools: with nothing declared, the model
+    // can only answer from what the pulls gave it.
+    if (noTools) delete body.tools;
+    const response = await (c.fallbacks && FALLBACK_MODELS.has(c.model)
+      ? client.beta.messages.create({ ...body, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, { timeout: cfg.timeoutMs })
+      : client.messages.create(body, { timeout: cfg.timeoutMs }));
+    const content = response.content || [];
+    return {
+      stop: response.stop_reason === 'pause_turn' ? 'pause' : response.stop_reason === 'tool_use' ? 'tool_use' : 'done',
+      // With web search the answer comes in several text blocks (one per citation).
+      text: content.filter((b) => b.type === 'text').map((b) => b.text).join(''),
+      usage: anthropicUsage(response.usage),
+      toolCalls: content.filter((b) => b.type === 'tool_use').map((b) => ({ id: b.id, name: b.name, args: b.input ?? {} })),
+      resume: { role: 'assistant', content: response.content },
+      raw: response,
+    };
   };
+  const toolMessages = (results) => [{ role: 'user', content: results.map((r) => ({ type: 'tool_result', tool_use_id: r.id, content: r.text })) }];
+  let out;
   try {
-    response = await send(params);
-    count(response);
-    // A long web search can pause the turn: send it back and the server resumes.
-    for (let i = 0; i < 3 && response.stop_reason === 'pause_turn'; i++) {
-      response = await send({ ...params, messages: [...messages, { role: 'assistant', content: response.content }] });
-      count(response);
-    }
+    out = await runToolLoop({ send, toolMessages, execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null, messages, onThink: deps.onThink });
   } catch (error) {
     if (error instanceof Anthropic.AuthenticationError) {
       throw err('claudeBadKey');
@@ -106,50 +196,106 @@ async function anthropic(cfg, system, messages) {
     }
     throw error;
   }
-  if (response.stop_reason === 'refusal') {
+  if (out.step.raw.stop_reason === 'refusal') {
     throw err('refused');
   }
-  // With web search the answer comes in several text blocks (one per citation).
-  let text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
-  if (response.stop_reason === 'max_tokens') text += ' [...]';
-  return { text, model: response.model, usage };
+  if (out.step.raw.stop_reason === 'max_tokens') return { text: `${out.text} [...]`, model: out.step.raw.model, usage: out.usage };
+  return { text: out.text, model: out.step.raw.model, usage: out.usage };
 }
 
 // Waits between tries when the provider is overloaded (503) or hiccups (500).
 export const BUSY_RETRY_MS = [2000, 5000];
 
-async function openaiCompatible(cfg, system, messages) {
+// Tool arguments arrive as a JSON string; broken ones become {}.
+function parseToolArgs(raw) {
+  try {
+    const args = JSON.parse(raw || '{}');
+    return args && typeof args === 'object' && !Array.isArray(args) ? args : {};
+  } catch {
+    return {};
+  }
+}
+
+async function openaiCompatible(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const c = cfg.openai;
   const key = c.apiKey || (c.apiKeyEnv && process.env[c.apiKeyEnv]);
   const signal = AbortSignal.timeout(cfg.timeoutMs);
-  const send = () => fetch(`${c.baseUrl.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify({ ...(c.params || {}), model: c.model, messages: [{ role: 'system', content: system }, ...messages] }),
-    signal,
-  });
-  let res = await send();
-  for (const wait of cfg.busyRetryMs ?? BUSY_RETRY_MS) {
-    if (res.status !== 503 && res.status !== 500) break;
-    await res.body?.cancel();
-    await new Promise((r) => setTimeout(r, wait));
-    res = await send();
-  }
-  if (res.status === 503) throw err('apiBusy');
-  const failure = res.ok ? '' : await res.text();
-  // No credit left (xAI answers 403, OpenAI 429 "insufficient_quota"): not a wrong key.
-  if ([402, 403, 429].includes(res.status) && /credit|insufficient_quota|spending limit|billing/i.test(failure)) throw err('apiNoCredit');
-  if (res.status === 401 || res.status === 403 || (res.status === 400 && /api[_ ]?key/i.test(failure))) {
-    throw err('badKey');
-  }
-  if (res.status === 429) throw err('apiRateLimit');
-  // The provider retired the model (Gemini: "models/x is no longer available").
-  if (res.status === 404 && /model/i.test(failure)) throw err('modelGone', { model: c.model });
-  if (!res.ok) throw new Error(`HTTP ${res.status}: ${failure.slice(0, 300)}`);
-  const json = await res.json();
-  const text = json.choices?.[0]?.message?.content;
+  const url = `${c.baseUrl.replace(/\/$/, '')}/chat/completions`;
+  const headers = { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) };
+  const sendRaw = async (body) => {
+    const payload = JSON.stringify(body);
+    const doFetch = () => fetch(url, { method: 'POST', headers, body: payload, signal }).catch((e) => {
+      // A server that is off, or a wrong port or address: say so instead of
+      // the raw "fetch failed". The question's own timeout keeps its error.
+      if (e?.name === 'AbortError' || e?.name === 'TimeoutError') throw e;
+      throw err('apiUnreachable', { url });
+    });
+    let res = await doFetch();
+    for (const wait of cfg.busyRetryMs ?? BUSY_RETRY_MS) {
+      if (res.status !== 503 && res.status !== 500) break;
+      await res.body?.cancel();
+      await new Promise((r) => setTimeout(r, wait));
+      res = await doFetch();
+    }
+    if (res.status === 503) throw err('apiBusy');
+    const failure = res.ok ? '' : await res.text();
+    // No credit left (xAI answers 403, OpenAI 429 "insufficient_quota"): not a wrong key.
+    if ([402, 403, 429].includes(res.status) && /credit|insufficient_quota|spending limit|billing/i.test(failure)) throw err('apiNoCredit');
+    if (res.status === 401 || res.status === 403 || (res.status === 400 && /api[_ ]?key/i.test(failure))) {
+      throw err('badKey');
+    }
+    if (res.status === 429) throw err('apiRateLimit');
+    // The provider retired the model (Gemini: "models/x is no longer available").
+    if (res.status === 404 && /model/i.test(failure)) throw err('modelGone', { model: c.model });
+    if (!res.ok) {
+      const e = new Error(`HTTP ${res.status}: ${failure.slice(0, 300)}`);
+      e.status = res.status;
+      throw e;
+    }
+    return res.json();
+  };
+
+  const tools = dataPlane ? openaiTools() : null;
+  const sys = dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system;
+  const base = { ...(c.params || {}), model: c.model };
+  let callSeq = 0;
+  // One normalized step per response, so runToolLoop can drive the loop.
+  const send = async (convo, { noTools } = {}) => {
+    const body = {
+      ...base,
+      ...(!noTools && tools ? { tools } : {}),
+      messages: [{ role: 'system', content: sys }, ...convo],
+    };
+    const json = await sendRaw(body);
+    const msg = json.choices?.[0]?.message;
+    const rawCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
+    // A server that omits the call ids gets stable ones here, so the replayed
+    // assistant message and the tool results always pair up.
+    const calls = rawCalls.map((call) => ({
+      id: call.id || `call_${callSeq++}`,
+      name: String(call.function?.name || ''),
+      args: parseToolArgs(call.function?.arguments),
+    }));
+    return {
+      stop: calls.length ? 'tool_use' : 'done',
+      text: msg?.content,
+      usage: openaiUsage(json.usage),
+      toolCalls: calls,
+      resume: {
+        role: 'assistant',
+        content: msg?.content ?? null,
+        ...(msg?.reasoning_content ? { reasoning_content: msg.reasoning_content } : {}),
+        ...(calls.length
+          ? { tool_calls: calls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } })) }
+          : {}),
+      },
+      raw: json,
+    };
+  };
+  const toolMessages = (results) => results.map((r) => ({ role: 'tool', tool_call_id: r.id, content: r.text }));
+  const { step, text, usage } = await runToolLoop({ send, toolMessages, execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null, messages, onThink: deps.onThink });
   if (!text) throw err('noText');
-  return { text, model: json.model || c.model, usage: openaiUsage(json.usage) };
+  return { text, model: step.raw.model || c.model, usage };
 }
 
 // OpenAI counts reasoning inside completion_tokens; xAI (Grok) doesn't, but
@@ -198,22 +344,27 @@ export function sandboxDir() {
 
 // Arguments for `claude -p` so it behaves as a plain chat model, not as a
 // coding agent: our own system prompt instead of Claude Code's (which alone
-// is ~38k tokens of the plan's limit per question), no tools, no MCP servers,
-// no user/project settings, skills or CLAUDE.md, and nothing saved to
-// ~/.claude/projects.
-export function claudeCodeArgs(c, systemFile, shell, { webSearch = false } = {}) {
+// is ~38k tokens of the plan's limit per question), no user/project settings,
+// skills or CLAUDE.md, and nothing saved to ~/.claude/projects. Built-in tools
+// are web search only (nothing else, allowed without asking); with the tools
+// on, the one MCP server is ours (mcp.js), serving this question's character data.
+export function claudeCodeArgs(c, systemFile, shell, { webSearch = false, mcpConfig = null } = {}) {
   const empty = shell ? '""' : '';
-  // Web search only (no files, no commands), allowed without asking.
-  const tools = webSearch ? ['--tools', 'WebSearch,WebFetch', '--allowedTools', 'WebSearch,WebFetch'] : ['--tools', empty];
   const args = [
     '-p', '--output-format', 'json',
     '--system-prompt-file', systemFile,
     '--no-session-persistence',
-    ...tools,
+    ...(webSearch ? ['--tools', 'WebSearch,WebFetch'] : ['--tools', empty]),
+  ];
+  const allowed = [webSearch ? 'WebSearch,WebFetch' : null, mcpConfig ? `mcp__${MCP_SERVER_NAME}` : null]
+    .filter(Boolean).join(',');
+  if (allowed) args.push('--allowedTools', allowed);
+  if (mcpConfig) args.push('--mcp-config', mcpConfig);
+  args.push(
     '--strict-mcp-config',
     '--setting-sources', empty,
     '--disable-slash-commands',
-  ];
+  );
   if (c.model && c.model !== 'default') args.push('--model', c.model);
   if (c.effort) args.push('--effort', c.effort);
   args.push(...(c.extraArgs || []));
@@ -227,18 +378,29 @@ function prettyModel(id) {
 }
 
 // Claude Code CLI: uses the account you are logged into (Pro/Max subscription).
-async function claudeCode(cfg, system, messages) {
+async function claudeCode(cfg, system, messages, req, dataPlane = null) {
   const c = cfg.claudeCode;
   const found = findClaudeCode(c.bin);
   if (!found) {
     throw err('claudeMissing');
   }
   const { file, shell } = spawnArgs(found.path);
+  const stamp = `${process.pid}-${Date.now()}`;
   // The system prompt goes in a file: with the server knowledge it can be far
   // longer than a Windows command line allows.
-  const systemFile = path.join(sandboxDir(), `system-${process.pid}-${Date.now()}.txt`);
-  fs.writeFileSync(systemFile, system);
-  const args = claudeCodeArgs(c, systemFile, shell, { webSearch: canSearch(cfg) });
+  const systemFile = path.join(sandboxDir(), `system-${stamp}.txt`);
+  fs.writeFileSync(systemFile, dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system);
+  // The context tools ride as one MCP server over this question's snapshot:
+  // the CLI pulls sections itself while it answers (see mcp.js).
+  let snapshotFile = null;
+  let mcpConfigFile = null;
+  if (dataPlane) {
+    snapshotFile = path.join(sandboxDir(), `context-${stamp}.json`);
+    mcpConfigFile = path.join(sandboxDir(), `mcp-${stamp}.json`);
+    fs.writeFileSync(snapshotFile, JSON.stringify(contextMcpPayload(dataPlane)));
+    fs.writeFileSync(mcpConfigFile, JSON.stringify({ mcpServers: { [MCP_SERVER_NAME]: contextMcpSpawn(snapshotFile) } }));
+  }
+  const args = claudeCodeArgs(c, systemFile, shell, { webSearch: canSearch(cfg), mcpConfig: mcpConfigFile });
   let out;
   try {
     out = await run(file, args, flattenPrompt(null, messages), cfg.timeoutMs, sandboxDir(), shell);
@@ -248,6 +410,8 @@ async function claudeCode(cfg, system, messages) {
     if (!out) throw e;
   } finally {
     fs.rmSync(systemFile, { force: true });
+    if (snapshotFile) fs.rmSync(snapshotFile, { force: true });
+    if (mcpConfigFile) fs.rmSync(mcpConfigFile, { force: true });
   }
   let json;
   try {
@@ -298,7 +462,7 @@ Do not run commands or read or write files: nothing on this PC helps answer. Ans
 let codexLogin = { ok: false, at: 0 };
 
 // Codex CLI: uses the ChatGPT Plus / Pro plan you are signed into.
-async function codex(cfg, system, messages) {
+async function codex(cfg, system, messages, req, dataPlane = null) {
   const c = cfg.codex;
   const found = findCodex(c.bin);
   if (!found) {
@@ -315,9 +479,19 @@ async function codex(cfg, system, messages) {
   const stamp = `${process.pid}-${Date.now()}`;
   const instructionsFile = path.join(work, `codex-system-${stamp}.txt`);
   const outFile = path.join(work, `codex-answer-${stamp}.txt`);
-  fs.writeFileSync(instructionsFile, `${system}\n\n${CODEX_NOTE}`);
+  fs.writeFileSync(instructionsFile, `${system}\n\n${dataPlane ? `${dataPlane.systemSection()}\n\n` : ''}${CODEX_NOTE}`);
+  // The context tools ride as one MCP server over this question's snapshot
+  // (see mcp.js): Codex pulls sections itself while it answers.
+  let snapshotFile = null;
+  if (dataPlane) {
+    snapshotFile = path.join(work, `codex-context-${stamp}.json`);
+    fs.writeFileSync(snapshotFile, JSON.stringify(contextMcpPayload(dataPlane)));
+  }
   const call = (disable) => {
-    const args = codexArgs(c, { instructionsFile, outFile, workDir: work, webSearch: canSearch(cfg), disable });
+    const args = codexArgs(c, {
+      instructionsFile, outFile, workDir: work, webSearch: canSearch(cfg), disable,
+      mcp: snapshotFile ? contextMcpSpawn(snapshotFile) : null,
+    });
     return run(file, shell ? shellQuote(args) : args, flattenPrompt(null, messages), cfg.timeoutMs, work, shell);
   };
   let out;
@@ -333,6 +507,7 @@ async function codex(cfg, system, messages) {
     throw e;
   } finally {
     fs.rmSync(instructionsFile, { force: true });
+    if (snapshotFile) fs.rmSync(snapshotFile, { force: true });
   }
   const parsed = parseCodexEvents(out);
   let text = parsed.text;
@@ -444,8 +619,11 @@ async function echo(cfg, system, messages, req) {
 
 const PROVIDERS = { anthropic, openai: openaiCompatible, 'claude-code': claudeCode, codex, antigravity, echo };
 
-export async function ask(cfg, system, messages, req) {
+// dataPlane: the question's context tools (context-tools.js); null = full
+// inline context, no tools. deps: test seams (deps.client replaces the
+// Anthropic SDK client).
+export async function ask(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const fn = PROVIDERS[cfg.provider];
   if (!fn) throw new Error(`Unknown provider "${cfg.provider}". Use: ${Object.keys(PROVIDERS).join(', ')}`);
-  return fn(cfg, system, messages, req);
+  return fn(cfg, system, messages, req, dataPlane, deps);
 }

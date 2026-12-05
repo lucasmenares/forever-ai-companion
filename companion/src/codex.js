@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import { macTerminal, shQuote, spawnArgs, visibleConsole } from './claude-code.js';
+import { MCP_SERVER_NAME } from './mcp.js';
 import { t } from './i18n.js';
 import { env } from './config.js';
 import { installDir, powershell } from './app/system.js';
@@ -535,13 +536,16 @@ export function rejectedCodexFeatures(text) {
 }
 
 // TOML literal string ('...'): no escapes, so Windows paths work as they are.
-const tomlLiteral = (s) => `'${String(s).replace(/\\/g, '/').replace(/'/g, '')}'`;
+const tomlLiteral = (s) => {
+  const v = String(s).replace(/\\/g, '/');
+  return v.includes("'") ? `'''${v}'''` : `'${v}'`;
+};
 
 // Arguments for `codex exec` so it behaves as a plain chat model, not as a
 // coding agent: our own instructions instead of Codex's (~22k characters),
 // read-only, no user config/rules/AGENTS.md/skills, nothing saved to disk.
 // The question goes in on stdin ("-").
-export function codexArgs(c, { instructionsFile, outFile, workDir, webSearch = false, disable = CODEX_DISABLE }) {
+export function codexArgs(c, { instructionsFile, outFile, workDir, webSearch = false, disable = CODEX_DISABLE, mcp = null }) {
   const args = [
     'exec', '--json', '--ephemeral', '--skip-git-repo-check', '--ignore-user-config', '--ignore-rules',
     '--sandbox', 'read-only', '--cd', workDir, '--output-last-message', outFile,
@@ -552,6 +556,13 @@ export function codexArgs(c, { instructionsFile, outFile, workDir, webSearch = f
     '-c', 'skills.bundled.enabled=false',
     '-c', "personality='none'",
   ];
+  // One MCP server serving this question's context snapshot (see ../mcp.js).
+  if (mcp) {
+    args.push(
+      '-c', `mcp_servers.${MCP_SERVER_NAME}.command=${tomlLiteral(mcp.command)}`,
+      '-c', `mcp_servers.${MCP_SERVER_NAME}.args=[${mcp.args.map(tomlLiteral).join(',')}]`,
+    );
+  }
   if (c.effort) args.push('-c', `model_reasoning_effort=${tomlLiteral(c.effort)}`);
   if (c.model && c.model !== 'default') args.push('--model', c.model);
   for (const f of disable) args.push('--disable', f);

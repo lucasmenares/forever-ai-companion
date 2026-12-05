@@ -4,3 +4,4 @@ companion/state.json
 companion/dist/
 *.log
 companion/context-cache.json
+.idea/
