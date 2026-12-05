@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { EFFORTS, PRESETS, env, presetEffort, envVar, loadConfig, readUserConfig, saveConfig, wowPaths } from '../config.js';
+import { EFFORTS, PRESETS, env, normalizeBaseUrl, presetEffort, envVar, loadConfig, readUserConfig, saveConfig, wowPaths } from '../config.js';
 import { startBeacon } from '../beacon.js';
 import { findWowDirs, isWowRunning, isWowRunningAsync, normalizeWowDir } from '../detect.js';
 import {
@@ -105,7 +105,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
   function addEvent(e) {
     if (e.type === 'problem') {
       events.push({ id: `p${Date.now()}`, who: 'Forever AI Companion', question: t('unreadableQuestion'), ok: false, answer: e.message, pending: false, time: new Date().toISOString() });
-      while (events.length > 20) events.shift();
+      while (events.length > 60) events.shift();
       return;
     }
     if (e.type === 'answer') {
@@ -113,8 +113,13 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (q) Object.assign(q, { ok: e.ok, answer: e.answer, pending: false, tokens: e.tokens || null });
       return;
     }
+    if (e.type === 'tool' || e.type === 'think') {
+      const q = events.find((x) => x.id === e.id);
+      if (q) q.timeline = [...(q.timeline || []), e.type === 'tool' ? { kind: 'tool', tool: e.tool } : { kind: 'think', seconds: e.seconds }].slice(-40);
+      return;
+    }
     events.push({ ...e, pending: true, time: new Date().toISOString() });
-    while (events.length > 20) events.shift();
+    while (events.length > 60) events.shift();
   }
 
   // The addon under the project's previous name stays while the game runs (it
@@ -300,11 +305,15 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
           provider: cfg.provider,
           keys: Object.fromEntries(Object.keys(PRESETS).map((p) => [p, mask(cfg.keys?.[p])])),
           models: cfg.models || {},
+          bases: cfg.bases || {},
+          baseDefaults: Object.fromEntries(Object.entries(PRESETS).filter(([, v]) => v.baseUrl).map(([k, v]) => [k, v.baseUrl])),
           defaults: Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [k, v.model || null])),
           // Reasoning chosen for each AI that has it, and the recommended one.
           efforts: Object.fromEntries(Object.keys(PRESETS).filter((k) => PRESETS[k].effort).map((k) => [k, presetEffort(cfg, k)])),
           effortDefaults: Object.fromEntries(Object.entries(PRESETS).filter(([, v]) => v.effort).map(([k, v]) => [k, v.effort])),
           webSearch: cfg.webSearch !== false,
+          // The AI pulls the heavy context sections with tools (see providers.js).
+          contextTools: Boolean(cfg.contextTools),
           // Why the chosen AI can't answer yet: "need-ai" (no AI or no key),
           // "need-login" (Claude Code / Codex signed out), or null.
           issue: ['need-ai', 'need-login'].includes(notReadyReason()) ? notReadyReason() : null,
@@ -357,6 +366,10 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       save({ webSearch: Boolean(enabled) });
       return { webSearch: Boolean(enabled) };
     },
+    setContextTools({ enabled }) {
+      save({ contextTools: Boolean(enabled) });
+      return { contextTools: Boolean(enabled) };
+    },
     closeAction() { return cfg.closeAction || 'ask'; },
     setCloseAction({ action }) {
       if (!['ask', 'tray', 'quit'].includes(action)) throw err('unknownOption');
@@ -386,11 +399,14 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       return { wowRunning: isWowRunning() };
     },
 
-    setAI({ preset, apiKey, model, effort }) {
+    setAI({ preset, apiKey, model, effort, baseUrl }) {
       if (!PRESETS[preset]) throw err('unknownAI');
       const patch = { preset };
       if (typeof apiKey === 'string' && apiKey.trim()) patch.keys = { [preset]: apiKey.trim() };
       if (typeof model === 'string') patch.models = { [preset]: model.trim() || null };
+      // The server address for the OpenAI-compatible preset; empty resets it
+      // to the preset's default.
+      if (typeof baseUrl === 'string') patch.bases = { [preset]: normalizeBaseUrl(baseUrl) || null };
       if (PRESETS[preset].effort && EFFORTS.includes(effort)) patch.efforts = { [preset]: effort };
       if (PRESETS[preset].needsKey && !patch.keys && !cfg.keys?.[preset]) {
         throw err('pasteKey');

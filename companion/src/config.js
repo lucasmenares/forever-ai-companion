@@ -49,7 +49,7 @@ export const DEFAULTS = {
     apiKey: null, // null = use ANTHROPIC_API_KEY
     fallbacks: true,
   },
-  // Any OpenAI-compatible API: OpenAI, Gemini, Grok, Ollama, LM Studio, OpenRouter...
+  // Any OpenAI-compatible API: OpenAI, Gemini, Grok, local servers, OpenRouter...
   openai: {
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-5-mini',
@@ -63,11 +63,13 @@ export const DEFAULTS = {
   // Antigravity CLI (`agy`) with a Google account or Google AI Pro / Ultra plan.
   antigravity: { bin: 'agy', model: 'default', effort: 'low', extraArgs: [] },
 
-  // Set by the app window: "claude" | "chatgpt" | "gemini" | "grok" | "ollama" | "claude-code" | "codex" | "antigravity" | "echo".
+  // Set by the app window: "claude" | "chatgpt" | "gemini" | "grok" | "openai" (any
+  // OpenAI-compatible server: Ollama, LM Studio, MLX, llama.cpp...) | "claude-code" | "codex" | "antigravity" | "echo".
   // When set, it overrides provider/anthropic/openai above (see PRESETS).
   preset: null,
   keys: {},
   models: {},
+  bases: {},  // Server address per preset, for the OpenAI-compatible one (see PRESETS).
   efforts: {}, // reasoning per preset: "low" | "medium" | "high"
 
   slots: 50,
@@ -78,6 +80,9 @@ export const DEFAULTS = {
 
   // Let the AI search the web when it needs to (Claude, Codex, Antigravity).
   webSearch: true,
+
+  // Whether tool calls are exposed/enabled for the model to use. false - include all data inline in the prompt
+  contextTools: false,
 
   // Where the up-to-date WoW Forever guide is published (see src/guide.js).
   // The app downloads it every few hours; null = only the guide inside the app.
@@ -100,7 +105,9 @@ export const DEFAULTS = {
 // refuses a kind it does not know (see watcher.js).
 export const PROACTIVE_KINDS = ['level', 'zone', 'dungeon', 'profession', 'talents'];
 
-function merge(base, over) {
+// Deep-merges user settings over the defaults: objects merge key by key,
+// everything else is replaced. Exported for the tests.
+export function merge(base, over) {
   if (!over || typeof over !== 'object' || Array.isArray(over)) return over ?? base;
   const out = { ...base };
   for (const [k, v] of Object.entries(over)) {
@@ -132,7 +139,8 @@ export const PRESETS = {
   // took 5-28 s, 3.8 Flash 32-73 s.
   gemini: { provider: 'openai', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-4-hydrogen', needsKey: true, effort: 'low' },
   grok: { provider: 'openai', baseUrl: 'https://api.x.ai/v1', model: 'grok-4.3', needsKey: true, effort: 'low' },
-  ollama: { provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.2', needsKey: false },
+  // Any OpenAI-compatible server, local or remote
+  openai: { provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.2', needsKey: false },
   'claude-code': { provider: 'claude-code', model: 'sonnet', needsKey: false, effort: 'low' },
   codex: { provider: 'codex', model: 'default', needsKey: false, effort: 'low' },
   antigravity: { provider: 'antigravity', model: 'default', needsKey: false, effort: 'low' },
@@ -153,17 +161,26 @@ export function presetEffort(cfg, preset = cfg.preset) {
   return EFFORTS.includes(chosen) ? chosen : p.effort;
 }
 
+// "localhost:1234/v1" -> "http://localhost:1234/v1"; trims and drops trailing
+// slashes. Empty stays empty (reset to the preset's default address).
+export function normalizeBaseUrl(url) {
+  let u = String(url || '').trim().replace(/\/+$/, '');
+  if (u && !/^https?:\/\//i.test(u)) u = `http://${u}`;
+  return u;
+}
+
 export function applyPreset(cfg) {
   const p = PRESETS[cfg.preset];
   if (!p) return cfg;
   const key = cfg.keys?.[cfg.preset] || null;
   const model = cfg.models?.[cfg.preset] || p.model;
+  const base = cfg.bases?.[cfg.preset] || p.baseUrl;
   cfg.provider = p.provider;
   const effort = presetEffort(cfg);
   if (p.provider === 'anthropic') {
     cfg.anthropic = { ...cfg.anthropic, apiKey: key, model, ...(effort ? { effort } : {}) };
   } else if (p.provider === 'openai') {
-    cfg.openai = { ...cfg.openai, baseUrl: p.baseUrl, model, apiKey: key, apiKeyEnv: null, params: effort ? { reasoning_effort: effort } : null };
+    cfg.openai = { ...cfg.openai, baseUrl: base, model, apiKey: key, apiKeyEnv: null, params: effort ? { reasoning_effort: effort } : null };
   } else if (p.provider === 'claude-code') {
     cfg.claudeCode = { ...cfg.claudeCode, model, ...(effort ? { effort } : {}) };
   } else if (p.provider === 'codex') {
@@ -185,6 +202,12 @@ function writeConfig(file, data) {
 export function loadConfig(file = configFile()) {
   const saved = readUserConfig(file);
   const { cfg: user, plainFound } = revealSecrets(saved);
+  // Transfer old configs to new `openai` spec on load
+  if (user.preset === 'ollama') {
+    user.preset = 'openai';
+    user.bases = { openai: 'http://localhost:11434/v1', ...user.bases };
+    if (user.models?.ollama) user.models = { openai: user.models.ollama, ...user.models };
+  }
   // Keys saved as plain text (earlier versions, or typed into config.json): encrypt them now.
   if (plainFound && secretsProtected()) {
     try { writeConfig(file, sealSecrets(saved)); } catch { /* left as is; retried on the next start */ }

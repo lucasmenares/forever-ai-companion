@@ -3,6 +3,11 @@ import { loadConfig, resolveWowDir } from '../src/config.js';
 import { ensureAddon, isAddonInstalled } from '../src/install.js';
 import { startWatcher } from '../src/watcher.js';
 import { loadKnowledge } from '../src/prompt.js';
+import { maybeRunContextMcpServer } from '../src/mcp.js';
+
+// The AI CLIs spawn this script as a one-question MCP server (see src/mcp.js):
+// serve the snapshot and exit, before any watcher starts.
+if (await maybeRunContextMcpServer()) process.exit(0);
 
 const log = (...a) => console.log(`[${new Date().toLocaleTimeString()}]`, ...a);
 
