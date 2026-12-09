@@ -1276,6 +1276,26 @@ test('a short zone name (as in a flight path, "Hammerfall, Arathi") finds the on
     'only the zone that takes a waypoint counts; under 4 letters stays plain text');
 });
 
+test('a longer made-up zone name ("Tirisfallichtungen") finds the zone whose name it starts with', () => {
+  const maps = `
+    MAPS = { [1420] = { name = "Tirisfal", mapType = 3 }, [1411] = { name = "Durotar", mapType = 3 },
+             [1458] = { name = "Unterstadt", mapType = 3 } }
+    C_Map = C_Map or {}
+    C_Map.GetMapInfo = function(id) return MAPS[id] end
+    C_Map.CanSetUserWaypointOnMap = function() return true end
+    C_Map.GetBestMapForUnit = function() return 1411 end
+    GetRealZoneText = function() return "Durotar" end
+  `;
+  const out = runLua(`
+    RESULT = ns.UI.RenderAnswer("{{way:Tirisfallichtungen|83.2|69.6|Werg Thickblade}} {{way:Durotarx|1|1|}} "
+      .. "{{way:Tiri|1|1|Kurz}}")
+  `, {}, ALL_FILES, maps + RECORD_TEXT + PRELUDE_DRIVE);
+  assert.equal(out,
+    '|cff4fc3f7|Hfaiway:1420:83.2:69.6:Werg Thickblade|h[Werg Thickblade (83.2, 69.6)]|h|r '
+    + '|cff4fc3f7|Hfaiway:1411:1.0:1.0:Durotarx|h[Durotarx (1.0, 1.0)]|h|r '
+    + '|cff4fc3f7|Hfaiway:1420:1.0:1.0:Kurz|h[Kurz (1.0, 1.0)]|h|r');
+});
+
 test('a new chat suggests questions about the game window that is open (vendor, auction house...)', () => {
   const out = runLua(`
     START()

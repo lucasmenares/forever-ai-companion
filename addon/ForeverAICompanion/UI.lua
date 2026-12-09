@@ -171,17 +171,28 @@ local mapIdsByName, zoneMaps
 local function normName(s) return (tostring(s or ""):lower():gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")) end
 -- A short zone name, e.g. "Arathi" from the flight path "Hammerfall, Arathi":
 -- the one zone whose name starts with it and takes a waypoint, else none.
+-- Or a longer one the AI made up from the zone's name, e.g. "Tirisfallichtungen"
+-- for "Tirisfal": the zone with the longest name it starts with (5+ letters).
 local function zoneByShortName(key)
   if #key < 4 then return nil end
+  local function canWay(id) return not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(id) end
   local found
   for _, z in ipairs(zoneMaps) do
-    if z.key:sub(1, #key) == key and z.key ~= key
-      and (not C_Map.CanSetUserWaypointOnMap or C_Map.CanSetUserWaypointOnMap(z.id)) then
+    if z.key:sub(1, #key) == key and z.key ~= key and canWay(z.id) then
       if found and found ~= z.id then return nil end
       found = z.id
     end
   end
-  return found
+  if found then return found end
+  local best, bestLen, tie
+  for _, z in ipairs(zoneMaps) do
+    local n = #z.key
+    if n >= 5 and n < #key and key:sub(1, n) == z.key and canWay(z.id) then
+      if not bestLen or n > bestLen then best, bestLen, tie = z.id, n, false
+      elseif n == bestLen and z.id ~= best then tie = true end
+    end
+  end
+  return (not tie) and best or nil
 end
 local function mapIdFor(zone)
   if not (C_Map and C_Map.GetMapInfo) then return nil end
