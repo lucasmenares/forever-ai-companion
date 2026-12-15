@@ -182,19 +182,16 @@ export function topicSections(body) {
 
 const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'what', 'where', 'que', 'como', 'donde', 'para', 'por', 'los', 'las', 'del', 'una', 'uno', 'con', 'wow', 'forever']);
 
-// The sections that match the question best (and the player's zone, race and
-// class a little), within `budget` characters.
-export function selectTopics(guide, { question = '', context = null, budget = TOPICS_BUDGET } = {}) {
-  const sections = topicSections(guide?.body);
-  if (!sections.length) return '';
-  const q = normalizeText(question);
-  const ch = context?.character || {};
-  const pos = context?.position || {};
-  const around = normalizeText([pos.zone, pos.subzone, ch.race, ch.raceToken, ch.class, context?.pet?.family]
-    .filter(Boolean).join(' | '));
-  const words = q.trim().split(' ').filter(Boolean);
+// Score how well `query` (a question or a topic lookup) matches each section:
+// its title, keywords and body text. `around` is normalized text like the
+// player's zone, race or class, giving weak keyword hints. Returns the
+// sections with any match, best first: [{ s, i, score }].
+export function rankTopicSections(sections, query, around = '') {
+  const q = normalizeText(query);
+  const titleQ = q.trim();
+  const words = titleQ.split(' ').filter(Boolean);
   const qWords = new Set(words.filter((w) => w.length > 3 && !STOP.has(w)));
-  // Names in the question (an item, an NPC, a quest: "felbough arm", "hemet
+  // Names in the query (an item, an NPC, a quest: "felbough arm", "hemet
   // nesingwary") found anywhere in a section's text, not just its keywords.
   const names = new Set();
   for (let n = 2; n <= 4; n++) {
@@ -204,18 +201,37 @@ export function selectTopics(guide, { question = '', context = null, budget = TO
       if (gram.join(' ').length >= 8) names.add(` ${gram.join(' ')} `);
     }
   }
-  const scored = sections.map((s, i) => {
-    let score = 0;
-    for (const k of s.keywords) {
-      if (q.includes(k)) score += k.trim().includes(' ') ? 4 : 3;
-      else if (around.includes(k)) score += 1;
-    }
-    for (const w of normalizeText(s.title).trim().split(' ')) if (qWords.has(w)) score += 1;
-    let named = 0;
-    for (const name of names) if (s.plain.includes(name)) named++;
-    score += Math.min(named, 3) * 3;
-    return { s, i, score };
-  });
+  return sections
+    .map((s, i) => {
+      let score = 0;
+      const title = normalizeText(s.title).trim();
+      if (title && titleQ && (title.includes(titleQ) || titleQ.includes(title))) score += 8;
+      for (const k of s.keywords) {
+        const kw = k.trim();
+        if (q.includes(k)) score += kw.includes(' ') ? 4 : 3;
+        else if (around.includes(k)) score += 1;
+        else if (titleQ.length >= 4 && kw.split(' ').some((w) => w.startsWith(titleQ))) score += 2;
+      }
+      for (const w of title.split(' ')) if (qWords.has(w)) score += 1;
+      if (titleQ.length >= 4 && s.plain.includes(q)) score += 3;
+      let named = 0;
+      for (const name of names) if (s.plain.includes(name)) named++;
+      score += Math.min(named, 3) * 3;
+      return { s, i, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i);
+}
+
+// The sections that match the question best (and the player's zone, race and
+// class a little), within `budget` characters.
+export function selectTopics(guide, { question = '', context = null, budget = TOPICS_BUDGET } = {}) {
+  const sections = topicSections(guide?.body);
+  if (!sections.length) return '';
+  const ch = context?.character || {};
+  const pos = context?.position || {};
+  const around = normalizeText([pos.zone, pos.subzone, ch.race, ch.raceToken, ch.class, context?.pet?.family]
+    .filter(Boolean).join(' | '));
   const picked = [];
   let used = 0;
   const take = (s) => {
@@ -223,10 +239,8 @@ export function selectTopics(guide, { question = '', context = null, budget = TO
     picked.push(s);
     used += s.text.length;
   };
-  scored.filter((x) => x.s.always).forEach((x) => take(x.s));
-  scored.filter((x) => !x.s.always && x.score > 0)
-    .sort((a, b) => b.score - a.score || a.i - b.i)
-    .forEach((x) => take(x.s));
+  sections.filter((s) => s.always).forEach(take);
+  rankTopicSections(sections, question, around).forEach((x) => take(x.s));
   // Keep the guide's order so related sections read together.
   return picked.sort((a, b) => sections.indexOf(a) - sections.indexOf(b)).map((s) => s.text).join('\n\n');
 }

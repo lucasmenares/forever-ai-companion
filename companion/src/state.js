@@ -7,9 +7,9 @@ const stateFile = () => path.join(env.dataDir, 'state.json');
 export function loadState(file = stateFile()) {
   try {
     const s = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return { nextSig: s.nextSig || 1, answers: s.answers || [], processed: s.processed || [] };
+    return { nextSig: s.nextSig || 1, answers: s.answers || [], processed: s.processed || [], chats: s.chats || {} };
   } catch {
-    return { nextSig: 1, answers: [], processed: [] };
+    return { nextSig: 1, answers: [], processed: [], chats: {} };
   }
 }
 

@@ -12,7 +12,9 @@ import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, playerLang } from './prompt.js';
 import { guideFreshness } from './guide.js';
-import { ask, canSearch } from './providers.js';
+import { ask, canSearch, supportsContextTools } from './providers.js';
+import { contextServer } from './context-tools.js';
+import { loadSession, rememberTurn } from './session.js';
 import { loadState, saveState } from './state.js';
 import { loadContextCache, resolveContext, saveContextCache } from './context-cache.js';
 import { startScreenReader } from './screen-reader.js';
@@ -39,7 +41,7 @@ export function readRequest(file) {
 
 export async function handleRequest(req, {
   cfg, paths, state, system, save = saveState, log = () => {}, onEvent = () => {},
-  contextCache = {}, saveCache = () => {}, probeMonitor = null,
+  contextCache = {}, saveCache = () => {}, probeMonitor = null, topics = null,
 }) {
   if (state.processed.includes(req.id)) return null;
   state.processed.push(req.id);
@@ -74,6 +76,31 @@ export async function handleRequest(req, {
     return null;
   }
 
+  // Why the addon could not read some sections: for the log, not for the AI.
+  // Dropped before the context snapshot is built so the tools never serve it.
+  const diagnostics = req.context?.diagnostics;
+  if (diagnostics !== undefined) delete req.context.diagnostics;
+
+  // Providers with the character data tools on pull the heavy sections with
+  // tools; proactive tips keep the full context inline. Built after
+  // resolveContext, so the snapshot holds the complete rehydrated context.
+  const gated = !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg);
+  const dataPlane = gated ? contextServer(req, { topics }) : null;
+  if (dataPlane) {
+    const serve = dataPlane.call.bind(dataPlane);
+    dataPlane.call = (name, args) => {
+      onEvent({ type: 'tool', id: req.id, tool: name });
+      return serve(name, args);
+    };
+  }
+  // Session replay rides the same gate (see session.js).
+  if (gated) req.session = loadSession(state, req);
+  if (!req.probeStart && !req.probe) {
+    log(dataPlane
+      ? 'Context tools on: the question carries only the core; the rest is one tool call away.'
+      : `Context tools off (${cfg.contextTools === true ? `the "${cfg.provider}" provider cannot serve tools` : 'switch is off in the app window'}): the question carries the full character data.`);
+  }
+
   const ch = req.context?.character || {};
   const who = `${ch.name ?? '?'} (${ch.class ?? '?'} ${ch.level ?? '?'})` +
     (req.chat?.title ? ` · chat «${req.chat.title}»` : '');
@@ -81,13 +108,12 @@ export async function handleRequest(req, {
   if (req.context && typeof req.context === 'object') {
     log(`Secciones enviadas: ${sentNow.filter((k) => k !== 'diagnostics').join(', ') || '(ninguna)'}` +
       ` · sin cambios: ${Object.keys(req.same || {}).join(', ') || '(ninguna)'}`);
-    // Why the addon could not read some sections: for the log, not for the AI.
-    if (req.context.diagnostics) {
-      log(`Sections with errors in the game: ${JSON.stringify(req.context.diagnostics)}`);
-      delete req.context.diagnostics;
+    if (diagnostics) {
+      log(`Sections with errors in the game: ${JSON.stringify(diagnostics)}`);
     }
   }
-  onEvent({ type: 'question', id: req.id, who, question: req.question });
+  onEvent({ type: 'question', id: req.id, who, chat: req.chat?.title || null, question: req.question });
+  const onThink = (seconds) => onEvent({ type: 'think', id: req.id, seconds });
   const started = Date.now();
   let answer;
   try {
@@ -99,7 +125,7 @@ export async function handleRequest(req, {
       })
       : req.probe && probeMonitor
       ? { ...(await probeReport(req.probe, probeMonitor)), model: 'prueba de canales' }
-      : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () => ask(cfg, typeof system === 'function' ? system(req) : system, buildMessages(req), req));
+      : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () => ask(cfg, typeof system === 'function' ? system(req) : system, buildMessages(req, { contextTools: Boolean(dataPlane) }), req, dataPlane, { onThink }));
     answer = { id: req.id, ok: true, answer: cleanAnswer(text) || t('emptyAnswer'), model };
     // Tokens the answer used, shown in the game under the answer.
     if (usage) answer.tokens = { i: usage.input, c: usage.cached, o: usage.output };
@@ -108,6 +134,13 @@ export async function handleRequest(req, {
   } catch (e) {
     answer = { id: req.id, ok: false, answer: `Error: ${e.message}` };
     log(`Error: ${e.message}`);
+  }
+  if (dataPlane) {
+    const used = dataPlane.stats();
+    if (used.calls) log(`Context tools: ${used.calls} call(s), ${(used.bytes / 1024).toFixed(1)} KB served.`);
+  }
+  if (gated && answer.ok && answer.answer) {
+    rememberTurn(state, req, req.question, answer.answer);
   }
   onEvent({ type: 'answer', id: req.id, who, question: req.question, ok: answer.ok, answer: plainAnswer(answer.answer), tokens: answer.tokens || null });
 
@@ -139,6 +172,9 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     return buildSystem(knowledge, req.assistant, {
       canSearch: canSearch(cfg), client, lang: req.lang,
       question: req.question, context: req.context, proactive: req.proactive, ...(guide ? { guide } : {}), ...(topics ? { topics } : {}),
+      // Same gate handleRequest applies: with the tools on, the question's JSON
+      // carries only the core sections, and the data doc must say so.
+      contextTools: !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg),
     });
   };
   const contextCache = loadContextCache();
@@ -151,6 +187,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     queue = queue
       .then(() => handleRequest(req, {
         cfg, paths, state, system, log, onEvent, contextCache, saveCache: saveContextCache, probeMonitor,
+        topics: guides?.topics?.() ?? null,
       }))
       .catch((e) => log(`Error: ${e.message}`));
     return queue;

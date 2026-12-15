@@ -54,6 +54,7 @@ export function createServer(controller, {
     knowledge: () => controller.openKnowledge(),
     'close-action': (body) => controller.setCloseAction(body),
     'web-search': (body) => controller.setWebSearch(body),
+    'context-tools': (body) => controller.setContextTools(body),
     'window-closed': (body) => {
       const closedAt = Date.now();
       pages.delete(String(body?.page || ''));

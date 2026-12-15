@@ -52,8 +52,11 @@ The player's game client is in Spanish (locale in "client.locale", e.g. es-MX): 
 The player's game client is in German (locale deDE): names of zones, quests, items and NPCs in the JSON are in German. Answer in the language of the question (normally German) and use those same German names, the ones the player sees. Prefer the names in the JSON and the ones the player wrote; if you only know an English name, say it is the English name. Talk to the player only in German: no English words or nicknames (for Rizzik: mostly "Partner", with "Chef" and "Kumpel" for variety; never "pal" or "boss"). The JSON field names and the guide are in English; use the German client's terms instead, e.g. Beast Training = Wildtierausbildung, training points = Ausbildungspunkte, autocast = Autocast (automatisch wirken), flight master = Flugmeister, flight map = Flugkarte.`,
 };
 
-const DATA = `## The data you receive
-Every question comes with a JSON of the character's state, read from the game at that moment. Sections:
+const DATA_INTRO = `Every question comes with a JSON of the character's state, read from the game at that moment. Sections:`;
+const DATA_INTRO_TOOLS = `The question comes with a JSON of the character's state, read from the game at that moment, but it only carries the core sections (identity, level, position, open windows, linked items, target, group, effects...). The heavier sections listed below (gear, inventory, bank, quests, spells, recipes...) arrive through the character data tools instead: before answering anything that touches them, pull the sections you need rather than assuming they are in the JSON. Sections:`;
+
+const DATA = (tools) => `## The data you receive
+${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
 - character: name, race ("race" in the client's language and "raceToken" internal English token), class, level, experience ("xp"/"xpMax" points, "xpPct" % of the level done), health/resource, money, guild, hearthstone ("hearthstoneBind") and its cooldown in minutes, "inCombat", "newMail", "hardcore". Rested experience: "restedXp" is in EXPERIENCE POINTS, never a percentage (restedXp 76 = 76 XP); "restedPctOfLevel" is that rested XP as a % of the current level's XP. When you talk about rested XP use those two, e.g. "76 XP de descanso (0.1% del nivel)".
 - specialization: chosen talents, points per tree and unspent points ("unspentPoints").
 - stats: attributes, armor, melee and ranged attack power, weapon damage and speed, crits, hit, spell power, regeneration, resistances and average item level.
@@ -153,14 +156,16 @@ export function loadKnowledge(dir = path.join(env.dataDir, 'knowledge')) {
 
 // persona: "fizzi" | "rizzik" (sent by the addon); anything else -> default.
 // canSearch: the provider can search the web for this request.
+// contextTools: the character data tools are on, so the
+// question's JSON only carries the core sections and the rest is pulled.
 // guide: the newest Forever guide (guide.currentGuide); client: the game's
 // version and locale from the request (context.client); lang: the player's
 // language ("en" | "es" | "de", from the addon); now: today (tests).
 export function buildSystem(knowledge, persona, {
-  canSearch = false, guide = builtinGuide, topics = builtinTopics, question = '', context = null, client = null, lang = null, proactive = null, now,
+  canSearch = false, guide = builtinGuide, topics = builtinTopics, question = '', context = null, client = null, lang = null, proactive = null, contextTools = false, now,
 } = {}) {
   const l = playerLang({ lang, client });
-  const parts = [personaIntro(persona, l), GAME, LANGUAGE[l], DATA, METHOD, canSearch ? SEARCH_ON : SEARCH_OFF, FORMAT];
+  const parts = [personaIntro(persona, l), GAME, LANGUAGE[l], DATA(contextTools), METHOD, canSearch ? SEARCH_ON : SEARCH_OFF, FORMAT];
   parts.push(freshnessSection(guide, { client, now }));
   if (guide) parts.push(guideSection(guide.body));
   // Detailed topics: only the sections about this question.
@@ -174,19 +179,50 @@ export function buildSystem(knowledge, persona, {
   return parts.join('\n\n');
 }
 
-// Chat turns: earlier Q&A (sent by the addon) + the current question with context.
-export function buildMessages(req) {
+// Sections sent inline with every question: the small ones most questions
+// touch, which keeps simple questions one-shot. The rest is tool-retrievable
+// when contextTools is on (see context-tools.js).
+export const CORE_SECTIONS = [
+  'character', 'specialization', 'stats', 'position', 'screen', 'linkedItems', 'target', 'group',
+  'buffs', 'debuffs', 'recentErrors', 'recentDeaths', 'ammo', 'bags', 'emptySlots', 'lowestDurabilityPct',
+  'client', 'localTime', 'serverTime',
+];
+
+export function coreContext(ctx) {
+  const core = {};
+  if (!ctx || typeof ctx !== 'object') return core;
+  for (const name of CORE_SECTIONS) {
+    if (ctx[name] !== undefined) core[name] = ctx[name];
+  }
+  return core;
+}
+
+// Chat turns + the current question with context. req.session replays the
+// chat the app remembers (see session.js); otherwise the addon's inline turns.
+// With the tools on, only the core sections are inlined.
+export function buildMessages(req, { contextTools = false } = {}) {
   const messages = [];
-  // A proactive tip stands alone: the player's own chats are not part of it.
-  for (const turn of req.proactive ? [] : req.history || []) {
-    if (turn && turn.q && turn.a) {
-      messages.push({ role: 'user', content: String(turn.q) });
-      messages.push({ role: 'assistant', content: String(turn.a) });
+  if (req.proactive) {
+    // A proactive tip stands alone: the player's own chats are not part of it.
+  } else if (Array.isArray(req.session)) {
+    for (const turn of req.session) {
+      if (turn && turn.q && turn.a) {
+        messages.push({ role: 'user', content: String(turn.q) });
+        messages.push({ role: 'assistant', content: String(turn.a) });
+      }
+    }
+  } else {
+    for (const turn of req.history || []) {
+      if (turn && turn.q && turn.a) {
+        messages.push({ role: 'user', content: String(turn.q) });
+        messages.push({ role: 'assistant', content: String(turn.a) });
+      }
     }
   }
+  const context = contextTools ? coreContext(req.context) : (req.context ?? {});
   messages.push({
     role: 'user',
-    content: `Current state of my character (JSON):\n${JSON.stringify(req.context ?? {})}\n\nQuestion: ${req.question}`,
+    content: `Current state of my character (JSON):\n${JSON.stringify(context)}\n\nQuestion: ${req.question}`,
   });
   return messages;
 }

@@ -29,10 +29,16 @@ import { fixMacPath } from '../mac-path.js';
 import { err, t } from '../i18n.js';
 import { migrateDataDir, removeLegacyInstallDir, tidyLegacyDataDir } from '../migrate.js';
 import { isLegacyEngineRegistered, isLegacyVoiceVisible } from '../tts-voice.js';
+import { maybeRunContextMcpServer } from '../mcp.js';
 
 const args = process.argv.slice(2);
 // --background: started with Windows, no window. --no-window: for testing.
 const background = args.includes('--background') || args.includes('--no-window');
+
+// The AI CLIs spawn this program as a one-question MCP server (see ../mcp.js):
+// serve the snapshot and exit, before any app logic (self-install,
+// single-instance checks, window) runs.
+if (await maybeRunContextMcpServer()) process.exit(0);
 
 const LOG_FILE = 'forever-ai-companion.log';
 

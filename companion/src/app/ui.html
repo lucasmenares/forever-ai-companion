@@ -238,11 +238,22 @@
   .feed .a.wait { display: flex; align-items: center; gap: 8px; }
   .feed .a.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .feed-toggle { background: none; border: 0; padding: 0; margin-top: 6px; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
-  .feed-toggle:hover, .feed-more:hover { text-decoration: underline; }
-  .feed-more { display: block; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 18px;
-    color: var(--accent); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: center; }
+  .feed-toggle:hover { text-decoration: underline; }
   .section-head .count.muted { color: var(--faint); }
   .feed .a.wait .spin { border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
+  .chat { border-top: 1px solid var(--line); }
+  .chat:first-child { border-top: none; }
+  .chat-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 12px 18px; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+  .chat-head:hover { background: rgba(255,255,255,.04); }
+  .chat-head .arrow { color: var(--faint); font-size: 12px; transition: transform .15s; flex: none; }
+  .chat-head .arrow.open { transform: rotate(90deg); }
+  .chat-head .t { flex: 1; min-width: 0; }
+  .chat-head .t b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-head .t span { font-size: 12.5px; color: var(--faint); }
+  .chat-head .spin { width: 12px; height: 12px; border-color: rgba(91,140,255,.3); border-top-color: var(--accent); }
+  .chat-body { padding: 0 18px 14px; }
+  .chat-body .feed li { padding: 10px 0 10px 14px; border-top: 1px dashed var(--line); }
+  .step { font-size: 12.5px; color: var(--faint); padding: 1px 0; }
   .empty { text-align: center; padding: 26px 16px; color: var(--muted); }
 
   /* Toasts and dialogs --------------------------------------------------------- */
@@ -397,11 +408,21 @@ const I18N = {
     'p.echo.name': 'Test mode',
     'p.echo.desc': 'Doesn\'t use AI: it replies with the data it receives. Useful to check that the game and the app are connected.',
     'p.echo.tag': 'Doesn\'t answer with AI',
-    'p.ollama.name': 'AI on your PC (Ollama)',
-    'p.ollama.desc': 'Free and works offline, but needs a powerful PC and some setup.',
-    'p.ollama.tag': 'Needs a powerful PC',
-    'p.ollama.local1': 'Install <a href="https://ollama.com" target="_blank">Ollama</a>.',
-    'p.ollama.local2': 'Download a model (for example <code>llama3.2</code>) from the Ollama app.',
+    'p.openai.name': 'AI server (OpenAI-compatible)',
+    'p.openai.desc': 'Free if it runs on your PC: Ollama, LM Studio, MLX, llama.cpp... Pick your server below, or point at any OpenAI-compatible address, local or on the internet.',
+    'p.openai.tag': 'Bring your own server',
+    'ai.openaiSetup': 'Get your server running',
+    'p.openai.local1': 'Have an OpenAI-compatible server running: Ollama and LM Studio out of the box; llama.cpp and MLX serve on port 8080 (<code>mlx_lm.server</code>).',
+    'p.openai.local2': 'Type the name of the model the server is running (for example <code>llama3.2</code> in Ollama).',
+    'p.openai.key1': 'Only if your server asks for one: an API key from its settings. Local servers usually do not.',
+    'ai.endpoint': 'Server',
+    'ai.endpointText': 'Pick a well-known one or enter any OpenAI-compatible address, e.g. <code>http://localhost:1234/v1</code> (LM Studio).',
+    'p.endpoint.ollama': 'Ollama',
+    'p.endpoint.lmstudio': 'LM Studio',
+    'p.endpoint.mlx': 'MLX (mlx_lm.server)',
+    'p.endpoint.llamacpp': 'llama.cpp server',
+    'p.endpoint.vllm': 'vLLM',
+    'p.endpoint.custom': 'Custom address',
     'cli.claudeCode.about': 'It\'s Anthropic\'s free, official program that connects your subscription. It installs with one click.',
     'cli.codex.about': 'It\'s OpenAI\'s free, official program that connects your ChatGPT plan. The app downloads and installs it for you (about 130 MB).',
     'cli.antigravity.about': 'It\'s Google\'s free, official program that connects your Google account or Google AI plan. It installs with one click.',
@@ -488,7 +509,6 @@ const I18N = {
     'ai.keySaved': 'You already have one saved ({key}). Leave this empty to keep it.',
     'ai.keyLocal': 'It\'s only saved on this PC.',
     'ai.keyPlaceholder': 'Paste your key',
-    'ai.ollama': 'Set up Ollama',
     'ai.model': 'Choose the model',
     'ai.modelText': 'You can change it whenever you want.',
     'ai.effort': 'Choose how much it thinks',
@@ -500,10 +520,13 @@ const I18N = {
     'effort.high': 'Deep',
     'effort.high.desc': 'Thinks the most. It can take a minute or more, so it\'s for questions you ask out of combat.',
     'ai.modelName': 'Type the model name',
-    'ai.modelNameText': 'The one you downloaded in Ollama.',
+    'ai.modelNameText': 'The model name your server is running.',
     'ai.web': 'Search the internet when needed',
     'ai.webText': 'Recommended. WoW Forever came out in November 2026 and the AI doesn\'t know it from memory: this way it can check Forever guides (zones, dungeons, new quests) before answering. Answers that need a search take a few seconds longer.',
     'ai.webTitle': 'Search the internet',
+    'ai.tools': 'Pull your character data when needed',
+    'ai.toolsText': 'Experimental. Instead of sending all your character data with every question, the AI asks for the sections it needs (gear, quests, bank, recipes...). Each question is faster and lighter, and the AI remembers the whole conversation. It needs an AI that uses tools reliably.',
+    'ai.toolsTitle': 'Character data tools',
     'ai.save': 'Save and test',
     'ai.testing': 'Testing…',
     'ai.hintSteps': 'Complete the steps above',
@@ -618,6 +641,9 @@ const I18N = {
     'dash.web': 'Search the internet',
     'dash.webOn': 'The AI checks WoW Forever guides when it needs to',
     'dash.webOff': 'Off: answers only with what it knows and your data',
+    'dash.tools': 'Character data on demand',
+    'dash.toolsOn': 'The AI pulls the sections it needs, and remembers the whole conversation',
+    'dash.toolsOff': 'Off: every question carries all your character data',
     'dash.guide': 'WoW Forever guide',
     'dash.guideCheck': 'Check for updates',
     'dash.guideChecking': 'Checking…',
@@ -657,9 +683,10 @@ const I18N = {
     'dash.recent': 'Recent questions',
     'feed.expand': 'Show the whole answer',
     'feed.collapse': 'Show less',
-    'feed.older': 'Show {n} older',
-    'feed.less': 'Show only the latest',
     'dash.thinking': 'Thinking…',
+    'dash.thought': 'Thought for {n}',
+    'dash.toolCall': 'Tool call: {tool}',
+    'dash.turns': '{n} questions',
     'dash.tokens': '{n} tokens',
     'dash.tokensTip': 'Read: {i} (from cache: {c}) · Written: {o}',
     'dash.empty': 'No questions yet. In the game, click the minimap button and ask something: you\'ll see it here.',
@@ -673,6 +700,8 @@ const I18N = {
     'toast.closeQuit': 'When you close the window, the app will quit.',
     'toast.webOn': 'The AI will search the internet when needed.',
     'toast.webOff': 'The AI will answer only with what it knows and your data.',
+    'toast.toolsOn': 'The AI will pull the data it needs for each question.',
+    'toast.toolsOff': 'Every question will carry all your character data again.',
     'toast.autoOn': 'The app will open when Windows starts.',
     'toast.autoOff': 'The app will no longer open when Windows starts.',
     'toast.guideUpdated': 'Forever guide updated.',
@@ -774,11 +803,21 @@ const I18N = {
     'p.echo.name': 'Modo prueba',
     'p.echo.desc': 'No usa IA: responde con los datos que recibe. Sirve para comprobar que el juego y la app se conectan.',
     'p.echo.tag': 'No responde con IA',
-    'p.ollama.name': 'IA en tu PC (Ollama)',
-    'p.ollama.desc': 'Gratis y sin internet, pero necesita un PC potente y algo de configuración.',
-    'p.ollama.tag': 'Necesita un PC potente',
-    'p.ollama.local1': 'Instala <a href="https://ollama.com" target="_blank">Ollama</a>.',
-    'p.ollama.local2': 'Descarga un modelo (por ejemplo <code>llama3.2</code>) desde la app de Ollama.',
+    'p.openai.name': 'Servidor de IA (compatible con OpenAI)',
+    'p.openai.desc': 'Gratis si va en tu PC: Ollama, LM Studio, MLX, llama.cpp... Elige tu servidor abajo o apunta a cualquier dirección compatible con OpenAI, local o en internet.',
+    'p.openai.tag': 'Tu servidor',
+    'ai.openaiSetup': 'Pon tu servidor en marcha',
+    'p.openai.local1': 'Ten un servidor compatible con OpenAI en marcha: Ollama y LM Studio lo traen de serie; llama.cpp y MLX sirven en el puerto 8080 (<code>mlx_lm.server</code>).',
+    'p.openai.local2': 'Escribe el nombre del modelo que corre el servidor (por ejemplo <code>llama3.2</code> en Ollama).',
+    'p.openai.key1': 'Solo si tu servidor la pide: una clave de API de sus ajustes. Los servidores locales normalmente no.',
+    'ai.endpoint': 'Servidor',
+    'ai.endpointText': 'Elige uno conocido o escribe cualquier dirección compatible con OpenAI, p. ej. <code>http://localhost:1234/v1</code> (LM Studio).',
+    'p.endpoint.ollama': 'Ollama',
+    'p.endpoint.lmstudio': 'LM Studio',
+    'p.endpoint.mlx': 'MLX (mlx_lm.server)',
+    'p.endpoint.llamacpp': 'Servidor de llama.cpp',
+    'p.endpoint.vllm': 'vLLM',
+    'p.endpoint.custom': 'Dirección personalizada',
     'cli.claudeCode.about': 'Es el programa oficial y gratuito de Anthropic que conecta tu suscripción. Se instala con un clic.',
     'cli.codex.about': 'Es el programa oficial y gratuito de OpenAI que conecta tu plan de ChatGPT. La app lo descarga e instala por ti (unos 130 MB).',
     'cli.antigravity.about': 'Es el programa oficial y gratuito de Google que conecta tu cuenta de Google o tu plan de Google AI. Se instala con un clic.',
@@ -861,7 +900,6 @@ const I18N = {
     'ai.keySaved': 'Ya tienes una guardada ({key}). Déjalo vacío para mantenerla.',
     'ai.keyLocal': 'Se guarda solo en este PC.',
     'ai.keyPlaceholder': 'Pega tu clave',
-    'ai.ollama': 'Prepara Ollama',
     'ai.model': 'Elige el modelo',
     'ai.modelText': 'Puedes cambiarlo cuando quieras.',
     'ai.effort': 'Elige cuánto piensa',
@@ -873,10 +911,13 @@ const I18N = {
     'effort.high': 'Profundo',
     'effort.high.desc': 'Piensa lo máximo. Puede tardar un minuto o más, así que es para preguntas fuera de combate.',
     'ai.modelName': 'Escribe el nombre del modelo',
-    'ai.modelNameText': 'El que descargaste en Ollama.',
+    'ai.modelNameText': 'El nombre del modelo que corre tu servidor.',
     'ai.web': 'Buscar en internet cuando haga falta',
     'ai.webText': 'Recomendado. WoW Forever salió en noviembre de 2026 y la IA no lo conoce de memoria: así puede consultar guías de Forever (zonas, mazmorras, misiones nuevas) antes de responder. Las respuestas que necesitan buscar tardan unos segundos más.',
     'ai.webTitle': 'Buscar en internet',
+    'ai.tools': 'Pedir tus datos cuando haga falta',
+    'ai.toolsText': 'Experimental. En vez de enviar todos los datos de tu personaje con cada pregunta, la IA pide las secciones que necesita (equipo, misiones, banco, recetas...). Cada pregunta es más rápida y ligera, y la IA recuerda toda la conversación. Necesita una IA que use herramientas con fiabilidad.',
+    'ai.toolsTitle': 'Herramientas de datos del personaje',
     'ai.save': 'Guardar y probar',
     'ai.testing': 'Probando…',
     'ai.hintSteps': 'Completa los pasos de arriba',
@@ -988,6 +1029,9 @@ const I18N = {
     'dash.web': 'Buscar en internet',
     'dash.webOn': 'La IA consulta guías de WoW Forever cuando lo necesita',
     'dash.webOff': 'Desactivado: responde solo con lo que sabe y tus datos',
+    'dash.tools': 'Datos del personaje a demanda',
+    'dash.toolsOn': 'La IA pide las secciones que necesita y recuerda toda la conversación',
+    'dash.toolsOff': 'Desactivado: cada pregunta lleva todos los datos de tu personaje',
     'dash.guide': 'Guía de WoW Forever',
     'dash.guideCheck': 'Buscar actualización',
     'dash.guideChecking': 'Buscando…',
@@ -1027,9 +1071,10 @@ const I18N = {
     'dash.recent': 'Últimas preguntas',
     'feed.expand': 'Ver respuesta completa',
     'feed.collapse': 'Ver menos',
-    'feed.older': 'Ver las {n} anteriores',
-    'feed.less': 'Ver solo las últimas',
     'dash.thinking': 'Pensando…',
+    'dash.thought': 'Pensó durante {n}',
+    'dash.toolCall': 'Llamada a herramienta: {tool}',
+    'dash.turns': '{n} preguntas',
     'dash.tokens': '{n} tokens',
     'dash.tokensTip': 'Leídos: {i} (de caché: {c}) · Escritos: {o}',
     'dash.empty': 'Todavía no hay preguntas. En el juego pulsa el botón del minimapa y pregunta algo: la verás aquí.',
@@ -1043,6 +1088,8 @@ const I18N = {
     'toast.closeQuit': 'Al cerrar la ventana, la app se cerrará.',
     'toast.webOn': 'La IA buscará en internet cuando haga falta.',
     'toast.webOff': 'La IA responderá solo con lo que sabe y tus datos.',
+    'toast.toolsOn': 'La IA pedirá los datos que necesite en cada pregunta.',
+    'toast.toolsOff': 'Cada pregunta volverá a llevar todos los datos de tu personaje.',
     'toast.autoOn': 'La app se abrirá al iniciar Windows.',
     'toast.autoOff': 'La app ya no se abrirá al iniciar Windows.',
     'toast.guideUpdated': 'Guía de Forever actualizada.',
@@ -1144,11 +1191,21 @@ const I18N = {
     'p.echo.name': 'Testmodus',
     'p.echo.desc': 'Ohne KI: Er antwortet einfach mit den Daten, die er bekommt. Praktisch, um zu prüfen, ob Spiel und App verbunden sind.',
     'p.echo.tag': 'Antwortet ohne KI',
-    'p.ollama.name': 'KI auf deinem PC (Ollama)',
-    'p.ollama.desc': 'Kostenlos und ohne Internet, braucht aber einen starken PC und etwas Einrichtung.',
-    'p.ollama.tag': 'Braucht einen starken PC',
-    'p.ollama.local1': 'Installier <a href="https://ollama.com" target="_blank">Ollama</a>.',
-    'p.ollama.local2': 'Lade in der Ollama-App ein Modell herunter (zum Beispiel <code>llama3.2</code>).',
+    'p.openai.name': 'KI-Server (OpenAI-kompatibel)',
+    'p.openai.desc': 'Kostenlos, wenn er auf deinem PC läuft: Ollama, LM Studio, MLX, llama.cpp ... Wähle unten einen Server oder gib eine beliebige OpenAI-kompatible Adresse ein – lokal oder im Internet.',
+    'p.openai.tag': 'Dein Server',
+    'ai.openaiSetup': 'Bringe deinen Server zum Laufen',
+    'p.openai.local1': 'Habe einen OpenAI-kompatiblen Server am Laufen: Ollama und LM Studio bringen ihn mit; llama.cpp und MLX dienen auf Port 8080 (<code>mlx_lm.server</code>).',
+    'p.openai.local2': 'Gib den Namen des Modells ein, das der Server ausführt (zum Beispiel <code>llama3.2</code> bei Ollama).',
+    'p.openai.key1': 'Nur wenn dein Server eine verlangt: ein API-Schlüssel aus seinen Einstellungen. Lokale Server normalerweise nicht.',
+    'ai.endpoint': 'Server',
+    'ai.endpointText': 'Wähle einen bekannten oder gib eine beliebige OpenAI-kompatible Adresse ein, z. B. <code>http://localhost:1234/v1</code> (LM Studio).',
+    'p.endpoint.ollama': 'Ollama',
+    'p.endpoint.lmstudio': 'LM Studio',
+    'p.endpoint.mlx': 'MLX (mlx_lm.server)',
+    'p.endpoint.llamacpp': 'llama.cpp-Server',
+    'p.endpoint.vllm': 'vLLM',
+    'p.endpoint.custom': 'Eigene Adresse',
     'cli.claudeCode.about': 'Das ist das kostenlose, offizielle Programm von Anthropic, das dein Abo verbindet. Es ist mit einem Klick installiert.',
     'cli.codex.about': 'Das ist das kostenlose, offizielle Programm von OpenAI, das dein ChatGPT-Abo verbindet. Die App lädt es herunter und installiert es für dich (etwa 130 MB).',
     'cli.antigravity.about': 'Das ist das kostenlose, offizielle Programm von Google, das dein Google-Konto oder dein Google-AI-Abo verbindet. Es ist mit einem Klick installiert.',
@@ -1231,7 +1288,6 @@ const I18N = {
     'ai.keySaved': 'Du hast schon einen gespeichert ({key}). Lass das Feld leer, um ihn zu behalten.',
     'ai.keyLocal': 'Er wird nur auf diesem PC gespeichert.',
     'ai.keyPlaceholder': 'Schlüssel einfügen',
-    'ai.ollama': 'Ollama einrichten',
     'ai.model': 'Wähl das Modell',
     'ai.modelText': 'Du kannst es jederzeit ändern.',
     'ai.effort': 'Wähl, wie viel sie nachdenkt',
@@ -1243,10 +1299,13 @@ const I18N = {
     'effort.high': 'Gründlich',
     'effort.high.desc': 'Denkt am meisten nach. Kann eine Minute oder länger dauern, also eher für Fragen außerhalb des Kampfes.',
     'ai.modelName': 'Gib den Modellnamen ein',
-    'ai.modelNameText': 'Das Modell, das du in Ollama heruntergeladen hast.',
+    'ai.modelNameText': 'Der Name des Modells, das dein Server ausführt.',
     'ai.web': 'Bei Bedarf im Internet suchen',
     'ai.webText': 'Empfohlen. WoW Forever ist im November 2026 erschienen und die KI kennt es nicht aus dem Gedächtnis: So kann sie vor dem Antworten in Forever-Guides nachschlagen (Gebiete, Dungeons, neue Quests). Antworten mit Suche dauern ein paar Sekunden länger.',
     'ai.webTitle': 'Im Internet suchen',
+    'ai.tools': 'Deine Charakterdaten bei Bedarf abrufen',
+    'ai.toolsText': 'Experimentell. Statt alle Charakterdaten mit jeder Frage zu schicken, ruft die KI die Bereiche ab, die sie braucht (Ausrüstung, Quests, Bank, Rezepte ...). Jede Frage ist schneller und leichter, und die KI merkt sich das ganze Gespräch. Sie braucht eine KI, die Werkzeuge zuverlässig nutzt.',
+    'ai.toolsTitle': 'Charakterdaten-Werkzeuge',
     'ai.save': 'Speichern und testen',
     'ai.testing': 'Teste…',
     'ai.hintSteps': 'Erledige die Schritte oben',
@@ -1358,6 +1417,9 @@ const I18N = {
     'dash.web': 'Im Internet suchen',
     'dash.webOn': 'Die KI schaut bei Bedarf in Guides zu WoW Forever nach',
     'dash.webOff': 'Aus: antwortet nur mit dem, was sie weiß, und deinen Daten',
+    'dash.tools': 'Charakterdaten bei Bedarf',
+    'dash.toolsOn': 'Die KI ruft die Bereiche ab, die sie braucht, und merkt sich das ganze Gespräch',
+    'dash.toolsOff': 'Aus: jede Frage trägt alle deine Charakterdaten mit sich',
     'dash.guide': 'WoW-Forever-Guide',
     'dash.guideCheck': 'Nach Updates suchen',
     'dash.guideChecking': 'Prüfe…',
@@ -1397,9 +1459,10 @@ const I18N = {
     'dash.recent': 'Letzte Fragen',
     'feed.expand': 'Ganze Antwort anzeigen',
     'feed.collapse': 'Weniger anzeigen',
-    'feed.older': '{n} ältere anzeigen',
-    'feed.less': 'Nur die neuesten anzeigen',
     'dash.thinking': 'Denkt nach…',
+    'dash.thought': 'Dachte {n} lang',
+    'dash.toolCall': 'Tool-Aufruf: {tool}',
+    'dash.turns': '{n} Fragen',
     'dash.tokens': '{n} Tokens',
     'dash.tokensTip': 'Gelesen: {i} (aus dem Cache: {c}) · Geschrieben: {o}',
     'dash.empty': 'Noch keine Fragen. Klick im Spiel auf den Button an der Minikarte und frag etwas: Hier siehst du es dann.',
@@ -1413,6 +1476,8 @@ const I18N = {
     'toast.closeQuit': 'Wenn du das Fenster schließt, wird die App beendet.',
     'toast.webOn': 'Die KI sucht bei Bedarf im Internet.',
     'toast.webOff': 'Die KI antwortet nur mit dem, was sie weiß, und deinen Daten.',
+    'toast.toolsOn': 'Die KI ruft bei jeder Frage die Daten ab, die sie braucht.',
+    'toast.toolsOff': 'Jede Frage trägt wieder alle deine Charakterdaten mit sich.',
     'toast.autoOn': 'Die App startet jetzt mit Windows.',
     'toast.autoOff': 'Die App startet nicht mehr mit Windows.',
     'toast.guideUpdated': 'Forever-Guide aktualisiert.',
@@ -1608,12 +1673,15 @@ function buildData() {
     },
   };
   ADVANCED = {
-    ollama: {
-      name: t('p.ollama.name'),
-      desc: t('p.ollama.desc'),
-      tags: [['good', t('tag.free')], ['', t('p.ollama.tag')]],
+    openai: {
+      name: t('p.openai.name'),
+      desc: t('p.openai.desc'),
+      tags: [['good', t('tag.free')], ['', t('p.openai.tag')]],
+      endpoint: true,
       modelText: true,
-      local: [t('p.ollama.local1'), t('p.ollama.local2')],
+      localTitle: 'ai.openaiSetup',
+      local: [t('p.openai.local1'), t('p.openai.local2')],
+      key: [t('p.openai.key1')],
     },
   };
   ALL = { ...PROVIDERS, ...ADVANCED };
@@ -1643,6 +1711,22 @@ function setLang(next) {
 
 // Options that can search the internet.
 const SEARCHES = ['claude-code', 'claude', 'codex', 'antigravity'];
+
+// Options whose AI pulls the character data it needs with tools (contextTools):
+// the API presets inside the app's loop; Claude Code and Codex over MCP.
+const PULLS = ['claude', 'chatgpt', 'gemini', 'grok', 'openai', 'claude-code', 'codex'];
+
+// Well-known endpoints for the OpenAI-compatible server card. The dropdown
+// only prefills the address field: the field is what gets saved, and anything
+// that matches no row reads as "custom".
+const ENDPOINTS = [
+  ['ollama', 'p.endpoint.ollama', 'http://localhost:11434/v1'],
+  ['lmstudio', 'p.endpoint.lmstudio', 'http://localhost:1234/v1'],
+  ['mlx', 'p.endpoint.mlx', 'http://localhost:8080/v1'],
+  ['llamacpp', 'p.endpoint.llamacpp', 'http://localhost:8080/v1'],
+  ['vllm', 'p.endpoint.vllm', 'http://localhost:8000/v1'],
+  ['custom', 'p.endpoint.custom', ''],
+];
 
 const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="#06210f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -1677,6 +1761,7 @@ let returnToDash = false;  // a step opened from the dashboard ("Change")
 let addonJustInstalled = null;
 let aiChoice = null;       // provider selected in the AI step
 let aiModel = null;        // model picked by the player (survives redraws)
+let aiBase = null;         // server address typed by the player (survives redraws)
 let aiEffort = null;       // reasoning picked by the player (Gemini, Grok)
 let aiTest = null;         // { state: 'running'|'ok'|'bad', html }
 let voiceChoice = null;    // 'on' | 'off'
@@ -1886,13 +1971,20 @@ const VIEWS = {
       items.push([Boolean(saved), t('ai.pasteKey'), saved ? t('ai.keySaved', { key: esc(saved) }) : t('ai.keyLocal'),
         `<input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="${esc(t('ai.keyPlaceholder'))}">`]);
     }
-    if (p.local) items.push([false, t('ai.ollama'), `<ol>${p.local.map((s) => `<li>${s}</li>`).join('')}</ol>`, '']);
+    if (p.local) items.push([false, t(p.localTitle || 'ai.openaiSetup'), `<ol>${p.local.map((s) => `<li>${s}</li>`).join('')}</ol>`, '']);
+    if (p.endpoint) {
+      const base = aiBase ?? status.ai.bases?.[id] ?? status.ai.baseDefaults?.[id] ?? '';
+      const known = ENDPOINTS.find(([, , url]) => url && url === base);
+      items.push([true, t('ai.endpoint'), t('ai.endpointText'),
+        `<select id="endpoint" class="select">${ENDPOINTS.map(([v, key]) => `<option value="${v}" ${(known ? v === known[0] : v === 'custom') ? 'selected' : ''}>${esc(t(key))}</option>`).join('')}</select>
+         <input type="text" id="base-url" spellcheck="false" placeholder="http://localhost:11434/v1" value="${esc(base)}">`]);
+    }
     if (p.models) {
       items.push([true, t('ai.model'), t('ai.modelText'),
         `<div class="models">${p.models.map(([v, title, d, rec]) => `<label class="choice ${v === current ? 'sel' : ''}"><input type="radio" name="model" value="${v}" ${v === current ? 'checked' : ''}>
           <div><div class="head"><span class="title">${title}</span>${rec ? `<span class="badge rec">${t('badge.rec')}</span>` : ''}</div><div class="desc">${d}</div></div></label>`).join('')}</div>`]);
     } else if (p.modelText) {
-      items.push([true, t('ai.modelName'), t('ai.modelNameText'), `<input type="text" id="model-text" spellcheck="false" value="${esc(aiModel || status.ai.models[id] || status.ai.defaults[id] || 'llama3.2')}">`]);
+      items.push([true, t('ai.modelName'), t(p.modelText === true ? 'ai.modelNameText' : p.modelText), `<input type="text" id="model-text" spellcheck="false" value="${esc(aiModel || status.ai.models[id] || status.ai.defaults[id] || 'llama3.2')}">`]);
     }
     const effortRec = status.ai.effortDefaults?.[id];
     if (effortRec) {
@@ -1916,6 +2008,8 @@ const VIEWS = {
             <div><b>${title}</b>${d.startsWith('<ol>') ? d : d ? `<p>${d}</p>` : ''}${act ? `<div class="act">${act}</div>` : ''}</div></li>`).join('')}</ol></div>` : ''}
         ${SEARCHES.includes(id) ?`<div class="card"><div class="line"><div class="t"><b>${t('ai.web')}</b><p>${t('ai.webText')}</p></div>
           <label class="switch" title="${esc(t('ai.webTitle'))}"><input type="checkbox" id="web-search" ${status.ai.webSearch ? 'checked' : ''}><i></i></label></div></div>` : ''}
+        ${PULLS.includes(id) ?`<div class="card"><div class="line"><div class="t"><b>${t('ai.tools')}</b><p>${t('ai.toolsText')}</p></div>
+          <label class="switch" title="${esc(t('ai.toolsTitle'))}"><input type="checkbox" id="context-tools" ${status.ai.contextTools ? 'checked' : ''}><i></i></label></div></div>` : ''}
         <div class="result" id="ai-result">${aiTest ? aiTest.html : ''}</div>`,
       next: testOk
         ? { label: returnToDash ? t('btn.backToDash') : t('btn.next'), action: () => (returnToDash ? openDash() : go(voiceStepNeeded() ? 'voice' : 'done')) }
@@ -1927,7 +2021,7 @@ const VIEWS = {
             if (aiChoice === 'antigravity' && r.value !== 'antigravity' && ['starting', 'browser', 'code'].includes(cli.antigravity?.login?.phase)) {
               api('antigravity-login-cancel').catch(() => {});
             }
-            aiChoice = r.value; aiModel = null; aiEffort = null; aiTest = null; render(); if (CLI[r.value]) checkCli(r.value);
+            aiChoice = r.value; aiModel = null; aiBase = null; aiEffort = null; aiTest = null; render(); if (CLI[r.value]) checkCli(r.value);
           };
         });
         document.querySelectorAll('input[name=model], input[name=effort]').forEach((r) => {
@@ -1939,6 +2033,14 @@ const VIEWS = {
           };
         });
         bindWebSearch();
+        bindContextTools();
+        const ep = $('endpoint');
+        if (ep) ep.onchange = () => {
+          const hit = ENDPOINTS.find(([v]) => v === ep.value);
+          if (hit && hit[2]) { $('base-url').value = hit[2]; aiBase = hit[2]; }
+        };
+        const bu = $('base-url');
+        if (bu) bu.oninput = () => { aiBase = bu.value; };
         const mt = $('model-text');
         if (mt) mt.oninput = () => { aiModel = mt.value; };
         const agyCode = $('agy-login-code');
@@ -2080,7 +2182,7 @@ function go(id) {
 function openWizard(id, fromDash = false) {
   mode = 'wizard';
   returnToDash = fromDash;
-  aiChoice = null; aiModel = null; aiEffort = null; aiTest = null;
+  aiChoice = null; aiModel = null; aiBase = null; aiEffort = null; aiTest = null;
   voiceChoice = null; voiceMsg = null; addonJustInstalled = null;
   go(id);
 }
@@ -2116,6 +2218,10 @@ function fmtTokens(n) {
   return `${(v / 1e6).toLocaleString(loc, { maximumFractionDigits: 1 })}M`;
 }
 const fmtNum = (n) => (Number(n) || 0).toLocaleString(LOCALES[lang] || 'en-US');
+const fmtSeconds = (s) => {
+  s = Math.max(0, Math.round(Number(s) || 0));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+};
 
 function ago(iso) {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso)) / 1000));
@@ -2141,22 +2247,50 @@ function guideText(g) {
   return t('guide.text', { date: esc(date), how, old });
 }
 
-// Recent questions: the newest few, each answer cut to a few lines until
-// clicked; the rest behind a button. They can be long and many.
-const FEED_SHOWN = 3;
-let feedAll = false;
+// Recent questions, grouped by chat: each chat is a drawer with its turns
+// oldest first; the most recent chat sits on top and new chats open themselves.
+const chatOpen = new Set(); // chat keys the player expanded or collapsed
+const chatSeen = new Set(); // chats already rendered (so only new ones auto-open)
 const feedOpen = new Set(); // ids of answers shown in full
-function feedItems(events) {
-  return (feedAll ? events : events.slice(0, FEED_SHOWN)).map((e) => {
-    const long = !e.pending && String(e.answer || '').length > 220;
-    const open = feedOpen.has(e.id);
-    return `<li>
-      <div class="meta">${ago(e.time)} · ${esc(e.who)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>
-      <div class="q">${esc(e.question)}</div>
-      ${e.pending ? `<div class="a wait"><span class="spin"></span>${t('dash.thinking')}</div>`
-        : `<div class="a ${e.ok === false ? 'bad' : ''} ${long && !open ? 'clamp' : ''}">${esc(e.answer)}</div>
-          ${long ? `<button class="feed-toggle" data-feed="${esc(e.id)}">${open ? t('feed.collapse') : t('feed.expand')}</button>` : ''}`}
-    </li>`;
+const chatKey = (e) => `${e.chat || ''}\u0001${String(e.who || '').split(' (')[0]}`;
+const toolName = (x) => String(x).replace(/^get_/, '');
+
+function turnHtml(e) {
+  const long = !e.pending && String(e.answer || '').length > 220;
+  const open = feedOpen.has(e.id);
+  const steps = (e.timeline || []).map((item) => item.kind === 'tool'
+    ? `<div class="step">${t('dash.toolCall', { tool: esc(toolName(item.tool)) })}</div>`
+    : `<div class="step">${t('dash.thought', { n: fmtSeconds(item.seconds) })}</div>`).join('');
+  return `<li>
+    <div class="meta">${ago(e.time)}${e.tokens ? ` · <span title="${esc(t('dash.tokensTip', { i: fmtNum(e.tokens.i), c: fmtNum(e.tokens.c), o: fmtNum(e.tokens.o) }))}">${t('dash.tokens', { n: fmtTokens(e.tokens.i + e.tokens.o) })}</span>` : ''}</div>
+    <div class="q">${esc(e.question)}</div>
+    ${steps}
+    ${e.pending ? `<div class="a wait"><span class="spin"></span>${t('dash.thinking')}</div>`
+      : `<div class="a ${e.ok === false ? 'bad' : ''} ${long && !open ? 'clamp' : ''}">${esc(e.answer)}</div>
+        ${long ? `<button class="feed-toggle" data-feed="${esc(e.id)}">${open ? t('feed.collapse') : t('feed.expand')}</button>` : ''}`}
+  </li>`;
+}
+
+function chatDrawers(events) {
+  const groups = [];
+  const byKey = new Map();
+  for (const e of events) {
+    const key = chatKey(e);
+    if (!byKey.has(key)) { const g = { key, chat: e.chat, who: e.who, turns: [] }; byKey.set(key, g); groups.push(g); }
+    byKey.get(key).turns.push(e);
+  }
+  for (const g of groups) if (!chatSeen.has(g.key)) { chatSeen.add(g.key); chatOpen.add(g.key); }
+  return groups.map((g) => {
+    const open = chatOpen.has(g.key);
+    const last = g.turns[0];
+    return `<div class="chat">
+      <button class="chat-head" data-chat="${esc(g.key)}">
+        <span class="arrow ${open ? 'open' : ''}">▶</span>
+        <span class="t"><b>${esc(g.chat || g.who)}</b><span>${t('dash.turns', { n: g.turns.length })} · ${ago(last.time)}</span></span>
+        ${g.turns.some((x) => x.pending) ? '<span class="spin"></span>' : ''}
+      </button>
+      ${open ? `<div class="chat-body"><ul class="feed">${g.turns.slice().reverse().map(turnHtml).join('')}</ul></div>` : ''}
+    </div>`;
   });
 }
 
@@ -2208,6 +2342,8 @@ function renderDash() {
     <div class="rows">
       ${SEARCHES.includes(s.ai.preset) ?`<div class="rowi"><span class="ic">${ICON.spark}</span><div class="t"><b>${t('dash.web')}</b><span>${s.ai.webSearch ? t('dash.webOn') : t('dash.webOff')}</span></div>
         <label class="switch" title="${esc(t('dash.web'))}"><input type="checkbox" id="web-search" ${s.ai.webSearch ? 'checked' : ''}><i></i></label></div>` : ''}
+      ${PULLS.includes(s.ai.preset) ?`<div class="rowi"><span class="ic">${ICON.download}</span><div class="t"><b>${t('dash.tools')}</b><span>${s.ai.contextTools ? t('dash.toolsOn') : t('dash.toolsOff')}</span></div>
+        <label class="switch" title="${esc(t('dash.tools'))}"><input type="checkbox" id="context-tools" ${s.ai.contextTools ? 'checked' : ''}><i></i></label></div>` : ''}
       ${s.guide ? row(ICON.book, t('dash.guide'), guideText(s.guide),
         s.guide.autoUpdate ? `<button class="btn small" data-act="guide">${spinner('guide', t('dash.guideCheck'), t('dash.guideChecking'))}</button>` : '') : ''}
       ${row(ICON.notes, t('dash.notesTitle'), t('dash.notesText'), `<button class="btn small" data-act="knowledge">${t('dash.notesOpen')}</button>`)}
@@ -2227,8 +2363,7 @@ function renderDash() {
     </div>
     <div class="section-head"><div class="section-title">${t('dash.recent')}</div>
       ${s.events.length ? `<span class="count muted">${s.events.length}</span>` : ''}</div>
-    <div class="rows"><ul class="feed">${s.events.length ? feedItems(s.events).join('') : `<li class="empty">${t('dash.empty')}</li>`}</ul>
-      ${s.events.length > FEED_SHOWN ? `<button class="feed-more" data-act="feedAll">${feedAll ? t('feed.less') : t('feed.older', { n: s.events.length - FEED_SHOWN })}</button>` : ''}</div>
+    <div class="rows">${s.events.length ? chatDrawers(s.events).join('') : `<div class="empty">${t('dash.empty')}</div>`}</div>
     <div class="section-title">${t('sec.more')}</div>
     <div class="links">
       <button class="btn small" data-act="wizard">${t('dash.wizard')}</button>
@@ -2243,9 +2378,16 @@ function renderDash() {
   document.querySelectorAll('#dash [data-act]').forEach((b) => { b.onclick = () => ACTIONS[b.dataset.act](); });
   bindAutostart();
   bindWebSearch();
+  bindContextTools();
   document.querySelectorAll('[data-feed]').forEach((b) => {
     b.onclick = () => {
       if (feedOpen.has(b.dataset.feed)) feedOpen.delete(b.dataset.feed); else feedOpen.add(b.dataset.feed);
+      renderDash();
+    };
+  });
+  document.querySelectorAll('[data-chat]').forEach((b) => {
+    b.onclick = () => {
+      if (chatOpen.has(b.dataset.chat)) chatOpen.delete(b.dataset.chat); else chatOpen.add(b.dataset.chat);
       renderDash();
     };
   });
@@ -2266,6 +2408,18 @@ function bindWebSearch() {
     try {
       await api('web-search', { enabled: el.checked });
       toast('ok', el.checked ? t('toast.webOn') : t('toast.webOff'));
+    } catch (e) { toast('bad', esc(e.message)); }
+    await refresh(true);
+  };
+}
+
+function bindContextTools() {
+  const el = $('context-tools');
+  if (!el) return;
+  el.onchange = async () => {
+    try {
+      await api('context-tools', { enabled: el.checked });
+      toast('ok', el.checked ? t('toast.toolsOn') : t('toast.toolsOff'));
     } catch (e) { toast('bad', esc(e.message)); }
     await refresh(true);
   };
@@ -2297,7 +2451,7 @@ async function saveAndTest() {
       : p.modelText ? $('model-text')?.value : undefined;
     try {
       const effort = document.querySelector('input[name=effort]:checked')?.value;
-      await api('set-ai', { preset: aiChoice, apiKey: $('key')?.value || '', model, effort });
+      await api('set-ai', { preset: aiChoice, apiKey: $('key')?.value || '', model, effort, baseUrl: $('base-url')?.value });
     } catch (e) {
       aiTest = { state: 'bad', html: callout('bad', t('ai.saveFail'), esc(e.message)) };
       return;
@@ -2339,7 +2493,6 @@ async function deactivateVoice() {
 }
 
 const ACTIONS = {
-  feedAll: () => { feedAll = !feedAll; renderDash(); },
   detect: () => run('detect', async () => {
     const r = await api('detect-wow');
     if (!r.found.length) toast('bad', t('game.detectFail'));
