@@ -364,8 +364,6 @@ const I18N = {
     'p.antigravity.tag': 'Free, Pro, or Ultra Google plan',
     'p.antigravity.hydrogen': 'Fast and smart; requires Google AI Pro or Ultra.',
     'p.antigravity.flash': 'Included on all Google accounts (including Free); slower.',
-    'p.antigravity.warnTitle': 'Use it at your own risk',
-    'p.antigravity.warn': 'Google\'s Antigravity terms forbid using it through third-party tools and say accounts can be suspended for it. This app runs Google\'s official program, but some risk remains: if your Google account matters to you, choose another option. <a href="https://antigravity.google/terms" target="_blank">Read the terms</a>',
     'p.claude.name': 'Claude with an API key',
     'p.claude.desc': 'For people without a subscription: you only pay for what you use, on Anthropic\'s website.',
     'p.claude.tag': 'Pay as you go (≈ 1 cent per question)',
@@ -741,8 +739,6 @@ const I18N = {
     'p.antigravity.tag': 'Plan de Google gratis, Pro o Ultra',
     'p.antigravity.hydrogen': 'Rápido y listo; requiere Google AI Pro o Ultra.',
     'p.antigravity.flash': 'Incluido en todas las cuentas de Google (también gratis); más lento.',
-    'p.antigravity.warnTitle': 'Úsalo bajo tu propio riesgo',
-    'p.antigravity.warn': 'Los términos de Antigravity de Google prohíben usarlo a través de herramientas de terceros y dicen que las cuentas pueden ser suspendidas por eso. Esta app usa el programa oficial de Google, pero queda cierto riesgo: si tu cuenta de Google es importante para ti, elige otra opción. <a href="https://antigravity.google/terms" target="_blank">Leer los términos</a>',
     'p.claude.name': 'Claude con clave de API',
     'p.claude.desc': 'Para quien no tiene suscripción: pagas solo lo que usas en la web de Anthropic.',
     'p.claude.tag': 'Pagas por uso (≈ 1 centavo por pregunta)',
@@ -1111,8 +1107,6 @@ const I18N = {
     'p.antigravity.tag': 'Kostenloses Google-Konto, Pro oder Ultra',
     'p.antigravity.hydrogen': 'Schnell und klug; braucht Google AI Pro oder Ultra.',
     'p.antigravity.flash': 'In allen Google-Konten enthalten (auch kostenlos); langsamer.',
-    'p.antigravity.warnTitle': 'Nutzung auf eigenes Risiko',
-    'p.antigravity.warn': 'Laut den Antigravity-Nutzungsbedingungen von Google ist der Zugriff über Programme von Drittanbietern verboten, und Konten können dafür gesperrt werden. Diese App nutzt das offizielle Programm von Google, ein gewisses Risiko bleibt aber: Wenn dir dein Google-Konto wichtig ist, wähl eine andere Option. <a href="https://antigravity.google/terms" target="_blank">Nutzungsbedingungen lesen</a>',
     'p.claude.name': 'Claude mit API-Schlüssel',
     'p.claude.desc': 'Für alle ohne Abo: Du zahlst auf der Website von Anthropic nur, was du wirklich nutzt.',
     'p.claude.tag': 'Zahlung nach Nutzung (≈ 1 Cent pro Frage)',
@@ -1909,8 +1903,6 @@ const VIEWS = {
         <p class="lead">${t('ai.lead')}</p>
         <div class="choices">${Object.entries(PROVIDERS).map(([pid, q]) => choice(pid, q)).join('')}</div>
         <details class="more" ${ADVANCED[id] ? 'open' : ''}><summary>${t('ai.more')}</summary><div class="choices" style="margin-top:10px">${Object.entries(ADVANCED).map(([pid, q]) => choice(pid, q)).join('')}</div></details>
-        ${id === 'antigravity' ? `<div class="callout warn" style="margin-top:18px"><span class="ic">${ICON.alert}</span><div><b>${t('p.antigravity.warnTitle')}</b>
-          <p>${t('p.antigravity.warn')}</p></div></div>` : ''}
         ${items.length ? `<div class="card" style="margin-top:18px"><h3>${t('ai.setup', { name: p.name })}</h3>
           <ol class="todo">${items.map(([ok, title, d, act], i) => `<li><span class="n ${ok ? 'ok' : ''}">${ok ? '✓' : i + 1}</span>
             <div><b>${title}</b>${d.startsWith('<ol>') ? d : d ? `<p>${d}</p>` : ''}${act ? `<div class="act">${act}</div>` : ''}</div></li>`).join('')}</ol></div>` : ''}
