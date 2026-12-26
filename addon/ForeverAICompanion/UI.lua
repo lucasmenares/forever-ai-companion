@@ -430,7 +430,7 @@ local function avatar(parent, size)
   return t
 end
 
--- The game's red button with gold text.
+-- The game's red button with gold text (primary actions: Send, + New chat).
 local function panelButton(parent, label, width, height)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width, height)
@@ -438,17 +438,92 @@ local function panelButton(parent, label, width, height)
   return b
 end
 
--- Text-only button (gold, brightens on hover).
+-- Restrained dark utility button for toolbar and secondary actions (Chats, A-, A+, Delete).
+local TOOL_BG = { 0.07, 0.075, 0.09, 0.88 }
+local TOOL_HOVER = { 0.14, 0.15, 0.18, 0.94 }
+local TOOL_ACTIVE = { 0.16, 0.14, 0.09, 0.92 }
+local TOOL_DANGER = { 0.34, 0.09, 0.08, 0.94 }
+local TOOL_DANGER_EDGE = { 0.82, 0.3, 0.26, 0.92 }
+
+local function toolButton(parent, label, width, height, danger)
+  local b = newFrame("Button", nil, parent)
+  b:SetSize(width, height)
+  panel(b, EDGE_DIM, TOOL_BG, 10)
+  local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  fs:SetPoint("CENTER", 0, 0)
+  fs:SetText(label)
+  b.label = fs
+  b.danger = danger and true or false
+  b.SetText = function(self, text) self.label:SetText(text) end
+  local function paint(over)
+    if b.danger and (over or b.confirmFor) then
+      panel(b, TOOL_DANGER_EDGE, TOOL_DANGER, 10)
+      fs:SetTextColor(1, 0.82, 0.8)
+    elseif b.active then
+      panel(b, EDGE_GOLD, over and TOOL_HOVER or TOOL_ACTIVE, 10)
+      fs:SetTextColor(1, 0.9, 0.55)
+    elseif over then
+      panel(b, EDGE_GOLD, TOOL_HOVER, 10)
+      fs:SetTextColor(1, 1, 1)
+    else
+      panel(b, EDGE_DIM, TOOL_BG, 10)
+      fs:SetTextColor(0.84, 0.78, 0.64)
+    end
+  end
+  b.RefreshLook = function(self) paint(self:IsMouseOver()) end
+  paint(false)
+  b:SetScript("OnEnter", function() paint(true) end)
+  b:SetScript("OnLeave", function() paint(false) end)
+  return b
+end
+
+-- Text-only button (gold, brightens on hover). Auto-sizes to text when width is nil.
 local function linkButton(parent, label, width, height, font)
   local b = CreateFrame("Button", nil, parent)
-  b:SetSize(width, height)
   local fs = b:CreateFontString(nil, "OVERLAY", font or "GameFontNormalSmall")
   fs:SetPoint("CENTER")
   fs:SetText(label)
   b.label = fs
+  b.autoWidth = width == nil
+  local function fit()
+    if b.autoWidth then
+      local w = (fs.GetStringWidth and fs:GetStringWidth()) or 36
+      b:SetSize(max(24, floor(w + 8)), height)
+    else
+      b:SetSize(width, height)
+    end
+  end
+  b.SetLabel = function(_, text) fs:SetText(text); fit() end
+  fit()
   b:SetScript("OnEnter", function() fs:SetTextColor(1, 1, 1) end)
   b:SetScript("OnLeave", function() fs:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end)
   return b
+end
+
+-- Auto-hides a UIPanelScrollFrameTemplate scrollbar when the content fits
+-- without scrolling, reclaiming the 20px track gutter cleanly.
+local function scrollBarOf(scroll)
+  local sb = scroll.ScrollBar
+  if type(sb) == "table" then return sb end
+  local name = scroll.GetName and scroll:GetName()
+  sb = type(name) == "string" and _G[name .. "ScrollBar"] or nil
+  return type(sb) == "table" and sb or nil
+end
+
+local function syncScrollbar(scroll, contentH, topInset, bottomInset, padWithBar, padNoBar)
+  local sb = scrollBarOf(scroll)
+  local viewH = (scroll.GetHeight and scroll:GetHeight()) or 0
+  local need = viewH <= 0 or contentH > viewH + 2
+  if sb and sb.SetShown then sb:SetShown(need) end
+  local rightPad = need and padWithBar or padNoBar
+  if scroll._rightPad ~= rightPad or scroll._bottomInset ~= bottomInset then
+    scroll._rightPad = rightPad
+    scroll._bottomInset = bottomInset
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT", topInset[1], topInset[2])
+    scroll:SetPoint("BOTTOMRIGHT", -rightPad, bottomInset)
+  end
+  return rightPad
 end
 
 local function tooltip(frame, title, text)
@@ -608,19 +683,20 @@ function UI:Build()
   tooltip(who, L.CHANGE_ASSISTANT, L.CHANGE_ASSISTANT_TIP)
   self.logo, self.appName, self.tagline = portrait.icon, appName, tagline
 
-  -- Tools on the right of the top bar.
-  local bigger = panelButton(f, "A+", 34, 22)
-  bigger:SetPoint("TOPRIGHT", -36, -32)
+  -- Tools on the right of the top bar (restrained utility buttons).
+  local bigger = toolButton(f, "A+", 32, 22)
+  bigger:SetPoint("TOPRIGHT", -34, -32)
   bigger:SetScript("OnClick", function() UI:SetFontSize(s.fontSize + 1) end)
   tooltip(bigger, L.FONT_BIGGER)
-  local smaller = panelButton(f, "A-", 34, 22)
-  smaller:SetPoint("RIGHT", bigger, "LEFT", -2, 0)
+  local smaller = toolButton(f, "A-", 32, 22)
+  smaller:SetPoint("RIGHT", bigger, "LEFT", -3, 0)
   smaller:SetScript("OnClick", function() UI:SetFontSize(s.fontSize - 1) end)
   tooltip(smaller, L.FONT_SMALLER)
-  local toggleSide = panelButton(f, L.CHATS, 70, 22)
+  local toggleSide = toolButton(f, L.CHATS, 64, 22)
   toggleSide:SetPoint("RIGHT", smaller, "LEFT", -8, 0)
   toggleSide:SetScript("OnClick", function() UI:SetSidebar(not s.sidebar) end)
   tooltip(toggleSide, L.CHATS_TIP)
+  self.toggleSide = toggleSide
 
   -- Sidebar --------------------------------------------------------------------
   local side = newFrame("Frame", nil, f)
@@ -640,13 +716,19 @@ function UI:Build()
 
   local listScroll = CreateFrame("ScrollFrame", "ForeverAICompanionChatList", side, "UIPanelScrollFrameTemplate")
   listScroll:SetPoint("TOPLEFT", 6, -44)
-  listScroll:SetPoint("BOTTOMRIGHT", -26, 34)
+  listScroll:SetPoint("BOTTOMRIGHT", -26, 36)
   local list = CreateFrame("Frame", nil, listScroll)
-  list:SetSize(SIDEBAR_W - 34, 10)
+  list:SetSize(SIDEBAR_W - 14, 10)
   listScroll:SetScrollChild(list)
 
+  local sideFootLine = side:CreateTexture(nil, "BORDER")
+  sideFootLine:SetPoint("BOTTOMLEFT", 8, 32)
+  sideFootLine:SetPoint("BOTTOMRIGHT", -8, 32)
+  sideFootLine:SetHeight(1)
+  sideFootLine:SetColorTexture(EDGE_GOLD[1], EDGE_GOLD[2], EDGE_GOLD[3], 0.22)
+
   local myData = linkButton(side, L.MY_DATA, SIDEBAR_W - 20, 22)
-  myData:SetPoint("BOTTOM", 0, 8)
+  myData:SetPoint("BOTTOM", 0, 6)
   myData:SetScript("OnClick", function() UI:ShowContext() end)
   tooltip(myData, L.MY_DATA_TIP_TITLE, L.MY_DATA_TIP)
 
@@ -699,19 +781,30 @@ function UI:Build()
     renameBox:HighlightText()
   end)
 
+  local channelBg = main:CreateTexture(nil, "BACKGROUND")
+  channelBg:SetPoint("TOPLEFT", 8, -33)
+  channelBg:SetPoint("TOPRIGHT", -8, -33)
+  channelBg:SetHeight(19)
+  channelBg:SetColorTexture(0, 0, 0, 0)
+  local channelAccent = main:CreateTexture(nil, "BORDER")
+  channelAccent:SetPoint("TOPLEFT", channelBg, "TOPLEFT", 0, 0)
+  channelAccent:SetPoint("BOTTOMLEFT", channelBg, "BOTTOMLEFT", 0, 0)
+  channelAccent:SetWidth(2.5)
+  channelAccent:SetColorTexture(0, 0, 0, 0)
+  self.channelBg, self.channelAccent = channelBg, channelAccent
+
   local dot = main:CreateTexture(nil, "OVERLAY")
-  dot:SetSize(8, 8)
-  dot:SetPoint("TOPLEFT", 16, -38)
+  dot:SetSize(7, 7)
+  dot:SetPoint("LEFT", channelBg, "LEFT", 8, 0)
   round(main, dot)
   local channel = main:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   channel:SetPoint("LEFT", dot, "RIGHT", 6, 0)
-  channel:SetPoint("RIGHT", main, "TOPRIGHT", -14, -38)
+  channel:SetPoint("RIGHT", channelBg, "RIGHT", -8, 0)
   channel:SetJustifyH("LEFT")
   if channel.SetWordWrap then channel:SetWordWrap(false) end
   -- Hovering the line explains the app's status (and what to do about it).
   local channelHover = CreateFrame("Frame", nil, main)
-  channelHover:SetPoint("TOPLEFT", dot, "TOPLEFT", -4, 1) -- below the title and Delete
-  channelHover:SetPoint("BOTTOMRIGHT", main, "TOPRIGHT", -14, -48)
+  channelHover:SetAllPoints(channelBg)
   channelHover:EnableMouse(true)
   channelHover:SetScript("OnEnter", function(self)
     local title, text = UI:AppStatusHelp()
@@ -723,20 +816,21 @@ function UI:Build()
   end)
   channelHover:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 
-  local deleteChat = panelButton(main, L.DELETE_CHAT, 96, 22)
-  deleteChat:SetPoint("TOPRIGHT", -10, -10)
+  local deleteChat = toolButton(main, L.DELETE_CHAT, 88, 22, true)
+  deleteChat:SetPoint("TOPRIGHT", -10, -8)
   deleteChat:SetScript("OnClick", function(self) UI:ConfirmDelete(self, ns.db.currentChat) end)
 
   local headerLine = main:CreateTexture(nil, "BORDER")
-  headerLine:SetPoint("TOPLEFT", 8, -54)
-  headerLine:SetPoint("TOPRIGHT", -8, -54)
+  headerLine:SetPoint("TOPLEFT", 8, -56)
+  headerLine:SetPoint("TOPRIGHT", -8, -56)
   headerLine:SetHeight(1)
-  headerLine:SetColorTexture(EDGE_GOLD[1], EDGE_GOLD[2], EDGE_GOLD[3], 0.35)
+  headerLine:SetColorTexture(EDGE_GOLD[1], EDGE_GOLD[2], EDGE_GOLD[3], 0.3)
 
   -- Messages.
   local scroll = CreateFrame("ScrollFrame", "ForeverAICompanionScroll", main, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 8, -60)
   scroll:SetPoint("BOTTOMRIGHT", -28, 66)
+  self.scrollRight = 28
   local content = CreateFrame("Frame", nil, scroll)
   content:SetSize(400, 10)
   scroll:SetScrollChild(content)
@@ -756,6 +850,7 @@ function UI:Build()
   composer:SetPoint("BOTTOMRIGHT", -100, 28)
   composer:SetHeight(32)
   panel(composer, EDGE_GOLD, { 0, 0, 0, 0.65 }, 12)
+  self.composer = composer
 
   local send = panelButton(main, L.SEND, 84, 28)
   send:SetPoint("LEFT", composer, "RIGHT", 6, 0)
@@ -878,6 +973,10 @@ function UI:SetSidebar(shown, silent)
   local s = settings()
   s.sidebar = shown and true or false
   self.side:SetShown(s.sidebar)
+  if self.toggleSide then
+    self.toggleSide.active = s.sidebar
+    self.toggleSide:RefreshLook()
+  end
   self.main:ClearAllPoints()
   self.main:SetPoint("TOPRIGHT", self.frame, "TOPRIGHT", -12, -TOP_H)
   self.main:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMRIGHT", -12, 12)
@@ -901,16 +1000,19 @@ function UI:ConfirmDelete(btn, chatId)
   if btn.confirmFor == chatId then
     btn.confirmFor = nil
     btn:SetText(L.DELETE_CHAT)
+    if btn.RefreshLook then btn:RefreshLook() end
     ns.Chats:Delete(chatId)
     self:Refresh()
     return
   end
   btn.confirmFor = chatId
   btn:SetText(L.CONFIRM_DELETE)
+  if btn.RefreshLook then btn:RefreshLook() end
   C_Timer.After(3, function()
     if btn.confirmFor == chatId then
       btn.confirmFor = nil
       btn:SetText(L.DELETE_CHAT)
+      if btn.RefreshLook then btn:RefreshLook() end
     end
   end)
 end
@@ -931,24 +1033,31 @@ function UI:Row(i)
   if row then return row end
   row = CreateFrame("Button", nil, self.list)
   row:SetHeight(ROW_H - 4)
-  -- Selected: the gold quest-log highlight.
+  -- Selected: warm brass wash + crisp left accent bar (matches desktop app).
   local selected = row:CreateTexture(nil, "BACKGROUND")
   selected:SetAllPoints()
-  selected:SetTexture(ART.rowLight)
-  if selected.SetBlendMode then selected:SetBlendMode("ADD") end
-  selected:SetVertexColor(1, 0.82, 0.3, 0.75)
+  selected:SetColorTexture(0.83, 0.66, 0.29, 0.14)
   row.selected = selected
+  local selBar = row:CreateTexture(nil, "ARTWORK")
+  selBar:SetPoint("TOPLEFT", 0, -2)
+  selBar:SetPoint("BOTTOMLEFT", 0, 2)
+  selBar:SetWidth(2.5)
+  selBar:SetColorTexture(0.83, 0.66, 0.29, 0.95)
+  row.selBar = selBar
   local hl = row:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
-  hl:SetTexture(ART.rowLight)
-  if hl.SetBlendMode then hl:SetBlendMode("ADD") end
-  hl:SetVertexColor(1, 0.82, 0.3, 0.35)
+  hl:SetColorTexture(1, 0.85, 0.45, 0.08)
 
-  local face = avatar(row, AVATAR)
-  face:SetPoint("LEFT", 4, 0)
-  row.face = face
+  -- Unread: clean green dot in the left gutter (no repeated avatar per row).
+  local dot = row:CreateTexture(nil, "OVERLAY")
+  dot:SetSize(6, 6)
+  dot:SetPoint("LEFT", 6, 0)
+  dot:SetColorTexture(C.ok[1], C.ok[2], C.ok[3], 1)
+  round(row, dot)
+  row.dot = dot
+
   local name = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  name:SetPoint("TOPLEFT", face, "TOPRIGHT", 8, 0)
+  name:SetPoint("TOPLEFT", 16, -6)
   name:SetPoint("RIGHT", -22, 0)
   name:SetJustifyH("LEFT")
   if name.SetWordWrap then name:SetWordWrap(false) end
@@ -962,18 +1071,11 @@ function UI:Row(i)
   if info.SetWordWrap then info:SetWordWrap(false) end
   if info.SetMaxLines then info:SetMaxLines(1) end
   row.info = info
-  -- Unread: a green light on the avatar, like an online friend.
-  local dot = row:CreateTexture(nil, "OVERLAY")
-  dot:SetSize(9, 9)
-  dot:SetPoint("BOTTOMRIGHT", face, "BOTTOMRIGHT", 2, -1)
-  dot:SetColorTexture(C.ok[1], C.ok[2], C.ok[3], 1)
-  round(row, dot)
-  row.dot = dot
 
   -- Delete (x) shown on hover; a second click confirms.
   local x = CreateFrame("Button", nil, row)
   x:SetSize(16, 16)
-  x:SetPoint("RIGHT", -2, 0)
+  x:SetPoint("RIGHT", -3, 0)
   x:SetNormalTexture(ART.delete)
   x:SetHighlightTexture(ART.delete)
   x:Hide()
@@ -1009,20 +1111,29 @@ function UI:Row(i)
 end
 
 function UI:RefreshList()
-  local width = self.list:GetWidth()
   local p = persona()
+  local chats = ns.Chats:All()
+  local estH, lastG = 0, nil
+  for _, c in ipairs(chats) do
+    local g = dayGroup(c.updated)
+    if g ~= lastG then lastG = g; estH = estH + 24 end
+    estH = estH + ROW_H
+  end
+  local rightPad = syncScrollbar(self.listScroll, max(10, estH), { 6, -44 }, 36, 26, 6)
+  local width = max(120, SIDEBAR_W - 6 - rightPad)
+  self.list:SetWidth(width)
   local y, rowIndex, headIndex, lastGroup = 0, 0, 0, nil
-  for _, c in ipairs(ns.Chats:All()) do
+  for _, c in ipairs(chats) do
     local group = dayGroup(c.updated)
     if group ~= lastGroup then
       lastGroup = group
       headIndex = headIndex + 1
       local h = self:Heading(headIndex)
       h:ClearAllPoints()
-      h:SetPoint("TOPLEFT", 6, -(y + 8))
+      h:SetPoint("TOPLEFT", 8, -(y + 7))
       h:SetText(group)
       h:Show()
-      y = y + 26
+      y = y + 24
     end
     rowIndex = rowIndex + 1
     local row = self:Row(rowIndex)
@@ -1031,7 +1142,6 @@ function UI:RefreshList()
     row:SetWidth(width)
     row.chatId = c.id
     row.unread = c.unread
-    ns.Personas.SetPortrait(row.face, p)
     row.name:SetText(escape(c.title))
     local pending = ns.Chats:HasPendingIn(c)
     if not row.deleteBtn.confirm then
@@ -1040,7 +1150,8 @@ function UI:RefreshList()
     end
     local isCurrent = c.id == ns.db.currentChat
     row.selected:SetShown(isCurrent)
-    if isCurrent then row.name:SetTextColor(1, 1, 1) else row.name:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) end
+    row.selBar:SetShown(isCurrent)
+    if isCurrent then row.name:SetTextColor(1, 1, 1) else row.name:SetTextColor(0.9, 0.84, 0.68) end
     row.dot:SetShown(c.unread and true or false)
     row:Show()
     y = y + ROW_H
@@ -1102,7 +1213,7 @@ function UI:Bubble(i)
   text:SetSpacing(3)
   if text.SetWordWrap then text:SetWordWrap(true) end
   b.text = text
-  local action = linkButton(b, L.COPY, 70, 16)
+  local action = linkButton(b, L.COPY, nil, 16)
   b.action = action
   self.bubbles[i] = b
   return b
@@ -1234,9 +1345,10 @@ function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel,
     b.action:SetPoint("LEFT", b.meta, "RIGHT", 6, 0)
   end
   b.box:SetSize(boxW, boxH)
-  local bg = mine and C.user or kind == "error" and C.error or { 0.02, 0.02, 0.02, 0.75 }
-  panel(b.box, kind == "error" and { 0.8, 0.3, 0.25, 0.9 } or EDGE_GOLD, bg, 12)
-  b.text:SetTextColor(1, 1, 1)
+  local bg = mine and C.user or kind == "error" and { 0.24, 0.06, 0.06, 0.92 } or { 0.055, 0.065, 0.08, 0.9 }
+  local edge = kind == "error" and { 0.78, 0.28, 0.25, 0.85 } or EDGE_DIM
+  panel(b.box, edge, bg, 12)
+  b.text:SetTextColor(0.93, 0.94, 0.96)
   if kind == "pending" then b.text:SetTextColor(0.75, 0.75, 0.75) end
   b.pending = kind == "pending"
   b.meta:SetText(metaValue or "")
@@ -1244,7 +1356,7 @@ function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel,
   b.metaHover:EnableMouse(tokens ~= nil)
   b.action:SetShown(onAction ~= nil)
   if onAction then
-    b.action.label:SetText(actionLabel)
+    b.action:SetLabel(actionLabel)
     b.action:SetScript("OnClick", onAction)
   end
 
@@ -1504,7 +1616,10 @@ function UI:RefreshConversation()
     self.deleteButton:Hide()
     if self.welcome then self.welcome:Hide() end
     for i = 1, #self.bubbles do self.bubbles[i]:Hide() end
-    self.content:SetHeight(max(10, self:LayoutChooser()))
+    local h = max(10, self:LayoutChooser())
+    self.content:SetHeight(h)
+    local combatPad = (ns.Combat and ns.Combat.bar and ns.Combat.bar:IsShown()) and (ns.Combat.BAR_H + 4) or 0
+    self.scrollRight = syncScrollbar(self.scroll, h, { 8, -60 }, 66 + combatPad, 28, 8)
     self.scroll:SetVerticalScroll(0)
     return
   end
@@ -1539,20 +1654,26 @@ function UI:RefreshConversation()
       y = y + self:PlaceBubble(n, y, "ai", shown, meta,
         function() UI:ShowCopy(UI.PlainAnswer(answer)) end, L.COPY, e.tokens, segments) + 12
     else
-      y = y + self:PlaceBubble(n, y, "error",
-        p.errorIntro .. "\n|cffffb0b0" .. escape(e.answer or L.SOMETHING_WRONG) .. "|r", stamp(e.t),
+      local errBody = escape(e.answer or L.SOMETHING_WRONG)
+      local errMsg = (p.errorIntro and p.errorIntro ~= "")
+        and (p.errorIntro .. "\n|cffffb0b0" .. errBody .. "|r")
+        or ("|cffffc2be" .. errBody .. "|r")
+      y = y + self:PlaceBubble(n, y, "error", errMsg, stamp(e.t),
         function() UI:Retry(e, current) end, L.RETRY) + 12
     end
   end
   for i = n + 1, #self.bubbles do self.bubbles[i]:Hide() end
-  -- The whole chat's tokens, on the right of the line under the title.
+  -- The whole chat's tokens, on the right of the footer.
   if self.usage then
     local total = tokenTotal(spent)
     self.usage:SetText(total > 0 and string.format(L.TOKENS_CHAT, shortNumber(total)) or "")
     self.usageHover.tokens = total > 0 and spent or nil
     self.usageHover:EnableMouse(total > 0)
   end
-  self.content:SetHeight(max(10, y))
+  local h = max(10, y)
+  self.content:SetHeight(h)
+  local combatPad = (ns.Combat and ns.Combat.bar and ns.Combat.bar:IsShown()) and (ns.Combat.BAR_H + 4) or 0
+  self.scrollRight = syncScrollbar(self.scroll, h, { 8, -60 }, 66 + combatPad, 28, 8)
   C_Timer.After(0, function()
     UI.scroll:SetVerticalScroll(UI.scroll:GetVerticalScrollRange())
   end)
@@ -1602,19 +1723,47 @@ function UI:RefreshStatusBar()
   end)
   local p = persona()
   local line = APP_LINE[ns.Live:AppState()]
+  local offline = line and line[1] == "bad"
   if line then
     fill(self.dot, C[line[1]])
     local color = line[1] == "bad" and "|cffff6060" or line[1] == "warn" and "|cffffc040" or "|cffaaaaaa"
     self.channel:SetText(color .. L[line[2]] .. "|r")
+    if self.channelBg then
+      if line[1] == "bad" then
+        self.channelBg:SetColorTexture(0.32, 0.07, 0.06, 0.45)
+        self.channelAccent:SetColorTexture(0.88, 0.32, 0.28, 0.95)
+      elseif line[1] == "warn" then
+        self.channelBg:SetColorTexture(0.32, 0.22, 0.05, 0.4)
+        self.channelAccent:SetColorTexture(0.92, 0.68, 0.22, 0.95)
+      else
+        self.channelBg:SetColorTexture(0, 0, 0, 0)
+        self.channelAccent:SetColorTexture(0, 0, 0, 0)
+      end
+    end
   elseif waitingLong then
     fill(self.dot, C.warn)
     self.channel:SetText(L.NO_SIGNAL)
+    if self.channelBg then
+      self.channelBg:SetColorTexture(0.32, 0.22, 0.05, 0.4)
+      self.channelAccent:SetColorTexture(0.92, 0.68, 0.22, 0.95)
+    end
   elseif ns.Voice and ns.Voice:Find() and not ns.Voice.broken and not ns.Live:StripOnly() then
     fill(self.dot, C.ok)
     self.channel:SetText(p.name .. " · " .. p.statusOnline .. " · " .. L.VIA_VOICE)
+    if self.channelBg then
+      self.channelBg:SetColorTexture(0, 0, 0, 0)
+      self.channelAccent:SetColorTexture(0, 0, 0, 0)
+    end
   else
     fill(self.dot, C.ok)
     self.channel:SetText(p.name .. " · " .. p.statusOnline .. " · " .. L.VIA_STRIP)
+    if self.channelBg then
+      self.channelBg:SetColorTexture(0, 0, 0, 0)
+      self.channelAccent:SetColorTexture(0, 0, 0, 0)
+    end
+  end
+  if self.composer then
+    panel(self.composer, offline and { 0.65, 0.25, 0.22, 0.85 } or EDGE_GOLD, { 0, 0, 0, 0.65 }, 12)
   end
 end
 
@@ -1877,7 +2026,7 @@ function Combat:Update()
     -- The messages end above the bar while it shows.
     local scroll = ns.UI.scroll
     if scroll then
-      scroll:SetPoint("BOTTOMRIGHT", -28, 66 + (show and self.BAR_H + 4 or 0))
+      scroll:SetPoint("BOTTOMRIGHT", -(ns.UI.scrollRight or 28), 66 + (show and self.BAR_H + 4 or 0))
       if ns.UI.RefreshConversation then pcall(ns.UI.RefreshConversation, ns.UI) end
     end
   end

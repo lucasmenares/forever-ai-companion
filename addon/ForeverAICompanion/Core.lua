@@ -68,6 +68,7 @@ function Core:ExpirePending()
       -- Sent through the voice and nothing came back, not even after the strip:
       -- the voice isn't working this session.
       if e.viaVoice then ns.Voice.broken = true end
+      ns.UI:SetStatus("")
       ns.UI:Refresh()
       if ns.Button then ns.Button:Update() end
       return
