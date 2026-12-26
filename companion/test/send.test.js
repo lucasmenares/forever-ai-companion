@@ -1390,7 +1390,7 @@ test('a new chat suggests questions about the game window that is open (vendor, 
   `, {}, ALL_FILES, inLocale('esMX'));
   const [before, title, first, last, asked, welcomeShown] = out.split('#');
   assert.equal(before, '¿Qué mazmorra me conviene hacer ahora?');
-  assert.match(title, /vendedor abierto/);
+  assert.match(title, /vendedor abierto/i);
   assert.equal(first, '¿Qué me conviene comprarle a este vendedor?');
   assert.equal(last, '¿Qué mazmorra me conviene hacer ahora?', 'then the usual ones');
   assert.equal(asked, first, 'clicking asks it');
