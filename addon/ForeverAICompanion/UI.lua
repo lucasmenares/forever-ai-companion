@@ -394,11 +394,26 @@ local function dialog(frame)
   end
 end
 
+-- Sizes a UI-DialogBox-Header banner texture to fit its title FontString.
+-- The texture's framed plaque occupies ~50% of its total width (the rest is
+-- transparent margin), so the banner needs ~2x the title width plus padding.
+local function fitBanner(banner, title, frame, minW)
+  if not (banner and title) then return end
+  local tw = (title.GetUnboundedStringWidth and title:GetUnboundedStringWidth())
+    or (title.GetStringWidth and title:GetStringWidth()) or 0
+  local want = floor(tw * 2 + 64)
+  local floorW = minW or 300
+  local frameW = (frame and frame.GetWidth and frame:GetWidth()) or 0
+  local ceilW = frameW > 120 and floor((frameW - 90) / 0.54) or want
+  banner:SetWidth(max(floorW, min(want, max(floorW, ceilW))))
+end
+
 -- The window chrome, shared with dialogs other modules raise (Macros.lua):
 -- every window of the companion must look like every other window.
 UI.NewFrame = newFrame
 UI.Panel = panel
 UI.Dialog = dialog
+UI.FitBanner = fitBanner
 UI.ART = ART
 
 -- Round picture inside the gold minimap ring (proportions as LibDBIcon).
@@ -660,6 +675,7 @@ function UI:Build()
   local bannerTitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   bannerTitle:SetPoint("TOP", banner, "TOP", 0, -14)
   bannerTitle:SetText(L.WINDOW_TITLE)
+  fitBanner(banner, bannerTitle, f, 300)
 
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -3, -3)
@@ -917,11 +933,15 @@ function UI:Build()
     if current then current.unread = nil end
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_OPEN or 839) end
     if ns.Live.CheckApp then pcall(ns.Live.CheckApp, ns.Live) end
-    if ns.Combat then pcall(ns.Combat.Update, ns.Combat) end -- the "in combat" bar
+    if ns.Combat then
+      if ns.Combat.ClearFlash then pcall(ns.Combat.ClearFlash, ns.Combat) end
+      pcall(ns.Combat.Update, ns.Combat) -- the "in combat" bar
+    end
     UI:Refresh()
     if ns.Button then ns.Button:Update() end
   end)
   f:SetScript("OnHide", function()
+    if ns.Combat and ns.Combat.ClearFlash then pcall(ns.Combat.ClearFlash, ns.Combat) end
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE or 840) end
   end)
 
@@ -1820,6 +1840,7 @@ function UI:ShowCopy(text, heading)
     banner:SetTexture(ART.banner)
     banner:SetSize(360, 64)
     banner:SetPoint("TOP", 0, 12)
+    f.banner = banner
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     title:SetPoint("TOP", banner, "TOP", 0, -14)
     f.title = title
@@ -1847,6 +1868,7 @@ function UI:ShowCopy(text, heading)
   end
   local f = self.copyFrame
   f.title:SetText(heading or L.COPY_ANSWER)
+  fitBanner(f.banner, f.title, f, 300)
   f.edit:SetText(text or "")
   f:Show()
   f.edit:SetFocus()
@@ -2032,12 +2054,24 @@ function Combat:Update()
   end
 end
 
+-- Clears any active or pending red vignette flash so opening/reopening the
+-- window never plays a stale hit flash from while it was hidden.
+function Combat:ClearFlash()
+  self.flash = 0
+  if self.glow then self.glow:SetAlpha(0) end
+  if self.bg then self.bg:SetColorTexture(BAR_BG[1], BAR_BG[2], BAR_BG[3], BAR_BG[4]) end
+end
+
 -- A hit taken: the glow and the bar light up (not more often than FLASH_GAP).
 function Combat:Hit()
   local now = GetTime()
   if self.hitAt and now - self.hitAt < FLASH_GAP then return end
   self.hitAt = now
-  self.flash = FLASH_TIME
+  -- Only flash while the window is open: while hidden, over's OnUpdate stops
+  -- running, so setting self.flash would freeze it and flash red when opened.
+  if ns.UI and ns.UI:IsShown() then
+    self.flash = FLASH_TIME
+  end
   self:Update()
 end
 
