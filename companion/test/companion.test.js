@@ -314,6 +314,8 @@ test('answers never carry links or source lists (the game cannot open them)', ()
   assert.equal(cleanAnswer('Mira https://wowhead.com/quest=70 para más.'), 'Mira  para más.'.replace('  ', ' '));
   // Single-asterisk italics and markdown tables are also cleaned for WoW FontString.
   assert.equal(cleanAnswer('Use *Aimed Shot* first.\n| Stat | Value |\n| --- | --- |\n| Agi | 12 |'), 'Use Aimed Shot first.\n- Stat: Value\n- Agi: 12');
+  // Unicode arrows & math symbols missing from WoW's FRIZQT__.TTF are mapped to ASCII.
+  assert.equal(cleanAnswer('MH → OH (≈+4%, hit ≥ 9%, crit ≤ 30%, −2 sta, A ↔ B, x ≠ y)'), 'MH -> OH (~+4%, hit >= 9%, crit <= 30%, -2 sta, A <-> B, x != y)');
 });
 
 test('prompt consistency: no coordinate/tool contradictions, cache-friendly order, and message framing', () => {

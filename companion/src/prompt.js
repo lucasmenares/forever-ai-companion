@@ -400,6 +400,16 @@ export function cleanAnswer(text) {
     .replace(/\n+(?:fuentes|sources|referencias|references)\s*:[\s\S]*$/i, '')
     .replace(/\[([^\]]+)\]\((?:https?:)?[^)]*\)/g, '$1')
     .replace(/\(?https?:\/\/\S+\)?/g, '')
+    // WoW's default font (FRIZQT__.TTF) lacks glyphs for Unicode arrows and math
+    // operators and renders them as □ squares; map common ones to ASCII.
+    .replace(/[→⇒➜➔➝➞⟶]/g, '->')
+    .replace(/[←⇐⟵]/g, '<-')
+    .replace(/[↔⇔⇄]/g, '<->')
+    .replace(/≥/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/≠/g, '!=')
+    .replace(/≈/g, '~')
+    .replace(/−/g, '-')
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/ +([.,;:])/g, '$1')
     .replace(/[\u{10000}-\u{10FFFF}]/gu, '')
