@@ -123,22 +123,93 @@ test('a half-open fence with no body at all is still a dead card, not text', () 
 
 // Validate --------------------------------------------------------------------
 
-test('over-long body, bad name and the per-answer count produce dead cards with a reason', () => {
-  const answer = [
-    `\`\`\`macro name="${'X'.repeat(17)}"\n/a\n\`\`\``,
+test('over-long names are trimmed cleanly instead of producing dead cards; bad body still fails', () => {
+  const names = [
+    `\`\`\`macro name="${'X'.repeat(20)}"\n/a\n\`\`\``,
+    `\`\`\`macro name="FAIC Eranikus Trinket"\n/use Chained Essence of Eranikus\n\`\`\``,
+    `\`\`\`macro name="Eranikus Trinket Swap"\n/use 13\n\`\`\``,
+  ];
+  const bad = [
     `\`\`\`macro name="Ok"\n${'y'.repeat(256)}\n\`\`\``,
     '\`\`\`macro name="Empty"\n\`\`\`',
   ].join('\n');
   const out = runMacros(`
-    local _, blocks = ns.Macros.Split(ANSWER)
-    local r = {}
-    for i, b in ipairs(blocks) do r[i] = b.reason or "ok" end
-    RESULT = table.concat(r, "|")
-  `, { ANSWER: answer });
+    local parts = {}
+    for _, a in ipairs({ N1, N2, N3 }) do
+      local _, bs = ns.Macros.Split(a)
+      parts[#parts + 1] = bs[1].name .. ":" .. (bs[1].reason or "ok")
+    end
+    local _, badBlocks = ns.Macros.Split(BAD)
+    for _, b in ipairs(badBlocks) do parts[#parts + 1] = b.name .. ":" .. (b.reason or "ok") end
+    RESULT = table.concat(parts, "|")
+  `, { N1: names[0], N2: names[1], N3: names[2], BAD: bad });
   assert.deepEqual(out.split('|'), [
-    'the name must be 1 to 16 characters',
-    'the macro text is empty or over 255 bytes',
-    'the macro text is empty or over 255 bytes',
+    `${'X'.repeat(16)}:ok`,
+    'Eranikus Trinket:ok',
+    'Eranikus Trinket:ok',
+    'Ok:the macro text is empty or over 255 bytes',
+    'Empty:the macro text is empty or over 255 bytes',
+  ]);
+});
+
+test('missing macro name falls back to the first target in the body, and UTF-8 trimming never splits multibyte chars', () => {
+  const answer = [
+    '\`\`\`macro\n#showtooltip\n/cast [@mouseover,help] Flash Heal\n\`\`\`',
+    '\`\`\`macro name="Curación rápida extra"\n/cast Flash Heal\n\`\`\`',
+  ].join('\n');
+  const out = runMacros(`
+    local _, blocks = ns.Macros.Split(ANSWER)
+    local b1, b2 = blocks[1], blocks[2]
+    local r1 = ns.Macros.Click(b1)
+    RESULT = table.concat({ b1.name, tostring(b1.reason), r1, b2.name, tostring(#b2.name <= 16), tostring(b2.reason) }, "|")
+  `, { ANSWER: answer });
+  const [n1, r1, click1, n2, fits, r2] = out.split('|');
+  assert.equal(n1, 'Flash Heal');
+  assert.equal(r1, 'nil');
+  assert.equal(click1, 'created');
+  assert.equal(n2, 'Curación', 'snaps cleanly to a UTF-8 word boundary within 16 bytes');
+  assert.equal(fits, 'true');
+  assert.equal(r2, 'nil');
+});
+
+test('ResolveCardIcon resolves the real spell/item/slot icon when the macro uses INV_Misc_QuestionMark', () => {
+  const out = runMacros(`
+    GetFileIDFromPath = function(p)
+      if p == "Interface\\\\Icons\\\\INV_Misc_QuestionMark" then return 134400 end
+      if p == "Interface\\\\Icons\\\\Spell_Holy_HolySmite" then return 135924 end
+      return nil
+    end
+    GetSpellTexture = function(name)
+      if name == "Trueshot Aura" then return 132329 end
+      return nil
+    end
+    GetItemIcon = function(name)
+      if name == "Chained Essence of Eranikus" then return 134400 end -- placeholder ? from uncached name
+      return nil
+    end
+    C_Container = {
+      GetContainerNumSlots = function(b) return b == 0 and 2 or 0 end,
+      GetContainerItemInfo = function(b, s)
+        if b == 0 and s == 1 then
+          return { hyperlink = "|cff0070dd|Hitem:10455|h[Chained Essence of Eranikus]|h|r", iconFileID = 134131 }
+        end
+      end,
+    }
+    GetInventoryItemTexture = function(_, slot) return slot == 13 and 135129 or nil end
+
+    local i1 = ns.Macros.ResolveCardIcon("INV_Misc_QuestionMark", "#showtooltip Chained Essence of Eranikus\\n/equipslot 13 Chained Essence of Eranikus\\n/use 13", nil)
+    local i2 = ns.Macros.ResolveCardIcon(134400, "#showtooltip\\n/cast [@focus,harm] Trueshot Aura", nil)
+    local i3 = ns.Macros.ResolveCardIcon(nil, "/use 13", nil)
+    local i4 = ns.Macros.ResolveCardIcon("Spell_Holy_HolySmite", "#showtooltip\\n/cast Trueshot Aura", nil)
+    local i5 = ns.Macros.ResolveCardIcon("Bogus_Fake_Icon", "#showtooltip\\n/cast Trueshot Aura", nil)
+    RESULT = table.concat({ tostring(i1), tostring(i2), tostring(i3), tostring(i4), tostring(i5) }, "|")
+  `);
+  assert.deepEqual(out.split('|'), [
+    '134131',               // bag scan resolved Chained Essence of Eranikus despite GetItemIcon returning 134400
+    '132329',               // conditional /cast resolved spell texture
+    '135129',               // /use 13 resolved equipped trinket slot texture
+    'Spell_Holy_HolySmite', // explicit valid non-? icon is preserved
+    '132329',               // bogus icon token falls back to the macro's spell texture
   ]);
 });
 
@@ -378,7 +449,7 @@ test('PickupMacro falls back from the name to the index when the name is refused
 
 test('an invalid block clicked does nothing at all', () => {
   const out = runMacros(`
-    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"${'X'.repeat(17)}\\"\\n/a\\n\`\`\`")
+    local _, blocks = ns.Macros.Split("\`\`\`macro name=\\"Bad\\"\\n${'y'.repeat(256)}\\n\`\`\`")
     local res = ns.Macros.Click(blocks[1])
     RESULT = res .. "#" .. tostring(#WRITES) .. "#" .. tostring(#PICKUPS)
   `);
@@ -393,20 +464,77 @@ test('plain answers carry "[macro: Name]" instead of the block (copy window)', (
 });
 
 // The prompt's example parses with the real addon parser (shared fixture).
+test('a quoted spell or item name or numeric fileID in icon= resolves to the live icon for both card and CreateMacro', () => {
+  const answer = [
+    '\`\`\`macro name="Eat" icon="Cannibalize"\n/cast Cannibalize\n\`\`\`',
+    '\`\`\`macro name="Trinket" icon="Chained Essence of Eranikus"\n/use 13\n\`\`\`',
+  ].join('\n');
+  const out = runMacros(`
+    GetFileIDFromPath = function(p)
+      if p == "Interface\\\\Icons\\\\INV_Misc_QuestionMark" then return 134400 end
+      return nil
+    end
+    GetSpellTexture = function(q)
+      if q == "Cannibalize" then return 132145 end
+      return nil
+    end
+    C_Container = {
+      GetContainerNumSlots = function(b) return b == 0 and 1 or 0 end,
+      GetContainerItemInfo = function(b, s)
+        if b == 0 and s == 1 then
+          return { hyperlink = "|cff0070dd|Hitem:10455|h[Chained Essence of Eranikus]|h|r", iconFileID = 134131 }
+        end
+      end,
+    }
+    local _, blocks = ns.Macros.Split(ANSWER)
+    local r1 = ns.Macros.Click(blocks[1])
+    local r2 = ns.Macros.Click(blocks[2])
+    local c1 = ns.Macros.ResolveCardIcon(blocks[1].icon, blocks[1].body, nil)
+    local c2 = ns.Macros.ResolveCardIcon(blocks[2].icon, blocks[2].body, nil)
+
+    -- Numeric fileID from get_macros also works directly
+    local _, numBlocks = ns.Macros.Split('\`\`\`macro name="Saved" icon=132145\\n/yell hi\\n\`\`\`')
+    local r3 = ns.Macros.Click(numBlocks[1])
+    -- Changing a macro's icon to a different spell icon triggers the update dialog
+    local dSame = ns.Macros.Decide("Eat", "/cast Cannibalize", "Cannibalize").action
+    GetSpellTexture = function(q)
+      if q == "Cannibalize" then return 132145 end
+      if q == "Fireball" then return 135812 end
+      return nil
+    end
+    local dDiff = ns.Macros.Decide("Eat", "/cast Cannibalize", "Fireball").action
+    RESULT = table.concat({ r1, WRITES[1], tostring(c1), r2, WRITES[2], tostring(c2), r3, WRITES[3], dSame, dDiff }, "|")
+  `, { ANSWER: answer });
+  assert.deepEqual(out.split('|'), [
+    'created',
+    'create:Eat:132145:/cast Cannibalize',
+    '132145',
+    'created',
+    'create:Trinket:134131:/use 13',
+    '134131',
+    'created',
+    'create:Saved:132145:/yell hi',
+    'pickup',
+    'dialog',
+  ]);
+});
+
 test('the block the prompt shows the model is parsed by the addon as-is', () => {
   const system = buildSystem('', 'fizzi', { lang: 'en' });
+  assert.match(system, /icon="Cannibalize"/);
+  assert.match(system, /never guess internal texture filenames/i);
   const block = /```macro[^\n]*\n[\s\S]*?\n```/.exec(system);
   assert.ok(block, 'the system prompt shows a full example block');
   const answer = `Example:\n${block[0]}\nClick it.`;
   const out = runMacros(`
     local _, blocks = ns.Macros.Split(ANSWER)
     local b = blocks[1]
-    RESULT = tostring(#blocks) .. "|" .. b.name .. "|" .. b.icon .. "|" .. tostring(b.reason)
+    RESULT = tostring(#blocks) .. "|" .. b.name .. "|" .. tostring(b.icon) .. "|" .. tostring(b.reason)
   `, { ANSWER: answer });
   const [n, name, icon, reason] = out.split('|');
   assert.equal(n, '1');
-  assert.equal(name, 'FAIC Burst');
-  assert.equal(icon, 'Spell_Holy_HolySmite');
+  assert.equal(name, 'Burst');
+  assert.equal(icon, 'nil');
   assert.equal(reason, 'nil');
 });
 

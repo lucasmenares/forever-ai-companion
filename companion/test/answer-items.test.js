@@ -3,10 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildSystem, cleanAnswer, plainAnswer } from '../src/prompt.js';
 
-test('the AI is told to mark items it saw in the data, never invented ones', () => {
-  const system = buildSystem('', 'fizzi', { lang: 'es' });
+test('the AI is told to mark items it saw in the data, never invented ones, and skip raw stat dumps', () => {
+  const system = buildSystem('', 'fizzi', { lang: 'es', contextTools: true });
   assert.match(system, /\{\{item:ITEMID\|Name\}\}/);
   assert.match(system, /Never make up or guess an id/);
+  assert.match(system, /hover tooltip already shows all stats/i);
+  assert.match(system, /do not list or recite an item's raw stat block/i);
+  assert.match(system, /inspect_items/);
 });
 
 test('the AI is told to mark places with coordinates, never invented ones', () => {

@@ -1147,6 +1147,65 @@ test('in combat, with the game hiding health from addons: the warning still work
   assert.equal(flash, '0.34', 'the hit is seen even with its amount hidden');
 });
 
+test('hits taken while the window is hidden do not flash red when the window later opens', () => {
+  const out = runLua(`
+    START()
+    ns.Personas:Set("byte")
+    ns.UI:Show()
+    ns.UI.frame:Hide()
+    if ns.UI.frame.scripts.OnHide then ns.UI.frame.scripts.OnHide(ns.UI.frame) end
+    INCOMBAT = true
+    FIRE("UNIT_COMBAT", "player", "WOUND", "", 200) -- hit while window is closed
+    INCOMBAT = false
+    ns.UI:Show()
+    if ns.UI.frame.scripts.OnShow then ns.UI.frame.scripts.OnShow(ns.UI.frame) end
+    ns.Combat:Fade(0.05)
+    local afterHiddenHit = string.format("%.2f", ns.Combat.glow.alpha)
+
+    -- Even if hidden mid-flash while open, reopening never replays the old flash.
+    NOW = NOW + 1
+    FIRE("UNIT_COMBAT", "player", "WOUND", "", 200)
+    ns.Combat:Fade(0.05)
+    local duringOpenHit = string.format("%.2f", ns.Combat.glow.alpha)
+    ns.UI.frame:Hide()
+    if ns.UI.frame.scripts.OnHide then ns.UI.frame.scripts.OnHide(ns.UI.frame) end
+    ns.UI:Show()
+    if ns.UI.frame.scripts.OnShow then ns.UI.frame.scripts.OnShow(ns.UI.frame) end
+    ns.Combat:Fade(0.05)
+    local afterReopen = string.format("%.2f", ns.Combat.glow.alpha)
+    RESULT = table.concat({ afterHiddenHit, duringOpenHit, afterReopen }, "#")
+  `, {}, ALL_FILES, IN_COMBAT);
+  const [afterHiddenHit, duringOpenHit, afterReopen] = out.split('#');
+  assert.equal(afterHiddenHit, '0.00', 'no red flash after opening for a hit taken while hidden');
+  assert.notEqual(duringOpenHit, '0.00', 'hits while open still flash normally');
+  assert.equal(afterReopen, '0.00', 'closing mid-flash clears the glow before reopen');
+});
+
+test('copy and character data dialog banners widen automatically to fit long headings', () => {
+  const out = runLua(`
+    START()
+    ns.Personas:Set("byte")
+    ns.UI:ShowCopy("hello", "Copy answer")
+    local f = ns.UI.copyFrame
+    local shortW = f.banner.w
+    -- Simulate a wide heading like "Your character data Byte receives" (~200px)
+    f.title.GetStringWidth = function() return 200 end
+    f.title.GetUnboundedStringWidth = function() return 200 end
+    ns.UI:ShowContext()
+    local longW = f.banner.w
+    -- Back to a short heading (~75px)
+    f.title.GetStringWidth = function() return 75 end
+    f.title.GetUnboundedStringWidth = function() return 75 end
+    ns.UI:ShowCopy("hello")
+    local backW = f.banner.w
+    RESULT = table.concat({ tostring(shortW), tostring(longW), tostring(backW) }, "#")
+  `, {}, ALL_FILES, RECORD_TEXT + PRELUDE_DRIVE);
+  const [shortW, longW, backW] = out.split('#').map(Number);
+  assert.equal(shortW, 300);
+  assert.ok(longW >= 460, `banner (${longW}) must be wide enough for a 200px title inside the ~50% plaque`);
+  assert.equal(backW, 300, 'banner shrinks back down for short headings');
+});
+
 test('the "thinking" bubble is big enough for every phrase it cycles through', () => {
   const out = runLua(`
     START()
@@ -1649,4 +1708,40 @@ test('a macro card whose name is taken asks first, with its three ways out', () 
   assert.equal(edited, 'FAIC Burst');
   assert.equal(bodyNow, 'yes', 'its text is the one the player just read');
   assert.equal(picks3, '2');
+});
+
+test('a #showtooltip macro card with INV_Misc_QuestionMark shows the item icon in chat while saving the dynamic question-mark icon', () => {
+  const TRINKET_ANSWER = 'Equip and use:\n\n```macro name="Eranikus Trinket" icon=INV_Misc_QuestionMark\n#showtooltip Chained Essence of Eranikus\n/equipslot 13 Chained Essence of Eranikus\n/use 13\n```';
+  const out = runLua(`
+    UnitFactionGroup = function() return "Alliance" end
+    GetFileIDFromPath = function(p)
+      if p == "Interface\\\\Icons\\\\INV_Misc_QuestionMark" then return 134400 end
+      return nil
+    end
+    C_Container = {
+      GetContainerNumSlots = function(b) return b == 0 and 1 or 0 end,
+      GetContainerItemInfo = function(b, s)
+        if b == 0 and s == 1 then
+          return { hyperlink = "|cff0070dd|Hitem:10455|h[Chained Essence of Eranikus]|h|r", iconFileID = 134131 }
+        end
+      end,
+    }
+    START()
+    ns.UI:Show()
+    ASK_ANSWERED(ANSWER)
+    local _, _, card = CARD()
+    local texSeen = {}
+    local origSet = card.icon.SetTexture
+    card.icon.SetTexture = function(self, v) texSeen[#texSeen + 1] = tostring(v); self._tex = v; if origSet then origSet(self, v) end end
+    ns.Macros.SetDraft(card, card.draft)
+    local draftTex = tostring(card.icon._tex)
+    card.scripts.OnClick(card)
+    local liveTex = tostring(card.icon._tex)
+    local savedIcon = BOOK["Eranikus Trinket"] and tostring(BOOK["Eranikus Trinket"].icon) or "missing"
+    RESULT = table.concat({ draftTex, liveTex, savedIcon }, "#")
+  `, { ANSWER: TRINKET_ANSWER }, ALL_FILES, RECORD_TEXT + LUA_BOOK + PRELUDE_DRIVE);
+  const [draftTex, liveTex, savedIcon] = out.split('#');
+  assert.equal(draftTex, '134131', 'draft card resolves the real trinket icon instead of ?');
+  assert.equal(liveTex, '134131', 'live card keeps showing the real trinket icon after clicking');
+  assert.equal(savedIcon, 'INV_Misc_QuestionMark', 'real WoW macro still keeps INV_Misc_QuestionMark so #showtooltip stays dynamic');
 });
