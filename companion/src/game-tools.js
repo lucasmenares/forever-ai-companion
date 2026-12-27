@@ -3,7 +3,7 @@
 //
 // Eligibility math, escort/boss-order heuristics, and quest-chain traversal
 // live in `quest-eligibility.js`.
-import { lookup as lookupPrices, money } from './ah-store.js';
+import { contextNames, money, summarizePrices } from './ah-store.js';
 import { normalizeText } from './guide.js';
 import {
   analyzeQuestMechanics, buildPlayerProfile, evaluateQuestEligibility, formatNpcSummary, walkQuestChain,
@@ -12,6 +12,71 @@ import {
 export { buildPlayerProfile, evaluateQuestEligibility };
 
 const MAX_BULK_ITEMS = 120;
+
+// Localized profession names (EN / ES / DE) -> WoW Classic/Forever SkillLine IDs
+// so `find_recipes({ profession: "Alchemy" })` works on Spanish/German clients too.
+const PROFESSION_SKILL_IDS = {
+  alchemy: 171, alquimia: 171, alchemie: 171,
+  blacksmithing: 164, herreria: 164, schmiedekunst: 164,
+  cooking: 185, cocina: 185, kochkunst: 185,
+  enchanting: 333, encantamiento: 333, verzauberkunst: 333,
+  engineering: 202, ingenieria: 202, ingenieurskunst: 202,
+  'first aid': 129, 'primeros auxilios': 129, 'erste hilfe': 129,
+  fishing: 356, pesca: 356, angeln: 356,
+  herbalism: 182, botanica: 182, herboristeria: 182, krauterkunde: 182,
+  leatherworking: 165, peleteria: 165, lederverarbeitung: 165,
+  mining: 186, mineria: 186, bergbau: 186,
+  skinning: 393, desuello: 393, kurschnerei: 393,
+  tailoring: 197, sastreria: 197, schneiderei: 197,
+};
+
+// Resolves a localized quest title from the player's own snapshot (quest log,
+// recently completed, or open NPC window) to its numeric questId, so non-English
+// queries still hit English QuestieDB records.
+function resolveQuestIdFromSections(sections, query) {
+  const nq = normalizeText(query).trim();
+  if (!nq) return 0;
+  const entries = [];
+  for (const q of sections?.quests || []) {
+    if (q?.id && q?.title) entries.push({ id: Number(q.id), title: q.title, active: true });
+  }
+  for (const q of sections?.recentlyCompletedQuests || []) {
+    if (q?.id && q?.title) entries.push({ id: Number(q.id), title: q.title, active: false });
+  }
+  const scr = sections?.screen || {};
+  for (const w of [scr.questOffer, scr.questProgress, scr.questReward]) {
+    if (w?.questId && w?.title) entries.push({ id: Number(w.questId), title: w.title, active: true });
+  }
+  for (const w of [scr.gossip, scr.questGreeting]) {
+    for (const list of [w?.availableQuests, w?.activeQuests]) {
+      for (const q of list || []) {
+        if (q?.questId && q?.title) entries.push({ id: Number(q.questId), title: q.title, active: true });
+      }
+    }
+  }
+  const exact = entries.find((e) => normalizeText(e.title).trim() === nq);
+  if (exact) return exact.id;
+  const partial = entries.find((e) => normalizeText(e.title).trim().includes(nq));
+  return partial ? partial.id : 0;
+}
+
+// Resolves a localized NPC name from the player's target or open screen window to its npcId.
+function resolveNpcIdFromSections(sections, npcName) {
+  const nq = normalizeText(npcName).trim();
+  if (!nq) return 0;
+  const candidates = [];
+  if (sections?.target?.npcId && sections?.target?.name) {
+    candidates.push({ id: Number(sections.target.npcId), name: sections.target.name });
+  }
+  const scr = sections?.screen || {};
+  for (const w of [scr.gossip, scr.questGreeting, scr.questOffer, scr.questProgress, scr.questReward, scr.merchant, scr.trainer]) {
+    if (w?.npcId && w?.npc) candidates.push({ id: Number(w.npcId), name: w.npc });
+  }
+  const exact = candidates.find((c) => normalizeText(c.name).trim() === nq);
+  if (exact) return exact.id;
+  const partial = candidates.find((c) => normalizeText(c.name).trim().includes(nq));
+  return partial ? partial.id : 0;
+}
 
 function equippedBySlot(sections) {
   const map = new Map();
@@ -40,33 +105,10 @@ function compareVsEquipped(item, eqMap) {
   return comparisons.length ? comparisons.join('; ') : undefined;
 }
 
-// Batch-loads AH price summaries once instead of calling lookupPrices in a loop,
+// Batch-loads AH price summaries once via summarizePrices (no 20-item display cap),
 // preserving suffix distinctions rather than collapsing a random suffix onto the base item.
 function batchAhSummaries(prices, itemIds) {
-  const out = new Map();
-  if (!prices || !itemIds.length) return out;
-  const res = lookupPrices(prices, { itemIds, limit: itemIds.length });
-  for (const rec of res?.items || []) {
-    if (!rec?.entries?.length) continue;
-    const summaryEntry = rec.entries.find((e) => e.suffix === null) || null;
-    const hasSuffixes = rec.entries.some((e) => e.suffix !== null);
-    if (hasSuffixes) {
-      out.set(rec.itemId, {
-        realm: res.realm,
-        ...(summaryEntry ? { price: summaryEntry.price, quantity: summaryEntry.quantity, ageDays: summaryEntry.ageDays } : {}),
-        cheapestSuffix: rec.entries[0].price,
-        suffixVariants: rec.entries.length,
-      });
-    } else {
-      out.set(rec.itemId, {
-        realm: res.realm,
-        price: rec.entries[0].price,
-        quantity: rec.entries[0].quantity,
-        ageDays: rec.entries[0].ageDays,
-      });
-    }
-  }
-  return out;
+  return summarizePrices(prices, itemIds);
 }
 
 // Collects live bag quest flags from the player's snapshot (`stacks`, `gearInBags`, `inventory`).
@@ -130,7 +172,17 @@ export function toolInspectItems(args, { sections, db, prices }) {
   }
 
   if (typeof args?.query === 'string' && args.query.trim()) {
-    for (const it of db.findItems(args.query.trim(), limit)) addId(it.itemId);
+    const q = args.query.trim();
+    const dbHits = db.findItems(q, limit);
+    for (const it of dbHits) addId(it.itemId);
+    // Fallback: match localized / suffixed item names carried in this snapshot (bags, gear, linkedItems, screen).
+    if (!dbHits.length) {
+      const nq = normalizeText(q).trim();
+      for (const [id, name] of contextNames(sections)) {
+        const nn = normalizeText(name).trim();
+        if (nn && (nn.includes(nq) || (nn.length >= 4 && nq.includes(nn)))) addId(id);
+      }
+    }
   }
 
   if (hasBagGroup) {
@@ -280,6 +332,8 @@ export function toolInspectItems(args, { sections, db, prices }) {
         name: item.name,
         ...(inBags ? { count: inBags } : {}),
         ...(item.quality && item.quality !== 'common' ? { quality: item.quality } : {}),
+        ...(item.equipSlot && item.type ? { type: item.type } : {}),
+        ...(item.equipSlot && item.stats ? { stats: item.stats } : {}),
         ...(item.bonding !== 'none' ? { bonding: item.bonding } : {}),
         ...(item.sellPrice ? { vendorSell } : {}),
         ...(ahPrice ? { ahPrice: ahPrice.price || `${ahPrice.cheapestSuffix} (${ahPrice.suffixVariants} variants)` } : {}),
@@ -354,19 +408,23 @@ export function toolInspectQuest(args, { sections, db }) {
   if (args?.questId) {
     q = db.getQuest(Number(args.questId));
   } else if (typeof args?.query === 'string' && args.query.trim()) {
-    const normQuery = normalizeText(args.query).trim();
-    const raw = db.findQuests(args.query.trim(), 10);
-    // Precompute sort scores once instead of querying SQLite inside sort().
-    const scored = raw.map((x) => {
-      let s = 0;
-      if (player.active.has(x.id)) s += 100;
-      if (evaluateQuestEligibility(x, player, db).status !== 'inaccessible') s += 20;
-      if (normalizeText(x.name).trim() === normQuery) s += 50;
-      return { x, s };
-    });
-    scored.sort((a, b) => b.s - a.s);
-    candidates = scored.map((e) => e.x);
-    q = candidates[0] || null;
+    const resolvedId = resolveQuestIdFromSections(sections, args.query);
+    if (resolvedId) q = db.getQuest(resolvedId);
+    if (!q) {
+      const normQuery = normalizeText(args.query).trim();
+      const raw = db.findQuests(args.query.trim(), 10);
+      // Precompute sort scores once instead of querying SQLite inside sort().
+      const scored = raw.map((x) => {
+        let s = 0;
+        if (player.active.has(x.id)) s += 100;
+        if (evaluateQuestEligibility(x, player, db).status !== 'inaccessible') s += 20;
+        if (normalizeText(x.name).trim() === normQuery) s += 50;
+        return { x, s };
+      });
+      scored.sort((a, b) => b.s - a.s);
+      candidates = scored.map((e) => e.x);
+      q = candidates[0] || null;
+    }
   }
 
   if (!q) {
@@ -415,8 +473,12 @@ export function toolCheckQuestEligibility(args, { sections, db }) {
     let q = args?.questId ? db.getQuest(Number(args.questId)) : null;
     let matches = [];
     if (!q && args?.query) {
-      matches = db.findQuests(args.query.trim(), 8);
-      q = matches.find((c) => evaluateQuestEligibility(c, player, db).status !== 'inaccessible') || matches[0] || null;
+      const resolvedId = resolveQuestIdFromSections(sections, args.query);
+      if (resolvedId) q = db.getQuest(resolvedId);
+      if (!q) {
+        matches = db.findQuests(args.query.trim(), 8);
+        q = matches.find((c) => evaluateQuestEligibility(c, player, db).status !== 'inaccessible') || matches[0] || null;
+      }
     }
     if (!q) {
       return `check_quest_eligibility: quest not found for ${args?.questId ? `#${args.questId}` : JSON.stringify(args?.query || '')}.`;
@@ -437,7 +499,9 @@ export function toolCheckQuestEligibility(args, { sections, db }) {
 
   // Mode 2: Check all quests offered by an NPC (by npcId, npcName, or current target/open window)
   let npc = null;
-  const npcId = Number(args?.npcId) || sections.screen?.gossip?.npcId || sections.screen?.questGreeting?.npcId || sections.target?.npcId || 0;
+  const npcId = Number(args?.npcId)
+    || (typeof args?.npcName === 'string' && args.npcName.trim() ? resolveNpcIdFromSections(sections, args.npcName) : 0)
+    || sections.screen?.gossip?.npcId || sections.screen?.questGreeting?.npcId || sections.target?.npcId || 0;
   if (npcId > 0) npc = db.getNpc(npcId);
   if (!npc && typeof args?.npcName === 'string' && args.npcName.trim()) {
     npc = db.findNpcs(args.npcName.trim(), 5)[0] || null;
@@ -478,6 +542,11 @@ function matchSkillLine(skillLines, query) {
   const valid = skillLines.filter((s) => s.name && !/\[DNT\]/i.test(s.name));
   const exact = valid.find((s) => normalizeText(s.name).trim() === q);
   if (exact) return exact;
+  const mappedId = PROFESSION_SKILL_IDS[q];
+  if (mappedId) {
+    const byId = valid.find((s) => s.id === mappedId);
+    if (byId) return byId;
+  }
   const prefix = valid.filter((s) => normalizeText(s.name).trim().startsWith(q)).sort((a, b) => a.name.length - b.name.length);
   if (prefix.length) return prefix[0];
   const contains = valid.filter((s) => normalizeText(s.name).trim().includes(q)).sort((a, b) => a.name.length - b.name.length);
@@ -506,8 +575,9 @@ export function toolFindRecipes(args, { sections, db, prices }) {
   }
 
   if (typeof args?.profession === 'string' && args.profession.trim() && (args?.reagentItemId || args?.reagentQuery)) {
+    const sl = matchSkillLine(db.getSkillLines(), args.profession);
     const q = normalizeText(args.profession).trim();
-    recipes = recipes.filter((r) => normalizeText(r.skillName || '').includes(q));
+    recipes = recipes.filter((r) => (sl ? r.skillLineId === sl.id : normalizeText(r.skillName || '').includes(q)));
   }
 
   const createdIds = [...new Set(recipes.map((r) => r.createdItemId).filter((id) => id > 0))];
@@ -559,7 +629,7 @@ export function toolFindRecipes(args, { sections, db, prices }) {
       spellId: r.spellId,
       name: r.name,
       profession: r.skillName,
-      ...(known !== null ? { known } : {}),
+      known: known !== null ? known : 'unknown',
       minSkill: r.minSkill,
       yellowSkill: r.yellowSkill || undefined,
       greySkill: r.greySkill || undefined,

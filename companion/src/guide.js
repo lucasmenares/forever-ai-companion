@@ -26,8 +26,10 @@ export const TOPICS_MAX_BYTES = 600 * 1024;
 const MIN_BODY = 1000;
 // Older than this, the AI must double-check facts that may have changed.
 export const STALE_DAYS = 21;
-// Characters of topic sections per question (~6k tokens).
+// Characters of topic sections per question (~6k tokens inline; tighter when
+// get_guide_topic is available on demand so weaker models aren't flooded).
 export const TOPICS_BUDGET = 24000;
+export const TOPICS_BUDGET_TOOLS = 8000;
 
 // The topics file is published next to the base guide.
 export const topicsUrl = (guideUrl) => (guideUrl ? guideUrl.replace(/[^/]+$/, TOPICS_FILE) : null);
@@ -211,12 +213,19 @@ export function normalizeText(s) {
     .replace(/[^a-z0-9]+/g, ' ').trim()} `;
 }
 
-const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'what', 'where', 'que', 'como', 'donde', 'para', 'por', 'los', 'las', 'del', 'una', 'uno', 'con', 'wow', 'forever']);
+const STOP = new Set([
+  'the', 'and', 'for', 'with', 'from', 'what', 'where', 'this', 'that', 'have', 'should', 'would',
+  'que', 'como', 'donde', 'para', 'por', 'los', 'las', 'del', 'una', 'uno', 'con', 'este', 'esta',
+  'der', 'die', 'das', 'und', 'ich', 'mit', 'fur', 'was', 'wie', 'mein', 'meine', 'eine', 'einen',
+  'nicht', 'ist', 'kann', 'soll', 'oder', 'aus', 'von', 'bei', 'den', 'dem', 'des', 'sich', 'auch',
+  'noch', 'jetzt', 'hier', 'wohin', 'wofur', 'welche', 'welcher', 'welches',
+  'wow', 'forever',
+]);
 
 // Score how well `query` (a question or a topic lookup) matches each section:
 // its title, keywords and body text. `around` is normalized text like the
 // player's zone, race or class, giving weak keyword hints. Returns the
-// sections with any match, best first: [{ s, i, score }].
+// sections with any match, best first: [{ s, i, score, queryScore }].
 export function rankTopicSections(sections, query, around = '') {
   const q = normalizeText(query);
   const titleQ = q.trim();
@@ -234,44 +243,65 @@ export function rankTopicSections(sections, query, around = '') {
   }
   return sections
     .map((s, i) => {
-      let score = 0;
+      let queryScore = 0;
+      let aroundScore = 0;
       const title = normalizeText(s.title).trim();
-      if (title && titleQ && (title.includes(titleQ) || titleQ.includes(title))) score += 8;
+      if (title && titleQ && (title.includes(titleQ) || titleQ.includes(title))) queryScore += 8;
       for (const k of s.keywords) {
         const kw = k.trim();
-        if (q.includes(k)) score += kw.includes(' ') ? 4 : 3;
-        else if (around.includes(k)) score += 1;
-        else if (titleQ.length >= 4 && kw.split(' ').some((w) => w.startsWith(titleQ))) score += 2;
+        if (q.includes(k)) queryScore += kw.includes(' ') ? 4 : 3;
+        else if (around.includes(k)) aroundScore += 1;
+        else if (titleQ.length >= 4 && kw.split(' ').some((w) => w.startsWith(titleQ))) queryScore += 2;
       }
-      for (const w of title.split(' ')) if (qWords.has(w)) score += 1;
-      if (titleQ.length >= 4 && s.plain.includes(q)) score += 3;
+      for (const w of title.split(' ')) if (qWords.has(w)) queryScore += 1;
+      if (titleQ.length >= 4 && s.plain.includes(q)) queryScore += 3;
       let named = 0;
       for (const name of names) if (s.plain.includes(name)) named++;
-      score += Math.min(named, 3) * 3;
-      return { s, i, score };
+      queryScore += Math.min(named, 3) * 3;
+      const score = queryScore + aroundScore;
+      return { s, i, score, queryScore };
     })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score || a.i - b.i);
 }
 
 // The sections that match the question best (and the player's zone, race and
-// class a little), within `budget` characters.
-export function selectTopics(topics, { question = '', context = null, budget = TOPICS_BUDGET } = {}) {
+// class a little), within `budget` characters. When contextTools is on, only
+// direct query matches (+ always sections) are inlined within a tighter budget,
+// leaving other topics to `get_guide_topic` so irrelevant sections don't dilute
+// weaker models' attention.
+export function selectTopics(topics, { question = '', context = null, budget, contextTools = false } = {}) {
   const sections = topics?.sections || [];
   if (!sections.length) return '';
+  const maxBudget = budget ?? (contextTools ? TOPICS_BUDGET_TOOLS : TOPICS_BUDGET);
   const ch = context?.character || {};
   const pos = context?.position || {};
   const around = normalizeText([pos.zone, pos.subzone, ch.race, ch.raceToken, ch.class, context?.pet?.family]
     .filter(Boolean).join(' | '));
   const picked = [];
+  const pickedSet = new Set();
   let used = 0;
-  const take = (s) => {
-    if (used + s.text.length > budget) return;
+  const take = (s, cap = maxBudget) => {
+    if (pickedSet.has(s) || used + s.text.length > cap) return false;
     picked.push(s);
+    pickedSet.add(s);
     used += s.text.length;
+    return true;
   };
-  sections.filter((s) => s.always).forEach(take);
-  rankTopicSections(sections, question, around).forEach((x) => take(x.s));
+  sections.filter((s) => s.always).forEach((s) => take(s));
+  const ranked = rankTopicSections(sections, question, around);
+  const direct = ranked.filter((x) => x.queryScore > 0);
+  direct.forEach((x) => take(x.s));
+  // Weak context-only hints (player's zone/class/race): cap tightly so
+  // unrelated questions aren't flooded with 20 KB of distractor sections.
+  if (!contextTools && direct.length === 0) {
+    let aroundAdded = 0;
+    for (const x of ranked) {
+      if (x.queryScore > 0) continue;
+      if (aroundAdded >= 2) break;
+      if (take(x.s, Math.min(maxBudget, used + 4000))) aroundAdded++;
+    }
+  }
   // Keep the guide's order so related sections read together.
   return picked.sort((a, b) => sections.indexOf(a) - sections.indexOf(b)).map((s) => s.text).join('\n\n');
 }

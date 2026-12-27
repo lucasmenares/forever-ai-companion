@@ -8,7 +8,7 @@ import path from 'node:path';
 import { loadConfig, wowPaths, applyPreset, DEFAULTS, merge, normalizeBaseUrl } from '../src/config.js';
 import { install } from '../src/install.js';
 import { handleRequest, readRequest } from '../src/watcher.js';
-import { cleanAnswer, buildSystem, flattenPrompt } from '../src/prompt.js';
+import { buildMessages, buildSystem, cleanAnswer, flattenPrompt, LENGTH_REMINDER, MAX_PROMPT_TURNS } from '../src/prompt.js';
 import { anthropicWebTools, ask, canSearch, openaiUsage, sweepSandbox } from '../src/providers.js';
 import { claudeCodeArgs } from '../src/providers.js';
 import { shellQuote } from '../src/codex.js';
@@ -310,4 +310,40 @@ test('answers never carry links or source lists (the game cannot open them)', ()
   const out = cleanAnswer(raw);
   assert.equal(out, 'La entrada está en Tuercespina (21, 28), según Warcraft Tavern.');
   assert.equal(cleanAnswer('Mira https://wowhead.com/quest=70 para más.'), 'Mira  para más.'.replace('  ', ' '));
+  // Single-asterisk italics and markdown tables are also cleaned for WoW FontString.
+  assert.equal(cleanAnswer('Use *Aimed Shot* first.\n| Stat | Value |\n| --- | --- |\n| Agi | 12 |'), 'Use Aimed Shot first.\n- Stat: Value\n- Agi: 12');
+});
+
+test('prompt consistency: no coordinate/tool contradictions, cache-friendly order, and message framing', () => {
+  const inlineSys = buildSystem('Custom rule', 'fizzi', { lang: 'en', contextTools: false });
+  assert.doesNotMatch(inlineSys, /For locations use "Zone \(x, y\)"/, 'no contradiction with {{way:...}}');
+  assert.doesNotMatch(inlineSys, /\bget_spells\b|\bget_macros\b|\binspect_items\b/, 'no tool names leaked when tools are off');
+  assert.match(inlineSys, /## Source priority/);
+
+  const toolSys = buildSystem('Custom rule', 'fizzi', {
+    lang: 'en', contextTools: true, toolsSection: '## Character data tools\n- get_gear: equipped gear.',
+    question: 'Where is the Hall of Thanes?',
+  });
+  assert.doesNotMatch(toolSys, /If a section is missing, the game did not provide it/, 'no misleading missing-section rule when tools are on');
+  assert.match(toolSys, /Always call get_gear first/);
+  // Static prefix (toolsSection, base guide, Server knowledge) comes BEFORE dynamic per-question topics.
+  assert.ok(toolSys.indexOf('## Character data tools') < toolSys.indexOf('## WoW Forever base guide'));
+  assert.ok(toolSys.indexOf('## Server knowledge') < toolSys.indexOf('## WoW Forever details for this question'));
+
+  // Long chat replay is capped at MAX_PROMPT_TURNS to avoid stale-state bleed.
+  const longTurns = Array.from({ length: 20 }, (_, i) => ({ q: `q${i}`, a: `a${i}` }));
+  const msgs = buildMessages({ question: 'now?', session: longTurns, context: { character: { name: 'S' } } });
+  assert.equal(msgs.length, MAX_PROMPT_TURNS * 2 + 1);
+  assert.equal(msgs[0].content, `q${20 - MAX_PROMPT_TURNS}`);
+
+  // Open windows / linkedItems are promoted right after character/position in inline JSON.
+  const ordered = buildMessages({
+    question: 'buy?',
+    context: { character: { name: 'S' }, quests: [{ id: 1 }], gear: [{ slot: 'head' }], screen: { merchant: { npc: 'Bob' } } },
+  }).at(-1).content;
+  assert.ok(ordered.indexOf('"screen"') < ordered.indexOf('"quests"'));
+
+  // Proactive tips omit LENGTH_REMINDER so it doesn't conflict with 2-5 bullets.
+  const tip = buildMessages({ question: 'Level 10', proactive: { kind: 'level' }, context: { character: { name: 'S' } } });
+  assert.ok(!tip[0].content.includes(LENGTH_REMINDER));
 });

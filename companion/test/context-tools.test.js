@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessages, CORE_SECTIONS, coreContext, LENGTH_REMINDER } from '../src/prompt.js';
-import { buildSnapshot, contextServer, anthropicTools, openaiTools, TOOL_DEFS, TOOL_NAMES, TOOL_SECTIONS } from '../src/context-tools.js';
+import { buildSnapshot, buildSystemSection, contextServer, anthropicTools, openaiTools, TOOL_DEFS, TOOL_NAMES, TOOL_SECTIONS } from '../src/context-tools.js';
 import { parseTopics } from '../src/guide.js';
 import { supportsContextTools } from '../src/providers.js';
 
@@ -358,10 +358,59 @@ test('get_guide_topic: fenced reference data by title or keyword; a miss lists t
   assert.match(noArg, /^guide topic: name a topic/);
 });
 
-test('the system prompt section lists every tool and promises no limits', async () => {
-  const section = server().systemSection();
-  for (const name of TOOL_NAMES) assert.ok(section.includes(`- ${name}: `), `${name} is listed`);
-  assert.match(section, /Pull what the question needs, then answer/);
+test('the system prompt section lists every tool (full) and filters to available tools per snapshot', async () => {
+  const full = buildSystemSection();
+  for (const name of TOOL_NAMES) assert.ok(full.includes(`- ${name}: `), `${name} is listed`);
+  assert.match(full, /When to call which tool:/);
+  assert.match(full, /Pull what the question needs, then answer/);
+
+  // A snapshot without topics, prices or gameDb only advertises its present character sections.
+  const s = server();
+  const names = s.toolDefs().map((d) => d.name);
+  assert.ok(names.includes('get_context_index') && names.includes('get_gear') && names.includes('get_pet'));
+  assert.ok(!names.includes('get_prices') && !names.includes('get_guide_topic') && !names.includes('inspect_items'));
+  const filtered = s.systemSection();
+  assert.ok(filtered.includes('- get_gear: ') && !filtered.includes('- get_prices: '));
+
+  // A warrior without a pet or bank does not get get_pet or get_bank advertised.
+  const slim = server(fixtureReq({ context: { character: { name: 'Tank', class: 'Warrior' }, gear: [{ slot: 'head', name: 'Helm' }] } }));
+  assert.deepEqual(slim.toolDefs().map((d) => d.name).sort(), ['get_context_index', 'get_gear']);
+});
+
+test('manifest summarizes available sections, professions, staleness, prices and topics', () => {
+  const s = server(fixtureReq({ staleResolved: ['bank'] }), { topics: TOPICS });
+  const m = s.manifest();
+  assert.match(m, /Pullable character data:/);
+  assert.match(m, /professions\(Leatherworking 150\) -> get_professions/);
+  assert.match(m, /bank\(1, stale, 3 days ago\) -> get_bank/);
+  assert.match(m, /WoW Forever guide \(2 topics\) -> get_guide_topic/);
+
+  const withManifest = buildMessages(fixtureReq(), { contextTools: true, manifest: m });
+  assert.ok(withManifest.at(-1).content.includes('Pullable character data:'));
+});
+
+test('get_guide_topic lists other related matching topics alongside the top hit', async () => {
+  const multi = parseTopics(`date = "2026-12-01"
+gameVersion = "1.60.1"
+
+[[sections]]
+id = "macros-syntax"
+title = "Macros: modern syntax"
+keywords = ["macro", "macros"]
+body = '''
+- Use [@mouseover] and conditions.
+'''
+
+[[sections]]
+id = "macros-patterns"
+title = "Macros: proven patterns"
+keywords = ["macro", "macros", "mouseover"]
+body = '''
+- Common mouseover heal macros.
+'''`);
+  const s = server(fixtureReq(), { topics: multi });
+  const hit = await s.call('get_guide_topic', { topic: 'macro' });
+  assert.match(hit, /Other related topics: Macros: proven patterns/);
 });
 
 test('inline fork: on sends only the core; off inlines the full context', () => {

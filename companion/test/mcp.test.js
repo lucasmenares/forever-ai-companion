@@ -56,49 +56,52 @@ body = '''
   const next = () => (pending.length ? Promise.resolve(pending.shift()) : new Promise((r) => waiters.push(r)));
   const rpc = (msg) => child.stdin.write(`${JSON.stringify(msg)}\n`);
 
-  // Handshake: the client's protocol version comes back untouched.
-  rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {} } });
-  const init = await next();
-  assert.equal(init.id, 1);
-  assert.equal(init.result.protocolVersion, '2025-03-26');
-  assert.equal(init.result.serverInfo.name, 'forever');
-  assert.deepEqual(init.result.capabilities.tools, {});
-  // A notification (no id) is never answered: the next reply is id 2's.
-  rpc({ jsonrpc: '2.0', method: 'notifications/initialized' });
+  try {
+    // Handshake: the client's protocol version comes back untouched.
+    rpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {} } });
+    const init = await next();
+    assert.equal(init.id, 1);
+    assert.equal(init.result.protocolVersion, '2025-03-26');
+    assert.equal(init.result.serverInfo.name, 'forever');
+    assert.deepEqual(init.result.capabilities.tools, {});
+    // A notification (no id) is never answered: the next reply is id 2's.
+    rpc({ jsonrpc: '2.0', method: 'notifications/initialized' });
 
-  // The tool list is the same set the API providers offer, MCP-shaped.
-  rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
-  const listed = await next();
-  assert.equal(listed.id, 2);
-  assert.deepEqual([...listed.result.tools.map((t) => t.name)].sort(), [...TOOL_NAMES].sort());
-  assert.ok(listed.result.tools.every((t) => t.inputSchema?.type === 'object'), 'schemas ride along');
+    // The tool list is filtered to the data sources present on this snapshot, MCP-shaped.
+    rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const listed = await next();
+    assert.equal(listed.id, 2);
+    assert.deepEqual([...listed.result.tools.map((t) => t.name)].sort(), ['get_bank', 'get_context_index', 'get_guide_topic']);
+    assert.ok(listed.result.tools.every((t) => t.inputSchema?.type === 'object'), 'schemas ride along');
+    assert.ok(TOOL_NAMES.includes('get_bank'));
 
-  // A pull comes back with the same staleness header and JSON as in-process.
-  rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_bank', arguments: {} } });
-  const pulled = await next();
-  assert.equal(pulled.id, 3);
-  const text = pulled.result.content[0].text;
-  assert.equal(pulled.result.content[0].type, 'text');
-  assert.match(text, /^bank: last opened \d+ days ago\n/);
-  assert.equal(JSON.parse(text.split('\n')[1]).bank.items[0].name, 'Wool');
+    // A pull comes back with the same staleness header and JSON as in-process.
+    rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_bank', arguments: {} } });
+    const pulled = await next();
+    assert.equal(pulled.id, 3);
+    const text = pulled.result.content[0].text;
+    assert.equal(pulled.result.content[0].type, 'text');
+    assert.match(text, /^bank: last opened \d+ days ago\n/);
+    assert.equal(JSON.parse(text.split('\n')[1]).bank.items[0].name, 'Wool');
 
-  // The guide topic comes fenced, like in-process.
-  rpc({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_guide_topic', arguments: { topic: 'gnomer' } } });
-  const topic = await next();
-  assert.ok(topic.result.content[0].text.includes('Gnomeregan'));
-  assert.ok(topic.result.content[0].text.includes('<forever-guide>'));
+    // The guide topic comes fenced, like in-process.
+    rpc({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_guide_topic', arguments: { topic: 'gnomer' } } });
+    const topic = await next();
+    assert.ok(topic.result.content[0].text.includes('Gnomeregan'));
+    assert.ok(topic.result.content[0].text.includes('<forever-guide>'));
 
-  // An unknown tool names itself; an unknown method is a JSON-RPC error.
-  rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_not_a_tool' } });
-  const unknown = await next();
-  assert.match(unknown.result.content[0].text, /^\[Unknown tool: get_not_a_tool/);
-  rpc({ jsonrpc: '2.0', id: 6, method: 'resources/list' });
-  const nope = await next();
-  assert.equal(nope.id, 6);
-  assert.equal(nope.error.code, -32601);
-
-  // The CLI is done: pipe closes, the child removes the snapshot and exits 0.
-  child.stdin.end();
+    // An unknown tool names itself; an unknown method is a JSON-RPC error.
+    rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'get_not_a_tool' } });
+    const unknown = await next();
+    assert.match(unknown.result.content[0].text, /^\[Unknown tool: get_not_a_tool/);
+    rpc({ jsonrpc: '2.0', id: 6, method: 'resources/list' });
+    const nope = await next();
+    assert.equal(nope.id, 6);
+    assert.equal(nope.error.code, -32601);
+  } finally {
+    // The CLI is done: pipe closes, the child removes the snapshot and exits 0.
+    child.stdin.end();
+  }
   const code = await new Promise((r) => child.on('close', (c) => r(c)));
   assert.equal(code, 0);
   assert.ok(!fs.existsSync(snapshotFile), 'the child removed the snapshot');

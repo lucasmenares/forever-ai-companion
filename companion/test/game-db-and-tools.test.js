@@ -750,3 +750,98 @@ test('regressions: live quest items, reward-only vacuous truth, knownRecipes fil
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('joined tools: AH prices populate inspect_items & find_recipes, localized lookups resolve, and gearInBags includes type/stats', async () => {
+  const { dir, dataDir } = createSeededFixtureDir();
+  const wdb = openWritableGameDb(dataDir);
+  wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, sell_price, bonding, inventory_type, class_id, subclass_id, start_quest_id, stats)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(5002, 'Gryphon Mail Pauldrons', 2, 24, 19, 300, 2, 3, 4, 3, 0, JSON.stringify([[3, 5], [7, 4]]));
+  wdb.prepare('INSERT INTO item_classes VALUES (4, 3, ?, ?)').run('Armor', 'Mail');
+  wdb.close();
+
+  const db = openGameDb(dataDir);
+  try {
+    const prices = {
+      v: 2,
+      scannedAt: '2026-12-25',
+      suffixes: ['of the Tiger'],
+      vendors: {},
+      names: { 2770: 'Copper Ore', 2840: 'Copper Bar', 5002: 'Gryphon Mail Pauldrons' },
+      catalog: {},
+      realms: {
+        'PvP Horde': {
+          count: 3,
+          items: {
+            2770: { entries: [{ suffix: null, price: 250, available: 40, ageDays: 0 }] },
+            2840: { entries: [{ suffix: null, price: 500, available: 15, ageDays: 1 }] },
+            5002: { entries: [
+              { suffix: null, price: 15000, available: 3, ageDays: 1 },
+              { suffix: 1, price: 22000, available: 1, ageDays: 2 },
+            ] },
+          },
+        },
+      },
+    };
+    const dp = contextServer({
+      id: 'ah-loc-1',
+      context: {
+        character: { name: 'Sky', level: 20, raceId: 95, classToken: 'HUNTER', faction: 'Alliance' },
+        completedQuests: [],
+        quests: [{ id: 6, title: 'Recompensa por Garrick Padfoot' }],
+        gear: [{ slot: 'shoulder', name: 'Old Shoulder', itemLevel: 18 }],
+        gearInBags: [{ itemId: 5002, name: 'Gryphon Mail Pauldrons', count: 1 }],
+        stacks: [{ itemId: 2770, name: 'Copper Ore', count: 5 }],
+        professions: [{ name: 'Mining', rank: 10, max: 75 }],
+        target: { npcId: 823, name: 'Alguacil Willem' },
+      },
+    }, { gameDb: db, gameDbPath: db.file, prices });
+
+    // inspect_items now populates AH prices from summarizePrices AND keeps type/stats on gearInBags
+    const triage = JSON.parse((await dp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
+    assert.equal(triage.keepProfession[0].ahPrice, '0g 2s 50c');
+    assert.equal(triage.gearInBags[0].itemId, 5002);
+    assert.equal(triage.gearInBags[0].ahPrice, '1g 50s 0c');
+    assert.equal(triage.gearInBags[0].type, 'Mail');
+    assert.deepEqual(triage.gearInBags[0].stats, { AGILITY: 5, STAMINA: 4 });
+
+    // Non-profession tradeable item with AH price gets sell_on_ah verdict
+    const sellDp = contextServer({
+      id: 'ah-sell',
+      context: {
+        character: { name: 'Sky', level: 20, raceId: 95, classToken: 'HUNTER', faction: 'Alliance' },
+        completedQuests: [],
+        stacks: [{ itemId: 2770, name: 'Copper Ore', count: 5 }],
+        professions: [],
+      },
+    }, { gameDb: db, gameDbPath: db.file, prices });
+    const sellTriage = JSON.parse((await sellDp.call('inspect_items', { bagGroup: 'all' })).split('\n')[1]);
+    assert.equal(sellTriage.sellOnAh[0].verdict, 'sell_on_ah');
+    assert.equal(sellTriage.sellOnAh[0].ahPrice, '0g 2s 50c');
+
+    // find_recipes populates created item AH price, supports localized profession names, and marks known: 'unknown' when unopened
+    const rec = JSON.parse((await dp.call('find_recipes', { profession: 'Minería', craftableNow: true })).split('\n')[1]);
+    assert.equal(rec.recipes[0].name, 'Smelt Copper');
+    assert.equal(rec.recipes[0].known, 'unknown');
+    assert.equal(rec.recipes[0].creates.ahPrice, '0g 5s 0c');
+
+    // Normalized fallback matches apostrophe-dropped and suffixed item names
+    const apostrophe = JSON.parse((await dp.call('inspect_items', { query: 'Garricks Head' })).split('\n')[1]);
+    assert.equal(apostrophe.items[0].itemId, 182);
+    const suffixed = JSON.parse((await dp.call('inspect_items', { query: 'Gryphon Mail Pauldrons of the Tiger' })).split('\n')[1]);
+    assert.equal(suffixed.items[0].itemId, 5002);
+
+    // Localized Spanish quest title / NPC name resolve via snapshot IDs against English QuestieDB
+    const locQuest = JSON.parse((await dp.call('inspect_quest', { query: 'Recompensa por Garrick Padfoot' })).split('\n')[1]);
+    assert.equal(locQuest.questId, 6);
+    const locNpc = JSON.parse((await dp.call('check_quest_eligibility', { npcName: 'Alguacil Willem' })).split('\n')[1]);
+    assert.equal(locNpc.npc.npcId, 823);
+
+    // get_prices includes itemId alongside id
+    const pRes = JSON.parse((await dp.call('get_prices', { itemIds: [2770] })).split('\n')[1]);
+    assert.equal(pRes.prices[0].id, 2770);
+    assert.equal(pRes.prices[0].itemId, 2770);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
