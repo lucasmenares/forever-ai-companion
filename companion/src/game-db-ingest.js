@@ -13,8 +13,124 @@ import { decodeInlineRow, decodeRow, readTable } from './wdc5.js';
 import { DB2_TABLES, SPELL_EFFECT_CREATE_ITEM } from './db2-schemas.js';
 import { cleanName } from './item-names.js';
 
-export const GAME_DB_VERSION = 2;
+export const GAME_DB_VERSION = 3;
 const MIN_ITEM_ROWS = 5_000;
+
+// WoW Forever item static flags (verified against wowsims/forever dbc/flags.go).
+const FLAG1_CASTER_WEAPON = 0x00000200;
+const FLAG4_REDUCED_CASTER_DPS = 0x00000100;
+const FLAG4_CASTER_SPELL_POWER = 0x00000200;
+const FLAG4_CASTER_HEALING_POWER = 0x00000400;
+
+// Slot budget column index into RandPropPoints.{epic,superior,good}[0..4].
+function randomPropSlotIndex(classId, subclassId, invType) {
+  if (classId === 2) {
+    // 2H weapons: 2H Axe(1), 2H Mace(5), Polearm(6), 2H Sword(8), Staff(10)
+    if (subclassId === 1 || subclassId === 5 || subclassId === 6 || subclassId === 8 || subclassId === 10) return 0;
+    // Ranged / Wand / Thrown: Bow(2), Gun(3), Thrown(16), Crossbow(18), Wand(19)
+    if (subclassId === 2 || subclassId === 3 || subclassId === 16 || subclassId === 18 || subclassId === 19) return 4;
+    return 3; // 1H weapons
+  }
+  if (classId === 4) {
+    if (invType === 1 || invType === 5 || invType === 7 || invType === 20) return 0; // Head, Chest, Legs, Robe
+    if (invType === 3 || invType === 6 || invType === 8 || invType === 10 || invType === 12) return 1; // Shoulder, Waist, Feet, Hands, Trinket
+    if (invType === 2 || invType === 9 || invType === 11 || invType === 14 || invType === 16 || invType === 22 || invType === 23 || invType === 28) return 2;
+  }
+  return -1;
+}
+
+function randPropBudget(randPropByIlvl, itemLevel, quality, slotIdx) {
+  if (slotIdx < 0 || !itemLevel) return 0;
+  const row = randPropByIlvl.get(itemLevel);
+  if (!row) return 0;
+  if (quality >= 4) return row.epic?.[slotIdx] || 0;
+  if (quality === 3) return row.superior?.[slotIdx] || 0;
+  if (quality === 2) return row.good?.[slotIdx] || 0;
+  return 0;
+}
+
+function computeItemArmor(item, meta, armorTables) {
+  if (meta?.classId !== 4 || !item.itemLevel || item.quality == null || item.quality < 0 || item.quality > 6) return 0;
+  const sub = meta.subclassId;
+  const ilvl = item.itemLevel;
+  if (sub === 6) { // Shield
+    const shield = armorTables.shieldByIlvl.get(ilvl);
+    const val = shield?.quality?.[item.quality];
+    return val > 0 ? Math.floor(val + 0.5) : 0;
+  }
+  const totalRow = armorTables.totalByIlvl.get(ilvl);
+  if (!totalRow) return 0;
+  const total = sub === 1 ? totalRow.cloth
+    : sub === 2 ? totalRow.leather
+    : sub === 3 ? totalRow.mail
+    : sub === 4 ? totalRow.plate
+    : 0;
+  if (total <= 0) return 0;
+  let slot = item.inventoryType ?? meta.inventoryType ?? 0;
+  if (slot === 20) slot = 5; // Robe -> Chest
+  const loc = armorTables.locationBySlot.get(slot);
+  const qual = armorTables.qualityByIlvl.get(ilvl);
+  if (!loc || !qual) return 0;
+  const qMod = qual.qualityMod?.[item.quality] || 0;
+  const locMod = sub === 1 ? loc.clothModifier
+    : sub === 2 ? loc.leatherModifier
+    : sub === 3 ? loc.chainModifier
+    : sub === 4 ? loc.plateModifier
+    : 0;
+  const raw = total * qMod * locMod;
+  return raw > 0 ? Math.floor(raw + 0.5) : 0;
+}
+
+function computeWeaponDamage(item, meta, damageTables) {
+  const classId = meta?.classId;
+  const sub = meta?.subclassId;
+  const invType = item.inventoryType ?? meta?.inventoryType ?? 0;
+  const ilvl = item.itemLevel || 0;
+  const q = item.quality != null ? (item.quality > 6 ? 4 : item.quality) : -1;
+  if (ilvl <= 0 || q < 0 || q > 6) return null;
+
+  // Ammo (class 6 or invType 24)
+  if (classId === 6 || invType === 24) {
+    const row = damageTables.ammo.get(ilvl);
+    const dps = row?.quality?.[q];
+    if (dps > 0) return { min: 0, max: 0, dps: Math.round(dps * 100) / 100 };
+    return null;
+  }
+  if (classId !== 2 || !item.delayMs) return null;
+
+  const flags1 = item.flags?.[1] || 0;
+  const flags4 = item.flags?.[4] || 0;
+  const isCaster = (flags1 & FLAG1_CASTER_WEAPON) !== 0;
+  let table = null;
+  let reducedShare = 1;
+  if (invType === 13 || invType === 21 || invType === 22) {
+    table = isCaster ? damageTables.oneHandCaster : damageTables.oneHand;
+    reducedShare = 2 / 3;
+  } else if (invType === 17) {
+    table = isCaster ? damageTables.twoHandCaster : damageTables.twoHand;
+    reducedShare = 29 / 39;
+  } else if (invType === 15 || invType === 25 || invType === 26) {
+    if (sub === 2 || sub === 3 || sub === 18) table = damageTables.ranged;
+    else if (sub === 16) table = damageTables.thrown;
+    else if (sub === 19) table = damageTables.wand;
+  }
+  if (!table) return null;
+  const row = table.get(ilvl);
+  let dps = row?.quality?.[q] || 0;
+  if (dps <= 0) return null;
+  if ((flags4 & FLAG4_REDUCED_CASTER_DPS) !== 0) dps *= reducedShare;
+  const speed = item.delayMs / 1000;
+  const variance = Number.isFinite(item.dmgVariance) ? item.dmgVariance : 0;
+  const qMod = Number.isFinite(item.qualityModifier) ? item.qualityModifier : 0;
+  let low = dps * speed * (1 - variance / 2) + qMod * speed;
+  let high = dps * speed * (1 + variance / 2) + qMod * speed;
+  if (low < 0) low = 1;
+  if (high < 0) high = 1;
+  const min = Math.floor(low);
+  const max = Math.floor(high + 0.5);
+  const actualDps = speed > 0 ? Math.round(((min + max) / 2 / speed) * 10) / 10 : Math.round(dps * 10) / 10;
+  return { min, max, dps: actualDps };
+}
 
 function loadDb2Table(install, hotEntries, name, def) {
   const discovered = [];
@@ -160,6 +276,30 @@ export function ingestCascIntoDb(db, { wowDir, locale = null, log = () => {}, mi
   const skillLineAbilities = loaded.SkillLineAbility?.rows || new Map();
   const factions = loaded.Faction?.rows || new Map();
   const areas = loaded.AreaTable?.rows || new Map();
+  const randPropByIlvl = loaded.RandPropPoints?.rows || new Map();
+  const byIlvl = (map) => {
+    const out = new Map();
+    if (!map) return out;
+    for (const r of map.values()) out.set(r.itemLevel || r.id, r);
+    return out;
+  };
+  const damageTables = {
+    oneHand: byIlvl(loaded.ItemDamageOneHand?.rows),
+    oneHandCaster: byIlvl(loaded.ItemDamageOneHandCaster?.rows),
+    twoHand: byIlvl(loaded.ItemDamageTwoHand?.rows),
+    twoHandCaster: byIlvl(loaded.ItemDamageTwoHandCaster?.rows),
+    ranged: byIlvl(loaded.ItemDamageRanged?.rows),
+    thrown: byIlvl(loaded.ItemDamageThrown?.rows),
+    wand: byIlvl(loaded.ItemDamageWand?.rows),
+    ammo: byIlvl(loaded.ItemDamageAmmo?.rows),
+  };
+  const armorTables = {
+    totalByIlvl: byIlvl(loaded.ItemArmorTotal?.rows),
+    qualityByIlvl: loaded.ItemArmorQuality?.rows || new Map(),
+    shieldByIlvl: byIlvl(loaded.ItemArmorShield?.rows),
+    locationBySlot: loaded.ArmorLocation?.rows || new Map(),
+  };
+  const hasRandProp = randPropByIlvl.size > 0;
 
   // Map spellId -> { itemId, count } for CREATE_ITEM effects.
   // In WoW Classic/Forever SpellEffect, BasePoints is N-1 (plus DieSides=1),
@@ -198,28 +338,56 @@ export function ingestCascIntoDb(db, { wowDir, locale = null, log = () => {}, mi
       id, name, description, quality, item_level, req_level, sell_price, buy_price,
       stackable, max_count, bonding, inventory_type, class_id, subclass_id, item_set,
       delay_ms, start_quest_id, bag_family, container_slots, req_skill, req_skill_rank,
-      min_faction_id, min_reputation, allowable_class, stats
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+      min_faction_id, min_reputation, allowable_class, stats,
+      armor, weapon_min_dmg, weapon_max_dmg, weapon_dps
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
 
     let itemCount = 0;
     for (const r of itemSparse.values()) {
       const name = cleanName(r.name);
       if (!name) continue;
       const meta = itemMeta.get(r.id);
-      const stats = [];
+      const invType = r.inventoryType ?? meta?.inventoryType ?? 0;
+      const slotIdx = randomPropSlotIndex(meta?.classId, meta?.subclassId, invType);
+      const budget = hasRandProp ? randPropBudget(randPropByIlvl, r.itemLevel ?? 0, r.quality ?? 0, slotIdx) : 0;
+      const statMap = new Map();
       for (let i = 0; i < 10; i++) {
         const st = r.statTypes?.[i];
         const sv = r.statValues?.[i];
-        if (st !== undefined && st >= 0 && sv) stats.push([st, sv]);
+        if (st !== undefined && st >= 0 && sv) {
+          const val = hasRandProp && budget > 0 ? Math.round(sv * budget * 0.0001) : sv;
+          if (val !== 0) statMap.set(st, (statMap.get(st) || 0) + val);
+        }
       }
+      // Caster weapon implicit Spell Power / Healing Power (Flags4 0x200 / 0x400).
+      const flags4 = r.flags?.[4] || 0;
+      if (hasRandProp && ((flags4 & FLAG4_CASTER_SPELL_POWER) || (flags4 & FLAG4_CASTER_HEALING_POWER))) {
+        const b0 = randPropBudget(randPropByIlvl, r.itemLevel ?? 0, r.quality ?? 0, 0);
+        if (b0 > 0) {
+          if (flags4 & FLAG4_CASTER_HEALING_POWER) {
+            const heal = Math.floor(37600 * b0 / 10000);
+            if (heal > 0) {
+              statMap.set(41, (statMap.get(41) || 0) + heal);
+              statMap.set(42, (statMap.get(42) || 0) + Math.floor(heal / 3));
+            }
+          } else {
+            const sp = Math.floor(20000 * b0 / 10000);
+            if (sp > 0) statMap.set(45, (statMap.get(45) || 0) + sp);
+          }
+        }
+      }
+      const stats = [...statMap.entries()];
+      const armor = computeItemArmor(r, meta, armorTables);
+      const dmg = computeWeaponDamage(r, meta, damageTables);
       insItem.run(
         r.id, name, r.description || null, r.quality ?? null, r.itemLevel ?? 0,
         r.reqLevel ?? 0, r.sellPrice ?? 0, r.buyPrice ?? 0, r.stackable ?? 1,
-        r.maxCount ?? 0, r.bonding ?? 0, r.inventoryType ?? meta?.inventoryType ?? 0,
+        r.maxCount ?? 0, r.bonding ?? 0, invType,
         meta?.classId ?? null, meta?.subclassId ?? null, r.itemSet ?? 0,
         r.delayMs ?? 0, r.startQuestId ?? 0, r.bagFamily ?? 0, r.containerSlots ?? 0,
         r.reqSkill ?? 0, r.reqSkillRank ?? 0, r.minFactionId ?? 0, r.minReputation ?? 0,
         r.allowableClass ?? -1, stats.length ? JSON.stringify(stats) : null,
+        armor, dmg?.min ?? 0, dmg?.max ?? 0, dmg?.dps ?? 0,
       );
       itemCount++;
     }
@@ -315,6 +483,25 @@ export function ingestCascIntoDb(db, { wowDir, locale = null, log = () => {}, mi
       const insArea = db.prepare('INSERT OR REPLACE INTO areas (id, name, parent_id, continent_id, exploration_level) VALUES (?, ?, ?, ?, ?)');
       for (const a of areas.values()) {
         if (a.name) insArea.run(a.id, a.name, a.parentAreaId ?? 0, a.continentId ?? 0, a.explorationLevel ?? 0);
+      }
+    }
+
+    if (loaded.ItemSet?.ok) {
+      db.exec('DELETE FROM item_sets');
+      const insSet = db.prepare('INSERT OR REPLACE INTO item_sets (id, name, item_ids) VALUES (?, ?, ?)');
+      for (const s of loaded.ItemSet.rows.values()) {
+        const ids = (s.itemIds || []).filter((id) => id > 0);
+        if (s.name) insSet.run(s.id, s.name, JSON.stringify(ids));
+      }
+    }
+
+    if (loaded.ItemSetSpell?.ok) {
+      db.exec('DELETE FROM item_set_spells');
+      const insSetSpell = db.prepare('INSERT OR REPLACE INTO item_set_spells (id, item_set_id, spell_id, threshold) VALUES (?, ?, ?, ?)');
+      for (const ss of loaded.ItemSetSpell.rows.values()) {
+        if (ss.itemSetId > 0 && ss.spellId > 0 && ss.threshold > 0) {
+          insSetSpell.run(ss.id, ss.itemSetId, ss.spellId, ss.threshold);
+        }
       }
     }
 

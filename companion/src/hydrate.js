@@ -143,6 +143,38 @@ export function hydrateContext(ctx, db) {
 
   if (!db) return out;
 
+  if (Array.isArray(out.gear)) {
+    out.gear = out.gear.map((item) => {
+      if (!item || typeof item !== 'object') return item;
+      let next = item;
+      if (item.enchantId && !item.enchant) {
+        const ench = db.getEnchant(item.enchantId);
+        if (ench?.name) {
+          next = { ...next, enchant: ench.name };
+        }
+      }
+      if (item.itemId && !item.itemSet) {
+        const info = db.getItem(item.itemId);
+        if (info?.itemSet) {
+          next = next === item ? { ...next, itemSet: info.itemSet } : { ...next, itemSet: info.itemSet };
+        }
+      }
+      return next;
+    });
+  }
+  if (out.stats && typeof out.stats === 'object' && out.stats.weaponEnchants && typeof out.stats.weaponEnchants === 'object') {
+    const we = out.stats.weaponEnchants;
+    const hydrateWe = (entry) => {
+      if (!entry || typeof entry !== 'object' || !entry.enchantId || entry.name) return entry;
+      const ench = db.getEnchant(entry.enchantId);
+      return ench?.name ? { ...entry, name: ench.name } : entry;
+    };
+    const nextMh = hydrateWe(we.mainHand);
+    const nextOh = hydrateWe(we.offHand);
+    if (nextMh !== we.mainHand || nextOh !== we.offHand) {
+      out.stats = { ...out.stats, weaponEnchants: { ...we, ...(nextMh ? { mainHand: nextMh } : {}), ...(nextOh ? { offHand: nextOh } : {}) } };
+    }
+  }
   if (Array.isArray(out.stacks)) {
     out.stacks = out.stacks.map((e) => hydrateItemTuple(e, db, { isStack: true }));
   }

@@ -446,7 +446,13 @@ function readFixedColumnScalar(t, s, rowFrom, rowId, colIndex, signed = false, i
   }
   if (cm.compressionType === COMP_BITPACKED) {
     // COMP_BITPACKED (mode 1) is always unsigned; signed bitpacking is mode 5 (COMP_BITPACKED_SIGNED).
-    return readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b);
+    const val = readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b);
+    if (isFloat) {
+      const b = Buffer.allocUnsafe(4);
+      b.writeUInt32LE(val >>> 0, 0);
+      return b.readFloatLE(0);
+    }
+    return val;
   }
   if (cm.compressionType === COMP_BITPACKED_SIGNED) {
     return signExtend(readBitsU32(rec, rowFrom * 8 + cm.recordOffset, cm.b), cm.b);
@@ -540,6 +546,14 @@ function readFixedString(t, s, row, colIndex) {
 //   - `$noninline,id$` is omitted (the recordId is in the hotfix header);
 //   - `$noninline,relation$` IS present at the end of the hotfix payload as u32!
 
+function narrowInt(v, type) {
+  if (type === 'u8') return v & 0xff;
+  if (type === 'i8') return (v << 24) >> 24;
+  if (type === 'u16') return v & 0xffff;
+  if (type === 'i16') return (v << 16) >> 16;
+  return v;
+}
+
 export function decodeFixedRow(t, row, schema) {
   const s = t.sections[row.section];
   const out = { id: row.id };
@@ -560,9 +574,11 @@ export function decodeFixedRow(t, row, schema) {
     if (f.type === 'str') {
       out[f.name] = readFixedString(t, s, row, ci);
     } else if (f.count && f.count > 1) {
-      out[f.name] = readFixedColumnArray(t, s, row.from, ci, f.count, signed, isFloat);
+      const arr = readFixedColumnArray(t, s, row.from, ci, f.count, signed, isFloat);
+      out[f.name] = isFloat ? arr : arr.map((v) => narrowInt(v, f.type));
     } else {
-      out[f.name] = readFixedColumnScalar(t, s, row.from, row.id, ci, signed, isFloat);
+      const v = readFixedColumnScalar(t, s, row.from, row.id, ci, signed, isFloat);
+      out[f.name] = isFloat ? v : narrowInt(v, f.type);
     }
   }
   return out;

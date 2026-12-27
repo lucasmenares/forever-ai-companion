@@ -20,10 +20,10 @@ export const DB2_TABLES = {
       { name: 'display1', type: 'str', skip: true },
       { name: 'name', type: 'str' },
       { name: 'expansionId', type: 'i32', skip: true },
-      { name: 'dmgVariance', type: 'f32', skip: true },
+      { name: 'dmgVariance', type: 'f32' },
       { name: 'limitCategory', type: 'i32', skip: true },
       { name: 'durationInInventory', type: 'u32', skip: true },
-      { name: 'qualityModifier', type: 'f32', skip: true },
+      { name: 'qualityModifier', type: 'f32' },
       { name: 'bagFamily', type: 'u32' },
       { name: 'startQuestId', type: 'i32' },
       { name: 'languageId', type: 'i32', skip: true },
@@ -404,6 +404,205 @@ export const DB2_TABLES = {
       { name: 'liquidType', type: 'u16', count: 4, skip: true },
     ],
   },
+
+  RandPropPoints: {
+    fileDataId: 1310245,
+    tableHash: 0x5D8CEFA6,
+    layoutHash: 0x4FD22743,
+    names: ['dbfilesclient/randproppoints.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'damageReplaceStatF', type: 'f32', skip: true },
+      { name: 'damageSecondaryF', type: 'f32', skip: true },
+      { name: 'damageReplaceStat', type: 'i32', skip: true },
+      { name: 'damageSecondary', type: 'i32', skip: true },
+      { name: 'epicF', type: 'f32', count: 5, skip: true },
+      { name: 'superiorF', type: 'f32', count: 5, skip: true },
+      { name: 'goodF', type: 'f32', count: 5, skip: true },
+      { name: 'epic', type: 'u32', count: 5 },
+      { name: 'superior', type: 'u32', count: 5 },
+      { name: 'good', type: 'u32', count: 5 },
+    ],
+  },
+
+  ItemDamageOneHand: {
+    fileDataId: 1277743,
+    tableHash: 0xE0A6BB08,
+    layoutHash: 0x56F30531,
+    names: ['dbfilesclient/itemdamageonehand.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'u16' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageOneHandCaster: {
+    fileDataId: 1277739,
+    tableHash: 0xF2972767,
+    layoutHash: 0x56F30531,
+    names: ['dbfilesclient/itemdamageonehandcaster.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'u16' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageTwoHand: {
+    fileDataId: 1277738,
+    tableHash: 0xD8C5FD43,
+    layoutHash: 0x56F30531,
+    names: ['dbfilesclient/itemdamagetwohand.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'u16' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageTwoHandCaster: {
+    fileDataId: 1277742,
+    tableHash: 0x80A1A0FA,
+    layoutHash: 0x56F30531,
+    names: ['dbfilesclient/itemdamagetwohandcaster.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'u16' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageRanged: {
+    fileDataId: 6156256,
+    tableHash: 0x30E32F7A,
+    layoutHash: 0x3CD722C1,
+    names: ['dbfilesclient/itemdamageranged.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'i32' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageThrown: {
+    fileDataId: 6156257,
+    tableHash: 0x72FD7ADB,
+    layoutHash: 0x3CD722C1,
+    names: ['dbfilesclient/itemdamagethrown.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'i32' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageWand: {
+    fileDataId: 6156258,
+    tableHash: 0xC2C866AF,
+    layoutHash: 0x3CD722C1,
+    names: ['dbfilesclient/itemdamagewand.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'i32' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemDamageAmmo: {
+    fileDataId: 1277740,
+    tableHash: 0x9790C2EE,
+    layoutHash: 0x56F30531,
+    names: ['dbfilesclient/itemdamageammo.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'u16' },
+      { name: 'quality', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemArmorTotal: {
+    fileDataId: 1283022,
+    tableHash: 0x029D50FE,
+    layoutHash: 0xEB155D51,
+    names: ['dbfilesclient/itemarmortotal.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'itemLevel', type: 'i16' },
+      { name: 'cloth', type: 'f32' },
+      { name: 'leather', type: 'f32' },
+      { name: 'mail', type: 'f32' },
+      { name: 'plate', type: 'f32' },
+    ],
+  },
+
+  ItemArmorQuality: {
+    fileDataId: 1283021,
+    tableHash: 0xB94A5807,
+    layoutHash: 0x2935AA9D,
+    names: ['dbfilesclient/itemarmorquality.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'qualityMod', type: 'f32', count: 7 },
+    ],
+  },
+
+  ItemArmorShield: {
+    fileDataId: 1277741,
+    tableHash: 0xFFBB8DC2,
+    layoutHash: 0x7E6C94F9,
+    names: ['dbfilesclient/itemarmorshield.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'quality', type: 'f32', count: 7 },
+      { name: 'itemLevel', type: 'u16' },
+    ],
+  },
+
+  ArmorLocation: {
+    fileDataId: 1284818,
+    tableHash: 0xB1911544,
+    layoutHash: 0xFB67352F,
+    names: ['dbfilesclient/armorlocation.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'clothModifier', type: 'f32' },
+      { name: 'leatherModifier', type: 'f32' },
+      { name: 'chainModifier', type: 'f32' },
+      { name: 'plateModifier', type: 'f32' },
+      { name: 'modifier', type: 'f32' },
+    ],
+  },
+
+  ItemSet: {
+    fileDataId: 1343609,
+    tableHash: 0x8E741A98,
+    layoutHash: 0xF79068A4,
+    names: ['dbfilesclient/itemset.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'name', type: 'str' },
+      { name: 'setFlags', type: 'i32', skip: true },
+      { name: 'requiredSkill', type: 'u32', skip: true },
+      { name: 'requiredSkillRank', type: 'u16', skip: true },
+      { name: 'itemIds', type: 'u32', count: 17 },
+    ],
+  },
+
+  ItemSetSpell: {
+    fileDataId: 1314689,
+    tableHash: 0x8645BB79,
+    layoutHash: 0x2666A73F,
+    names: ['dbfilesclient/itemsetspell.db2'],
+    schema: [
+      { name: 'id', type: 'i32', noninline: 'id' },
+      { name: 'chrSpecId', type: 'u16', skip: true },
+      { name: 'spellId', type: 'u32' },
+      { name: 'traitSubTreeId', type: 'u16', skip: true },
+      { name: 'threshold', type: 'u8' },
+      { name: 'itemSetId', type: 'i32', noninline: 'relation' },
+    ],
+  },
 };
 
 export const QUALITY_NAMES = ['poor', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'artifact', 'heirloom'];
@@ -465,6 +664,9 @@ export const STAT_NAMES = {
   19: 'CRIT_MELEE_RATING',
   20: 'CRIT_RANGED_RATING',
   21: 'CRIT_SPELL_RATING',
+  28: 'HASTE_MELEE_RATING',
+  29: 'HASTE_RANGED_RATING',
+  30: 'HASTE_SPELL_RATING',
   31: 'HIT_RATING',
   32: 'CRIT_RATING',
   35: 'RESILIENCE_RATING',
@@ -481,6 +683,30 @@ export const STAT_NAMES = {
   46: 'HEALTH_REGEN',
   47: 'SPELL_PENETRATION',
   48: 'BLOCK_VALUE',
+  50: 'EXTRA_ARMOR',
+  51: 'FIRE_RESISTANCE',
+  52: 'FROST_RESISTANCE',
+  53: 'HOLY_RESISTANCE',
+  54: 'SHADOW_RESISTANCE',
+  55: 'NATURE_RESISTANCE',
+  56: 'ARCANE_RESISTANCE',
+  83: 'WEAPON_DAMAGE',
+  84: 'HOLY_DAMAGE',
+  85: 'FIRE_DAMAGE',
+  86: 'NATURE_DAMAGE',
+  87: 'FROST_DAMAGE',
+  88: 'SHADOW_DAMAGE',
+  89: 'ARCANE_DAMAGE',
+  90: 'TWO_HANDED_AXES_SKILL',
+  91: 'TWO_HANDED_MACES_SKILL',
+  92: 'TWO_HANDED_SWORDS_SKILL',
+  93: 'AXES_SKILL',
+  94: 'BOWS_SKILL',
+  96: 'DAGGERS_SKILL',
+  98: 'FIST_WEAPONS_SKILL',
+  100: 'MACES_SKILL',
+  101: 'POLEARMS_SKILL',
+  103: 'SWORDS_SKILL',
 };
 
 export const TRIGGER_NAMES = {
