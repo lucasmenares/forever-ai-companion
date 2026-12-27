@@ -1742,7 +1742,8 @@ function UI:RefreshStatusBar()
     if e.status == "pending" and time() - (e.t or time()) > 30 then waitingLong = true end
   end)
   local p = persona()
-  local line = APP_LINE[ns.Live:AppState()]
+  local state = ns.Live:AppState()
+  local line = APP_LINE[state]
   local offline = line and line[1] == "bad"
   if line then
     fill(self.dot, C[line[1]])
@@ -1760,7 +1761,8 @@ function UI:RefreshStatusBar()
         self.channelAccent:SetColorTexture(0, 0, 0, 0)
       end
     end
-  elseif waitingLong then
+  -- "ready" means the beat is still switching: a slow answer, not an offline app.
+  elseif waitingLong and state ~= "ready" then
     fill(self.dot, C.warn)
     self.channel:SetText(L.NO_SIGNAL)
     if self.channelBg then
