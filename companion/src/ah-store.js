@@ -644,7 +644,7 @@ function itemRow(id, item, name, labels, vendors) {
     const label = one.suffix === null ? null : labels[one.suffix - 1] || `suffix ${one.suffix}`;
     if (label) times.set(label, (times.get(label) ?? 0) + 1);
   }
-  const out = { id, name };
+  const out = { id, itemId: id, name };
   if (vendors[id]) out.vendorPrice = money(vendors[id]);
   out.entries = entries.map((one) => {
     const row = {};
@@ -791,6 +791,47 @@ export function lookup(store, params = {}, options = {}) {
   }
   if (out.prices.some((one) => String(one.name).startsWith('item '))) {
     out.nameNote = 'Names come from this install and from items this character has had in hand, so an item can be priced and still be unnamed here.';
+  }
+  return out;
+}
+
+// Fast uncapped batch price summary for joined tools (inspect_items, find_recipes).
+// Preserves suffix distinctions without hitting lookup()'s 20-item / 250-entry display caps.
+export function summarizePrices(store, itemIds, { realm } = {}) {
+  const out = new Map();
+  if (!store || !Array.isArray(itemIds) || !itemIds.length) return out;
+  const key = pickRealm(store, realm);
+  const realmData = key ? store?.realms?.[key] : null;
+  if (!realmData?.items) return out;
+  const seenIds = new Set();
+  for (const rawId of itemIds) {
+    const id = Number(rawId);
+    if (!Number.isSafeInteger(id) || id <= 0 || seenIds.has(id)) continue;
+    seenIds.add(id);
+    const rec = realmData.items[id];
+    const entries = Array.isArray(rec?.entries) ? rec.entries : [];
+    if (!entries.length) continue;
+    const summaryEntry = entries.find((e) => e.suffix === null) || null;
+    const hasSuffixes = entries.some((e) => e.suffix !== null);
+    if (hasSuffixes) {
+      out.set(id, {
+        realm: key,
+        ...(summaryEntry ? {
+          price: money(summaryEntry.price),
+          ...(summaryEntry.available ? { available: summaryEntry.available } : {}),
+          seen: seenText(summaryEntry.ageDays),
+        } : {}),
+        cheapestSuffix: money(entries[0].price),
+        suffixVariants: entries.length,
+      });
+    } else {
+      out.set(id, {
+        realm: key,
+        price: money(entries[0].price),
+        ...(entries[0].available ? { available: entries[0].available } : {}),
+        seen: seenText(entries[0].ageDays),
+      });
+    }
   }
   return out;
 }

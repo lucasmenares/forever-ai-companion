@@ -98,10 +98,11 @@ export async function handleRequest(req, {
     req.context = hydrateContext(req.context, gameDb);
   }
 
-  // Providers with the character data tools on pull the heavy sections with
-  // tools; proactive tips keep the full context inline. Built after
-  // resolveContext + hydrateContext, so the snapshot holds the complete context.
-  const gated = !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg);
+  // Providers with the character data tools on pull the heavy sections (and
+  // local DB / price lookups) with tools, including proactive tips so they can
+  // inspect completed quests and recipes accurately. Built after resolveContext
+  // + hydrateContext, so the snapshot holds the complete context.
+  const gated = !req.probeStart && !req.probe && supportsContextTools(cfg);
   // The price database the player's other addon keeps knows items by number only.
   // Every question carries names, so each one teaches the app a few more, whatever
   // provider it is answered by.
@@ -117,8 +118,8 @@ export async function handleRequest(req, {
       return serve(name, args);
     };
   }
-  // Session replay rides the same gate (see session.js).
-  if (gated) req.session = loadSession(state, req);
+  // Session replay rides the same gate for player chats (proactive tips stand alone).
+  if (gated && !req.proactive) req.session = loadSession(state, req);
   if (!req.probeStart && !req.probe) {
     log(dataPlane
       ? 'Context tools on: the question carries only the core; the rest is one tool call away.'
@@ -151,7 +152,18 @@ export async function handleRequest(req, {
       ? { ...(await probeReport(req.probe, probeMonitor)), model: 'prueba de canales' }
       : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () =>
         askWithRetries(
-          () => ask(cfg, typeof system === 'function' ? system(req) : system, buildMessages(req, { contextTools: Boolean(dataPlane) }), req, dataPlane, { onThink }),
+          () => ask(
+            cfg,
+            typeof system === 'function' ? system(req, { dataPlane }) : system,
+            buildMessages(req, { contextTools: Boolean(dataPlane), manifest: dataPlane?.manifest() ?? null }),
+            req,
+            dataPlane,
+            {
+              onThink,
+              fallbackSystem: dataPlane && typeof system === 'function' ? () => system(req, { dataPlane: null }) : undefined,
+              onToolsFallback: (msg) => log(`Provider rejected tools (${msg.slice(0, 120)}); retrying with inline context.`),
+            },
+          ),
           {
             retries: cfg.providerRetries,
             onRetry: (e, attempt, delay) => log(`Provider failed (attempt ${attempt}): ${e.message} — retrying in ${Math.round(delay / 1000)} s`),
@@ -172,7 +184,7 @@ export async function handleRequest(req, {
     const used = dataPlane.stats();
     if (used.calls) log(`Context tools: ${used.calls} call(s), ${(used.bytes / 1024).toFixed(1)} KB served.`);
   }
-  if (gated && answer.ok && answer.answer) {
+  if (gated && !req.proactive && answer.ok && answer.answer) {
     rememberTurn(state, req, req.question, answer.answer);
   }
   onEvent({ type: 'answer', id: req.id, who, question: req.question, ok: answer.ok,
@@ -199,19 +211,22 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   const state = shared ?? loadState();
   // The personality depends on the assistant the player picked (req.assistant).
   const knowledge = loadKnowledge();
-  const system = (req) => {
+  const system = (req, { dataPlane = null } = {}) => {
     const client = req.context?.client || null;
     const guide = guides?.current();
     // The game was patched after the guide: fetch a newer guide for next time
     // (this answer already tells the AI to double-check).
     if (guide && guideFreshness(guide, { client }).gameNewer) guides.onPatch();
     const topics = guides?.topics?.();
+    const useTools = Boolean(dataPlane) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
     return buildSystem(knowledge, req.assistant, {
       canSearch: canSearch(cfg), client, lang: req.lang,
       question: req.question, context: req.context, proactive: req.proactive, ...(guide ? { guide } : {}), ...(topics ? { topics } : {}),
       // Same gate handleRequest applies: with the tools on, the question's JSON
-      // carries only the core sections, and the data doc must say so.
-      contextTools: !req.proactive && !req.probeStart && !req.probe && supportsContextTools(cfg),
+      // carries only the core sections, and the tools section sits with the
+      // static instructions before the guides so it caches cleanly.
+      contextTools: useTools,
+      toolsSection: dataPlane ? dataPlane.systemSection() : null,
     });
   };
   const contextCache = loadContextCache();

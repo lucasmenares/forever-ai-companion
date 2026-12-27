@@ -8,7 +8,7 @@
 // CLI closes the pipe.
 import fs from 'node:fs';
 import readline from 'node:readline';
-import { TOOL_DEFS, contextServer } from './context-tools.js';
+import { contextServer } from './context-tools.js';
 import { openStore } from './ah-store.js';
 import { openGameDb } from './game-db.js';
 
@@ -110,7 +110,7 @@ export async function runContextMcpServer(snapshotFile) {
         });
       } else if (msg.method === 'tools/list') {
         result(msg.id, {
-          tools: TOOL_DEFS.map(({ name, description, parameters }) => ({ name, description, inputSchema: parameters })),
+          tools: dp.toolDefs().map(({ name, description, parameters }) => ({ name, description, inputSchema: parameters })),
         });
       } else if (msg.method === 'tools/call') {
         dp.call(String(msg.params?.name || ''), msg.params?.arguments ?? {})

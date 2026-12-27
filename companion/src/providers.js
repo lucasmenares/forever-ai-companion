@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { flattenPrompt } from './prompt.js';
+import { buildMessages, flattenPrompt } from './prompt.js';
 import { anthropicTools, openaiTools } from './context-tools.js';
 import { MCP_SERVER_NAME, contextMcpPayload, contextMcpSpawn } from './mcp.js';
 import { findClaudeCode, spawnArgs } from './claude-code.js';
@@ -66,14 +66,29 @@ export function supportsContextTools(cfg) {
 // OpenAI-compatible servers, but an absent tools field is.
 export const TOOL_ROUNDS_MAX = 8;
 
+// Appends the character-data tools section if buildSystem didn't already place it.
+const withToolsSystem = (system, dataPlane) => {
+  if (!dataPlane) return system;
+  if (String(system || '').includes('## Character data tools')) return system;
+  return `${system}\n\n${dataPlane.systemSection()}`;
+};
+
+// Canonical JSON string (sorted keys) so duplicate tool calls with reordered keys match.
+function canonicalJson(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map(canonicalJson).join(',')}]`;
+  const keys = Object.keys(val).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(val[k])}`).join(',')}}`;
+}
+
 // The tool loop shared by the API providers. `send` performs one request and
 // returns a normalized step: stop 'tool_use' (serve `toolCalls`), 'pause' (a
 // web search paused server-side, resumed at most 3 times) or 'done'; `resume`
 // is the assistant message to append to the conversation when continuing.
 // `toolMessages(results)` shapes the answered calls back into provider
 // messages; `execute` serves one call (null = no tools to serve). The loop
-// owns the round cap and tracks usage plus the model's last words, for when
-// the final response has none.
+// owns the round cap, catches invalid JSON args and repeated identical calls,
+// and tracks usage plus the model's last words, for when the final response has none.
 export async function runToolLoop({ send, toolMessages, execute, messages, onThink }) {
   let usage = null;
   let lastText = '';
@@ -93,6 +108,7 @@ export async function runToolLoop({ send, toolMessages, execute, messages, onThi
   let pauses = 0;
   let rounds = 0;
   let served = 0;
+  const seenCalls = new Set();
   while (step.stop === 'pause' || (execute && step.stop === 'tool_use')) {
     if (step.stop === 'pause') {
       if (++pauses > 3) break;
@@ -100,7 +116,24 @@ export async function runToolLoop({ send, toolMessages, execute, messages, onThi
     } else {
       const results = [];
       for (const call of step.toolCalls) {
-        results.push({ id: call.id || `tool_${served++}`, text: await execute(call.name, call.args) });
+        const id = call.id || `tool_${served++}`;
+        if (call.parseError) {
+          results.push({
+            id,
+            text: `[Invalid JSON arguments for ${call.name}: ${call.parseError}. Retry with a valid JSON object matching the tool schema.]`,
+          });
+          continue;
+        }
+        const sig = `${call.name}:${canonicalJson(call.args ?? {})}`;
+        if (seenCalls.has(sig)) {
+          results.push({
+            id,
+            text: `[Already called ${call.name}(${canonicalJson(call.args ?? {})}) earlier in this turn — use that result above, change the parameters, or answer the player now.]`,
+          });
+          continue;
+        }
+        seenCalls.add(sig);
+        results.push({ id, text: await execute(call.name, call.args) });
       }
       if (!results.length) break;
       convo = [...convo, step.resume, ...toolMessages(results)];
@@ -148,7 +181,7 @@ async function anthropic(cfg, system, messages, req, dataPlane = null, deps = {}
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
   const c = cfg.anthropic;
   const client = deps.client || new Anthropic(c.apiKey ? { apiKey: c.apiKey } : {});
-  const sys = dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system;
+  const sys = withToolsSystem(system, dataPlane);
   const params = {
     model: c.model,
     max_tokens: c.maxTokens,
@@ -157,7 +190,7 @@ async function anthropic(cfg, system, messages, req, dataPlane = null, deps = {}
     output_config: { effort: c.effort },
   };
   if (canSearch(cfg)) params.tools = anthropicWebTools(c.model);
-  if (dataPlane) params.tools = [...(params.tools || []), ...anthropicTools()];
+  if (dataPlane) params.tools = [...(params.tools || []), ...anthropicTools(dataPlane.toolDefs?.())];
   // One normalized step per response, so runToolLoop can drive the loop.
   const send = async (convo, { noTools } = {}) => {
     const body = { ...params, messages: cacheTail(convo) };
@@ -230,15 +263,20 @@ export async function askWithRetries(ask, { retries = PROVIDER_RETRIES, wait, on
   }
 }
 
-// Tool arguments arrive as a JSON string; broken ones become {}.
+// Tool arguments arrive as a JSON string; broken ones report the parse error
+// so the model can retry cleanly instead of running a tool with silent `{}`.
 function parseToolArgs(raw) {
+  if (raw == null || String(raw).trim() === '') return { ok: true, args: {} };
   try {
-    const args = JSON.parse(raw || '{}');
-    return args && typeof args === 'object' && !Array.isArray(args) ? args : {};
-  } catch {
-    return {};
+    const args = JSON.parse(raw);
+    if (args && typeof args === 'object' && !Array.isArray(args)) return { ok: true, args };
+    return { ok: false, args: {}, error: 'expected a JSON object' };
+  } catch (e) {
+    return { ok: false, args: {}, error: String(e?.message || 'malformed JSON').slice(0, 120) };
   }
 }
+
+const TOOLS_UNSUPPORTED_RE = /tools?[^.\n]{0,40}not support|does not support[^.\n]{0,40}tools?|unsupported[^.\n]{0,40}tools?|unknown[^.\n]{0,40}parameter[^.\n]{0,20}tools?/i;
 
 async function openaiCompatible(cfg, system, messages, req, dataPlane = null, deps = {}) {
   const c = cfg.openai;
@@ -278,27 +316,32 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
     return res.json();
   };
 
-  const tools = dataPlane ? openaiTools() : null;
-  const sys = dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system;
+  const tools = dataPlane ? openaiTools(dataPlane.toolDefs?.()) : null;
+  const sys = withToolsSystem(system, dataPlane);
   const base = { ...(c.params || {}), model: c.model };
   let callSeq = 0;
   // One normalized step per response, so runToolLoop can drive the loop.
-  const send = async (convo, { noTools } = {}) => {
+  const makeSend = (activeSys, activeTools) => async (convo, { noTools } = {}) => {
     const body = {
       ...base,
-      ...(!noTools && tools ? { tools } : {}),
-      messages: [{ role: 'system', content: sys }, ...convo],
+      ...(!noTools && activeTools ? { tools: activeTools } : {}),
+      messages: [{ role: 'system', content: activeSys }, ...convo],
     };
     const json = await sendRaw(body);
     const msg = json.choices?.[0]?.message;
     const rawCalls = Array.isArray(msg?.tool_calls) ? msg.tool_calls : [];
     // A server that omits the call ids gets stable ones here, so the replayed
     // assistant message and the tool results always pair up.
-    const calls = rawCalls.map((call) => ({
-      id: call.id || `call_${callSeq++}`,
-      name: String(call.function?.name || ''),
-      args: parseToolArgs(call.function?.arguments),
-    }));
+    const calls = rawCalls.map((call) => {
+      const parsed = parseToolArgs(call.function?.arguments);
+      return {
+        id: call.id || `call_${callSeq++}`,
+        name: String(call.function?.name || ''),
+        args: parsed.args,
+        rawArgs: typeof call.function?.arguments === 'string' ? call.function.arguments : JSON.stringify(parsed.args),
+        ...(parsed.ok ? {} : { parseError: parsed.error }),
+      };
+    });
     return {
       stop: calls.length ? 'tool_use' : 'done',
       text: msg?.content,
@@ -309,14 +352,41 @@ async function openaiCompatible(cfg, system, messages, req, dataPlane = null, de
         content: msg?.content ?? null,
         ...(msg?.reasoning_content ? { reasoning_content: msg.reasoning_content } : {}),
         ...(calls.length
-          ? { tool_calls: calls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } })) }
+          ? { tool_calls: calls.map((call) => ({ id: call.id, type: 'function', function: { name: call.name, arguments: call.parseError ? call.rawArgs : JSON.stringify(call.args) } })) }
           : {}),
       },
       raw: json,
     };
   };
   const toolMessages = (results) => results.map((r) => ({ role: 'tool', tool_call_id: r.id, content: r.text }));
-  const { step, text, usage } = await runToolLoop({ send, toolMessages, execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null, messages, onThink: deps.onThink });
+  let out;
+  try {
+    out = await runToolLoop({
+      send: makeSend(sys, tools),
+      toolMessages,
+      execute: dataPlane ? (name, args) => dataPlane.call(name, args) : null,
+      messages,
+      onThink: deps.onThink,
+    });
+  } catch (e) {
+    // Graceful fallback for local/OpenAI-compatible models that reject `tools` with 400:
+    // retry once with full inline context and no tool declarations.
+    if (dataPlane && e?.status === 400 && TOOLS_UNSUPPORTED_RE.test(e.message || '') && req?.context) {
+      deps.onToolsFallback?.(e.message);
+      const fallbackSys = typeof deps.fallbackSystem === 'function' ? deps.fallbackSystem() : (deps.fallbackSystem ?? system);
+      const fallbackMsgs = buildMessages(req, { contextTools: false });
+      out = await runToolLoop({
+        send: makeSend(fallbackSys, null),
+        toolMessages,
+        execute: null,
+        messages: fallbackMsgs,
+        onThink: deps.onThink,
+      });
+    } else {
+      throw e;
+    }
+  }
+  const { step, text, usage } = out;
   if (!text) throw err('noText');
   return { text, model: step.raw.model || c.model, usage };
 }
@@ -420,7 +490,7 @@ async function claudeCode(cfg, system, messages, req, dataPlane = null) {
   // The system prompt goes in a file: with the server knowledge it can be far
   // longer than a Windows command line allows.
   const systemFile = path.join(sandboxDir(), `system-${stamp}.txt`);
-  fs.writeFileSync(systemFile, dataPlane ? `${system}\n\n${dataPlane.systemSection()}` : system);
+  fs.writeFileSync(systemFile, withToolsSystem(system, dataPlane));
   // The context tools ride as one MCP server over this question's snapshot:
   // the CLI pulls sections itself while it answers (see mcp.js).
   let snapshotFile = null;
@@ -486,9 +556,10 @@ export async function callWithoutFeatures(call, disable = CODEX_DISABLE) {
   }
 }
 
-// Codex only: it still offers its agent tools, so say they are not for this.
-const CODEX_NOTE = `## Tools
-Do not run commands or read or write files: nothing on this PC helps answer. Answer directly from the character data, the guide and, if allowed above, a web search.`;
+// Codex only: it still offers its agent tools, so say they are not for this
+// (while explicitly preserving the forever MCP character-data tools when on).
+const codexNote = (hasTools) => `## Local shell & files
+Do not run commands or read or write local files: nothing on this PC helps answer. Use only ${hasTools ? 'the character data tools (forever MCP server), ' : ''}the character data in the prompt, the guide and, if allowed above, a web search.`;
 
 let codexLogin = { ok: false, at: 0 };
 
@@ -510,7 +581,7 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
   const stamp = `${process.pid}-${Date.now()}`;
   const instructionsFile = path.join(work, `codex-system-${stamp}.txt`);
   const outFile = path.join(work, `codex-answer-${stamp}.txt`);
-  fs.writeFileSync(instructionsFile, `${system}\n\n${dataPlane ? `${dataPlane.systemSection()}\n\n` : ''}${CODEX_NOTE}`);
+  fs.writeFileSync(instructionsFile, `${withToolsSystem(system, dataPlane)}\n\n${codexNote(Boolean(dataPlane))}`);
   // The context tools ride as one MCP server over this question's snapshot
   // (see mcp.js): Codex pulls sections itself while it answers.
   let snapshotFile = null;

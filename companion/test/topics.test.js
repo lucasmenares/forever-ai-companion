@@ -154,5 +154,20 @@ test('the AI searches Forever guides with its own tools, and never says where a 
   assert.match(withSearch, /wowhead\.com\/forever\/guide/);
   assert.match(withSearch, /warcrafttavern\.com\/forever/);
   assert.doesNotMatch(withSearch, /wow_lookup|game database/i, 'no app-side lookups');
-  assert.match(buildSystem('', 'fizzi', { canSearch: false }), /según los datos/);
+  // Examples match the player's client language without cross-language leakage.
+  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'en' }), /according to the data/);
+  assert.doesNotMatch(buildSystem('', 'fizzi', { canSearch: false, lang: 'en' }), /según los datos|Leotardos de cuero/);
+  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'es' }), /según los datos/);
+  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'de' }), /laut den Daten/);
+});
+
+test('contextTools mode avoids around-only topic flooding and German stop words are filtered', () => {
+  const ctx = { position: { zone: 'Ironforge' }, character: { class: 'Hunter' } };
+  // With contextTools on, unrelated questions do not pull Ironforge/Hall of Thanes just from location.
+  const quiet = selectTopics(topics, { question: 'What should I sell from my bags?', context: ctx, contextTools: true });
+  assert.doesNotMatch(quiet, /Hall of Thanes/);
+  assert.match(quiet, /Calendar/, 'always sections still appear');
+  // Direct query matches still come through with contextTools on.
+  const direct = selectTopics(topics, { question: 'Where is Hall of Thanes?', context: ctx, contextTools: true });
+  assert.match(direct, /Hall of Thanes/);
 });

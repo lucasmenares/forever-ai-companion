@@ -16,6 +16,7 @@ import { cacheStamp, gameDataDir, selectBuildConfig } from './casc.js';
 import { cacheFile, readHotfixCache } from './hotfix.js';
 import { BONDING_NAMES, INVENTORY_TYPE_SLOTS, QUALITY_NAMES, STAT_NAMES, TRIGGER_NAMES } from './db2-schemas.js';
 import { GAME_DB_VERSION, cascStamp, ingestCascIntoDb } from './game-db-ingest.js';
+import { normalizeText } from './guide.js';
 import { findQuestieDbToc, ingestQuestieIntoDb } from './quest-db.js';
 
 export { GAME_DB_VERSION, cascStamp, ingestCascIntoDb };
@@ -397,6 +398,8 @@ const QUERIES = {
   areaById: 'SELECT * FROM areas WHERE id = ?',
   locked: 'SELECT 1 FROM locked_ids WHERE table_name = ? AND id = ?',
   allItemNames: 'SELECT id, name FROM items',
+  allQuestNames: 'SELECT id, name FROM quests',
+  allNpcNames: 'SELECT id, name FROM npcs',
   questCount: 'SELECT count(*) AS n FROM quests',
   questById: 'SELECT * FROM quests WHERE id = ?',
   questsByName: 'SELECT * FROM quests WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
@@ -453,6 +456,21 @@ export function openGameDb(fileOrDataDir) {
   });
 
   let cachedHasQuests = null;
+  const normLookup = (s) => normalizeText(String(s || '').replace(/['’]/g, '')).trim();
+  const normFallback = (listKey, query, limit, allowQueryContainsName = false) => {
+    const nq = normLookup(query);
+    if (nq.length < 2) return [];
+    const hits = [];
+    for (const r of q(listKey).all()) {
+      const nn = normLookup(r.name);
+      if (!nn) continue;
+      if (nn === nq) hits.push({ id: r.id, rank: 0, len: nn.length });
+      else if (nn.includes(nq)) hits.push({ id: r.id, rank: 1, len: nn.length });
+      else if (allowQueryContainsName && nn.length >= 4 && nq.includes(nn)) hits.push({ id: r.id, rank: 2, len: -nn.length });
+    }
+    hits.sort((a, b) => a.rank - b.rank || a.len - b.len || a.id - b.id);
+    return hits.slice(0, limit).map((h) => h.id);
+  };
 
   return {
     file,
@@ -471,7 +489,11 @@ export function openGameDb(fileOrDataDir) {
     findItems(query, limit = 15) {
       const s = String(query || '').trim();
       if (!s) return [];
-      return q('itemsByName').all(`%${s}%`, limit).map((r) => formatItemRow(r, classLookup));
+      const direct = q('itemsByName').all(`%${s}%`, limit).map((r) => formatItemRow(r, classLookup));
+      if (direct.length) return direct;
+      return normFallback('allItemNames', s, limit, true)
+        .map((id) => formatItemRow(q('itemById').get(id), classLookup))
+        .filter(Boolean);
     },
     getItemEffects(itemId) {
       return q('itemEffects').all(Number(itemId)).map((r) => ({
@@ -519,7 +541,11 @@ export function openGameDb(fileOrDataDir) {
     findQuests(query, limit = 15) {
       const s = String(query || '').trim();
       if (!s) return [];
-      return q('questsByName').all(`%${s}%`, limit).map(formatQuestRow);
+      const direct = q('questsByName').all(`%${s}%`, limit).map(formatQuestRow);
+      if (direct.length) return direct;
+      return normFallback('allQuestNames', s, limit)
+        .map((id) => formatQuestRow(q('questById').get(id)))
+        .filter(Boolean);
     },
     getQuestEdgesFrom(questId) { return q('questEdgesFrom').all(Number(questId)); },
     getQuestsForItem(itemId) { return q('questsForItem').all(Number(itemId)); },
@@ -540,7 +566,11 @@ export function openGameDb(fileOrDataDir) {
     findNpcs(query, limit = 15) {
       const s = String(query || '').trim();
       if (!s) return [];
-      return q('npcsByName').all(`%${s}%`, limit).map(formatNpcRow);
+      const direct = q('npcsByName').all(`%${s}%`, limit).map(formatNpcRow);
+      if (direct.length) return direct;
+      return normFallback('allNpcNames', s, limit)
+        .map((id) => formatNpcRow(q('npcById').get(id)))
+        .filter(Boolean);
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };

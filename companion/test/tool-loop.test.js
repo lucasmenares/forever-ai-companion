@@ -72,8 +72,9 @@ test('anthropic: happy path — pull a section, answer, usage summed over turns'
 
   const first = client.calls[0];
   assert.ok(first.tools.map((x) => x.name).includes('get_bank'));
+  assert.ok(!first.tools.map((x) => x.name).includes('get_pet'), 'unavailable sections are filtered out');
   assert.match(first.system[0].text, /## Character data tools/);
-  assert.match(first.system[0].text, /get_guide_topic/);
+  assert.match(first.system[0].text, /get_gear/);
   assert.equal(first.system[0].cache_control.type, 'ephemeral');
 
   const second = client.calls[1];
@@ -91,17 +92,17 @@ test('anthropic: happy path — pull a section, answer, usage summed over turns'
 test('anthropic: many tool rounds in a row keep working — no data limits', async () => {
   const script = [];
   for (let i = 0; i < TOOL_ROUNDS_MAX - 1; i++) {
-    script.push({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${i}`, name: 'get_travel', input: {} }], usage: usage(10, 0, 1), model: 'm' });
+    script.push({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${i}`, name: 'get_bank', input: { filter: `item${i}` } }], usage: usage(10, 0, 1), model: 'm' });
   }
   script.push({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done' }], usage: usage(10, 0, 1), model: 'm' });
   const client = scriptedAnthropic(script);
   const dp = contextServer(toolReq());
   const out = await ask(anthropicCfg(), 'S', [{ role: 'user', content: 'Q' }], toolReq(), dp, { client });
   assert.equal(out.text, 'Done');
-  assert.equal(dp.stats().calls, TOOL_ROUNDS_MAX - 1, 'every pull served');
+  assert.equal(dp.stats().calls, TOOL_ROUNDS_MAX - 1, 'every distinct pull served');
   for (const k of [1, 3, TOOL_ROUNDS_MAX - 1]) {
     const result = client.calls[k].messages.at(-1).content[0].content;
-    assert.match(result, /^knownFlightPaths: not available right now/);
+    assert.match(result, /^bank: last opened \d+ days ago · nothing matches/);
     assert.ok(!/truncated/i.test(result));
   }
 });
@@ -111,7 +112,7 @@ test('anthropic: a runaway tool loop is stopped — one forced round answers wit
   const client = scriptedAnthropic([
     (params) => (params.tools === undefined
       ? { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Answering with what I have.' }], usage: usage(10, 0, 1), model: 'm' }
-      : { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${n++}`, name: 'get_travel', input: {} }], usage: usage(10, 0, 1), model: 'm' }),
+      : { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${n}`, name: 'get_bank', input: { filter: `q${n++}` } }], usage: usage(10, 0, 1), model: 'm' }),
   ]);
   const dp = contextServer(toolReq());
   const out = await ask(anthropicCfg(), 'S', [{ role: 'user', content: 'Q' }], toolReq(), dp, { client });
@@ -160,7 +161,7 @@ test('anthropic: web search pauses share the tool round cap', async () => {
   const script = [];
   for (let i = 0; i < 3; i++) script.push({ ...pause });
   for (let i = TOOL_ROUNDS_MAX - 3; i > 0; i--) {
-    script.push({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${i}`, name: 'get_travel', input: {} }], usage: usage(5, 0, 1), model: 'm' });
+    script.push({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: `t${i}`, name: 'get_bank', input: { filter: `f${i}` } }], usage: usage(5, 0, 1), model: 'm' });
   }
   script.push({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Answering with what the pauses and pulls gave me.' }], usage: usage(5, 0, 1), model: 'm' });
   const client = scriptedAnthropic(script);
@@ -204,7 +205,7 @@ test('anthropic: without a data plane the request carries no tools', async () =>
 
 // --- The loop driver ---------------------------------------------------------
 
-test('tool loop driver: the cap drops the tools on the final round and tracks usage', async () => {
+test('tool loop driver: the cap drops the tools on the final round, deduplicates repeats, and tracks usage', async () => {
   const sends = [];
   let n = 0;
   const send = async (convo, { noTools } = {}) => {
@@ -212,9 +213,9 @@ test('tool loop driver: the cap drops the tools on the final round and tracks us
     if (noTools) return { stop: 'done', text: '', usage: { input: 1, cached: 0, output: 1 }, toolCalls: [], resume: null, raw: null };
     return {
       stop: 'tool_use',
-      text: n++ === 0 ? 'thinking...' : '',
+      text: n === 0 ? 'thinking...' : '',
       usage: { input: 2, cached: 0, output: 1 },
-      toolCalls: [{ id: '', name: 'get_travel', args: {} }],
+      toolCalls: [{ id: '', name: 'get_bank', args: { filter: `k${n++}` } }],
       resume: { role: 'assistant', content: 'm' },
       raw: null,
     };
@@ -236,6 +237,30 @@ test('tool loop driver: the cap drops the tools on the final round and tracks us
     { role: 'assistant', content: 'm' },
     { role: 'tool', tool_call_id: 'tool_0', content: 'data' },
   ]);
+
+  // Duplicate identical call is nudged instead of re-executing.
+  let dupStep = 0;
+  const dupExecuted = [];
+  const dupSeen = [];
+  const dupOut = await runToolLoop({
+    send: async (convo) => {
+      dupSeen.push(convo);
+      if (dupStep < 2) {
+        return {
+          stop: 'tool_use',
+          toolCalls: [{ id: `d${dupStep++}`, name: 'get_gear', args: { b: 2, a: 1 } }],
+          resume: { role: 'assistant', content: null },
+        };
+      }
+      return { stop: 'done', text: 'Answered after nudge.' };
+    },
+    toolMessages: (results) => results.map((r) => ({ role: 'tool', tool_call_id: r.id, content: r.text })),
+    execute: async (name) => { dupExecuted.push(name); return 'gear-json'; },
+    messages: [{ role: 'user', content: 'Q' }],
+  });
+  assert.equal(dupOut.text, 'Answered after nudge.');
+  assert.equal(dupExecuted.length, 1, 'identical repeat call is not re-executed');
+  assert.match(dupSeen[2].at(-1).content, /Already called get_gear/);
 });
 
 // --- OpenAI-compatible ------------------------------------------------------
@@ -283,24 +308,58 @@ test('openai-compatible: a tool loop with usage accumulated', async () => {
   }
 });
 
-test('openai-compatible: an endpoint that refuses tools fails the question with that error', async () => {
+test('openai-compatible: an endpoint that refuses tools falls back to full inline context; other 400s fail', async () => {
   const bodies = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
-    bodies.push(init ? JSON.parse(init.body) : null);
-    return openaiResponse({ error: { message: 'tools are not supported' } }, 400);
+    const body = init ? JSON.parse(init.body) : null;
+    bodies.push(body);
+    if (body?.tools) return openaiResponse({ error: { message: 'tools are not supported' } }, 400);
+    return openaiResponse({ choices: [{ message: { content: 'Answered inline.' } }], usage: { prompt_tokens: 40, completion_tokens: 4, total_tokens: 44 } });
   };
   try {
     const cfg = openaiCfg('https://b.test/v1');
     const req = toolReq();
     const forked = buildMessages(req, { contextTools: true });
-    await assert.rejects(
-      ask(cfg, 'SYS', forked, req, contextServer(req)),
-      /HTTP 400/,
-      'the provider error goes to the player as-is, no inline retry',
-    );
-    assert.equal(bodies.length, 1, 'one request, no fallback');
+    const out = await ask(cfg, 'SYS', forked, req, contextServer(req), { fallbackSystem: 'INLINE_SYS' });
+    assert.equal(out.text, 'Answered inline.');
+    assert.equal(bodies.length, 2, 'retries once without tools');
     assert.ok(bodies[0].tools.length > 0);
+    assert.equal(bodies[1].tools, undefined);
+    assert.equal(bodies[1].messages[0].content, 'INLINE_SYS');
+    assert.ok(bodies[1].messages.at(-1).content.includes('"bank"'), 'fallback includes full inline context');
+
+    // Unrelated HTTP 400 still fails immediately without fallback.
+    bodies.length = 0;
+    globalThis.fetch = async (url, init) => {
+      bodies.push(init ? JSON.parse(init.body) : null);
+      return openaiResponse({ error: { message: 'max_tokens must be positive' } }, 400);
+    };
+    await assert.rejects(ask(cfg, 'SYS', forked, req, contextServer(req)), /HTTP 400/);
+    assert.equal(bodies.length, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test('openai-compatible: malformed JSON tool args return a retryable tool error instead of silent {}', async () => {
+  const bodies = [];
+  const replies = [
+    { choices: [{ message: { tool_calls: [{ id: 'bad1', type: 'function', function: { name: 'get_bank', arguments: '{not-valid-json' } }] } }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
+    { choices: [{ message: { content: 'Fixed and answered.' } }], usage: { prompt_tokens: 20, completion_tokens: 3, total_tokens: 23 } },
+  ];
+  let n = 0;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return openaiResponse(replies[Math.min(n++, replies.length - 1)]);
+  };
+  try {
+    const dp = contextServer(toolReq());
+    const out = await ask(openaiCfg('https://badargs.test/v1'), 'S', [{ role: 'user', content: 'Q' }], toolReq(), dp);
+    assert.equal(out.text, 'Fixed and answered.');
+    assert.equal(dp.stats().calls, 0, 'broken JSON never executed the tool with silent {}');
+    assert.match(bodies[1].messages.at(-1).content, /Invalid JSON arguments for get_bank/);
   } finally {
     globalThis.fetch = realFetch;
   }
