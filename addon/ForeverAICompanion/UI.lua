@@ -1722,6 +1722,7 @@ local APP_LINE = {
   restart      = { "warn", "APP_RESTART_GAME", "APP_RESTART_GAME_TIP" },
   checking     = { "idle", "APP_CHECKING",     nil },
   nosound      = { "idle", "APP_NO_SOUND",     "APP_NO_SOUND_TIP" },
+  unknown      = { "idle", "APP_UNKNOWN",      "APP_UNKNOWN_TIP" },
 }
 
 -- Tooltip of the line: title and explanation of the app's current status.
@@ -1737,13 +1738,8 @@ end
 -- how questions travel, and whether the app is answering.
 function UI:RefreshStatusBar()
   if not self.dot then return end
-  local waitingLong = false
-  ns.Chats:EachEntry(function(e)
-    if e.status == "pending" and time() - (e.t or time()) > 30 then waitingLong = true end
-  end)
   local p = persona()
-  local state = ns.Live:AppState()
-  local line = APP_LINE[state]
+  local line = APP_LINE[ns.Live:AppState()]
   local offline = line and line[1] == "bad"
   if line then
     fill(self.dot, C[line[1]])
@@ -1760,14 +1756,6 @@ function UI:RefreshStatusBar()
         self.channelBg:SetColorTexture(0, 0, 0, 0)
         self.channelAccent:SetColorTexture(0, 0, 0, 0)
       end
-    end
-  -- "ready": the beat is still switching; a down app shows stuck/closed, caught above.
-  elseif waitingLong and state ~= "ready" then
-    fill(self.dot, C.warn)
-    self.channel:SetText(L.NO_SIGNAL)
-    if self.channelBg then
-      self.channelBg:SetColorTexture(0.32, 0.22, 0.05, 0.4)
-      self.channelAccent:SetColorTexture(0.92, 0.68, 0.22, 0.95)
     end
   elseif ns.Voice and ns.Voice:Find() and not ns.Voice.broken and not ns.Live:StripOnly() then
     fill(self.dot, C.ok)
