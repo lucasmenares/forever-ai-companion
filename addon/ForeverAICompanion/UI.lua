@@ -1761,7 +1761,7 @@ function UI:RefreshStatusBar()
         self.channelAccent:SetColorTexture(0, 0, 0, 0)
       end
     end
-  -- "ready" means the beat is still switching: a slow answer, not an offline app.
+  -- "ready": the beat is still switching; a down app shows stuck/closed, caught above.
   elseif waitingLong and state ~= "ready" then
     fill(self.dot, C.warn)
     self.channel:SetText(L.NO_SIGNAL)
