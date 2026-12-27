@@ -310,3 +310,68 @@ test('MCP child serves compare_gear end-to-end using game-data.sqlite', async ()
     cleanup();
   }
 });
+
+// --- 7. Regression: Legacy item_sets table migration & bank weapon lookup ---
+
+test('initSchema migrates legacy item_sets (items/bonuses) table and hydrates bank weapon damage', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-legacy-db-'));
+  const file = path.join(dir, 'game-data.sqlite');
+  try {
+    // Seed a legacy v2 database with v2 `items` (no armor/weapon_* cols) and old `item_sets (id, name, items, bonuses)`.
+    const legacy = new DatabaseSync(file);
+    legacy.exec(`
+      CREATE TABLE items (
+        id INTEGER PRIMARY KEY, name TEXT NOT NULL, description TEXT, quality INTEGER,
+        item_level INTEGER, req_level INTEGER, sell_price INTEGER, buy_price INTEGER,
+        stackable INTEGER, max_count INTEGER, bonding INTEGER, inventory_type INTEGER,
+        class_id INTEGER, subclass_id INTEGER, item_set INTEGER, delay_ms INTEGER,
+        start_quest_id INTEGER, bag_family INTEGER, container_slots INTEGER,
+        req_skill INTEGER, req_skill_rank INTEGER, min_faction_id INTEGER,
+        min_reputation INTEGER, allowable_class INTEGER, stats TEXT
+      );
+      CREATE TABLE item_sets (id INTEGER PRIMARY KEY, name TEXT NOT NULL, items TEXT, bonuses TEXT);
+    `);
+    legacy.close();
+
+    // openWritableGameDb runs initSchema(), which must migrate `items` AND recreate `item_sets`.
+    const wdb = openWritableGameDb(dir);
+    wdb.prepare('INSERT INTO item_sets (id, name, item_ids) VALUES (?, ?, ?)').run(41, "Dal'Rend's Arms", '[12940,12939]');
+    wdb.prepare(`INSERT INTO items (id, name, quality, item_level, req_level, inventory_type, class_id, subclass_id, delay_ms, item_set, stats, armor, weapon_min_dmg, weapon_max_dmg, weapon_dps)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      17705, 'Thrash Blade', 3, 53, 0, 13, 2, 7, 2700, 0, null, 0, 66, 124, 35.2,
+    );
+    wdb.close();
+
+    const db = openGameDb(dir);
+    try {
+      const hydrated = hydrateContext({
+        character: { name: 'Mistereman', class: 'Rogue', classToken: 'ROGUE', level: 56, maxHealth: 2641, maxPower: 110 },
+        specialization: { talents: { chosen: ['Aggression 3/3', 'Dual Wield Specialization 2/2', 'Hack and Slash 5/5'] } },
+        stats: { strength: 80, agility: 199, stamina: 106, attackPower: 529, critPct: 13.42, hitPct: 3, armor: 1238 },
+        skills: [{ name: 'Swords', rank: 279, max: 280 }, { name: 'Daggers', rank: 278, max: 280 }],
+        gear: [
+          { slot: 'mainHand', itemId: 10803, name: 'Blade of the Wretched', weaponDamage: '52 - 98', weaponSpeed: 2.1, type: 'One-Handed Swords', stats: { DAMAGE_PER_SECOND: 35.7 } },
+          { slot: 'offHand', itemId: 9467, name: "Gahz'rilla Fang", weaponDamage: '40 - 76', weaponSpeed: 1.8, type: 'Daggers', stats: { DAMAGE_PER_SECOND: 32.2 } },
+        ],
+        bank: { seenAt: '2026-12-27 11:00', items: [[17705, 1]] },
+      }, db);
+
+      assert.equal(hydrated.bank.items[0].weaponDamage, '66 - 124');
+      assert.equal(hydrated.bank.items[0].weaponDps, 35.2);
+
+      const res = parseToolJson(toolCompareGear(
+        { candidates: [{ itemId: 17705 }], target: 'dungeon' },
+        { sections: hydrated, db },
+      ));
+      assert.equal(res.missingData, undefined, 'Thrash Blade must have complete weapon damage');
+      assert.equal(res.comparisons.length, 1);
+      assert.equal(res.comparisons[0].candidate.itemId, 17705);
+      assert.match(res.comparisons[0].candidate.weapon, /66-124/);
+    } finally {
+      db.close();
+    }
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* Windows SQLite lock */ }
+  }
+});

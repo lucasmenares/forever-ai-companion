@@ -256,12 +256,34 @@ CREATE INDEX IF NOT EXISTS idx_npcs_name ON npcs(name COLLATE NOCASE);
 export function initSchema(db) {
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 3000;');
   db.exec(SCHEMA_SQL);
-  // Idempotent migration for existing v2 SQLite files adding armor & weapon damage columns.
+  // Idempotent migration for existing v2/legacy SQLite files.
   const cols = new Set(db.prepare('PRAGMA table_info(items)').all().map((c) => c.name));
   if (!cols.has('armor')) db.exec('ALTER TABLE items ADD COLUMN armor INTEGER DEFAULT 0');
   if (!cols.has('weapon_min_dmg')) db.exec('ALTER TABLE items ADD COLUMN weapon_min_dmg INTEGER DEFAULT 0');
   if (!cols.has('weapon_max_dmg')) db.exec('ALTER TABLE items ADD COLUMN weapon_max_dmg INTEGER DEFAULT 0');
   if (!cols.has('weapon_dps')) db.exec('ALTER TABLE items ADD COLUMN weapon_dps REAL DEFAULT 0');
+  // Legacy DBs may have an older `item_sets (id, name, items, bonuses)` table;
+  // replace it cleanly since it is derived entirely from CASC DB2.
+  const setCols = new Set(db.prepare('PRAGMA table_info(item_sets)').all().map((c) => c.name));
+  if (!setCols.has('item_ids')) {
+    db.exec('DROP TABLE IF EXISTS item_sets');
+    db.exec(`CREATE TABLE item_sets (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      item_ids TEXT
+    )`);
+  }
+  const setSpellCols = new Set(db.prepare('PRAGMA table_info(item_set_spells)').all().map((c) => c.name));
+  if (!setSpellCols.has('threshold') || !setSpellCols.has('item_set_id')) {
+    db.exec('DROP TABLE IF EXISTS item_set_spells');
+    db.exec(`CREATE TABLE item_set_spells (
+      id INTEGER PRIMARY KEY,
+      item_set_id INTEGER NOT NULL,
+      spell_id INTEGER NOT NULL,
+      threshold INTEGER NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS idx_item_set_spells_set ON item_set_spells(item_set_id)');
+  }
 }
 
 // Stats both the main `.sqlite` file and its `-wal` sidecar so cache checks

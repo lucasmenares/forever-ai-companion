@@ -78,7 +78,11 @@ function hydrateItemTuple(entry, db, { isStack = false, includeEffects = false }
     ...(info?.itemLevel ? { itemLevel: info.itemLevel } : {}),
     ...(info?.reqLevel ? { reqLevel: info.reqLevel } : {}),
     ...(info?.stats ? { stats: info.stats } : {}),
+    ...(info?.armor ? { armor: info.armor } : {}),
     ...(info?.weaponSpeed ? { weaponSpeed: info.weaponSpeed } : {}),
+    ...(info?.weaponDamage ? { weaponDamage: info.weaponDamage, weaponMinDmg: info.weaponMinDmg, weaponMaxDmg: info.weaponMaxDmg } : {}),
+    ...(info?.weaponDps ? { weaponDps: info.weaponDps } : {}),
+    ...(info?.itemSet ? { itemSet: info.itemSet } : {}),
   };
   if (includeEffects && db) {
     const effects = db.getItemEffects(itemId);

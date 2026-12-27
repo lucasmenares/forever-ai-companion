@@ -49,6 +49,7 @@ function collectSnapshotItems(sections) {
   add(scr.loot, 'loot');
   add(scr.merchant?.items, 'merchant');
   add(sections?.gearInBags, 'gearInBags');
+  add(sections?.bank?.items, 'bank');
   add(sections?.gear, 'gear');
   return list;
 }
