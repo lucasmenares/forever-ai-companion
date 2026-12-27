@@ -47,9 +47,22 @@ export function claudeCodeUsage(json) {
 // Models that accept server-side refusal fallbacks (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set(['claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 
-// Providers that can search the web (WoW Forever is newer than the models).
+// Providers that support in-process lookup tools (Warcraft Wiki + glossary,
+// plus client-side web search on openai) even when contextTools is off.
+export function supportsLookupTools(cfg) {
+  return ['anthropic', 'openai'].includes(cfg.provider);
+}
+
+// Providers that use the app's built-in zero-key DuckDuckGo web search tools
+// because they lack native server-side web search.
+export function usesClientWebSearch(cfg) {
+  return cfg.webSearch !== false && cfg.provider === 'openai';
+}
+
+// Providers that can search the general web (server-side for Claude/Codex/
+// Antigravity, app-side DuckDuckGo tools for OpenAI-compatible providers).
 export function canSearch(cfg) {
-  return cfg.webSearch !== false && ['claude-code', 'anthropic', 'codex', 'antigravity'].includes(cfg.provider);
+  return cfg.webSearch !== false && ['claude-code', 'anthropic', 'codex', 'antigravity', 'openai'].includes(cfg.provider);
 }
 
 // Providers that pull context with tools when the switch is on: the API
@@ -66,11 +79,13 @@ export function supportsContextTools(cfg) {
 // OpenAI-compatible servers, but an absent tools field is.
 export const TOOL_ROUNDS_MAX = 8;
 
-// Appends the character-data tools section if buildSystem didn't already place it.
+// Appends the active tools section if buildSystem didn't already place it.
 const withToolsSystem = (system, dataPlane) => {
   if (!dataPlane) return system;
-  if (String(system || '').includes('## Character data tools')) return system;
-  return `${system}\n\n${dataPlane.systemSection()}`;
+  const section = dataPlane.systemSection?.();
+  if (!section) return system;
+  if (String(system || '').includes('## Character data tools') || String(system || '').includes('## Reference lookup tools')) return system;
+  return `${system}\n\n${section}`;
 };
 
 // Canonical JSON string (sorted keys) so duplicate tool calls with reordered keys match.

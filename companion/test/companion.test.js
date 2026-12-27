@@ -295,7 +295,9 @@ test('the AI knows WoW Forever and searches only when it can', () => {
   // Which providers search, and with what.
   assert.equal(canSearch({ provider: 'claude-code' }), true);
   assert.equal(canSearch({ provider: 'anthropic', webSearch: false }), false);
-  assert.equal(canSearch({ provider: 'openai' }), false);
+  assert.equal(canSearch({ provider: 'openai' }), true);
+  assert.equal(canSearch({ provider: 'openai', webSearch: false }), false);
+  assert.equal(canSearch({ provider: 'echo' }), false);
   assert.deepEqual(anthropicWebTools('claude-opus-5-5').map((t) => t.type), ['web_search_20260209', 'web_fetch_20260209']);
   assert.deepEqual(anthropicWebTools('claude-haiku-5-5').map((t) => t.type), ['web_search_20250305']);
 

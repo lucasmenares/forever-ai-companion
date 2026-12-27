@@ -7,7 +7,7 @@
 # "per guides" = one source or sources that disagree. Coordinates are x, y on the named zone's map.
 # "(es: ...)" names are from the Spain client (esES); the Latin American client (esMX) sometimes uses
 # other names (e.g. The Drowned City is "La Ciudad Sumergida" in esES and "La Ciudad Anegada" in esMX).
-date = "2026-12-23"
+date = "2026-12-26"
 gameVersion = "1.60.1"
 build = 71427
 
@@ -3068,4 +3068,506 @@ body = '''
 - Press and Hold Casting: holding the bar key keeps casting the spell, including with a gamepad since Oct 16; a mouse click still casts once (MM client data).
 - Edit Mode (/editmode): moves and sizes every bar and frame, so no interface script is needed (Blizz; MM).
 - Gamepad support: the radial menu includes the player's macros; its action bar is set up in Edit Mode (MM client data).
+'''
+
+[[sections]]
+id = "classic-dungeons-low-level-13-38"
+title = "Classic dungeons 13-38: boss orders, puzzles and tips (RFC, WC, DM, SFK, BFD, Stockade, Gnomeregan)"
+keywords = [
+  "Ragefire Chasm",
+  "RFC",
+  "Sima Ígnea",
+  "Wailing Caverns",
+  "WC",
+  "Cuevas de los Lamentos",
+  "Naralex",
+  "Deadmines",
+  "VC",
+  "Minas de la Muerte",
+  "Shadowfang Keep",
+  "SFK",
+  "Colmillo Oscuro",
+  "Blackfathom Deeps",
+  "BFD",
+  "Cavernas de Brazanegra",
+  "Stockade",
+  "Stocks",
+  "Gnomeregan",
+  "Gnomer",
+  "boss order",
+  "orden de jefes",
+  "brazier",
+  "candles",
+]
+body = '''
+- Ragefire Chasm (RFC, 13-18, Orgrimmar Cleft of Shadow): linear clear. Boss order: Oggleflint (optional left side) -> Taragaman the Hungerer -> Jergosh the Invoker -> Bazzalan.
+- Wailing Caverns (WC, 17-24, The Barrens): kill all 4 Fanglords (Lady Anacondra, Lord Cobrahn, Lord Pythas, Lord Serpentis) plus optional Skum, Kresh, and Verdan the Everliving (jump down the pit after Verdan). After all 4 Fanglords die, return to the Disciple of Naralex at the entrance to start the escort event; protect him through the waves to summon final boss Mutanus the Devourer.
+- The Deadmines (DM/VC, 17-26, Westfall Moonbrook): linear. Boss order: Rhahk'zor -> Miner Johnson (rare) -> Sneed's Shredder (Forever hotfix: Sneed ejects cleanly even if stunned at 0%) -> Gilnid -> Mr. Smite -> Captain Greenskin -> Edwin VanCleef -> Cookie (optional). Forever adds the Westfall quest "Destruction in Deadmines" (place explosives at the goblin forge).
+- Shadowfang Keep (SFK, 22-30, Silverpine Forest): kill Rethilgore, then talk to the prisoner (Ashcrombe/Sorcerer Ashcrombe for Alliance, Deathstalker Adamant for Horde) to unlock the courtyard door. Boss order: Rethilgore -> Razorclaw the Butcher -> Baron Silverlaine -> Commander Springvale -> Odo the Blindwatcher -> Fenrus the Devourer (spawns 4 Wolfguard mobs at the door) -> Wolf Master Nandos -> Archmage Arugal (teleports and mind-controls; use pillars for LoS).
+- Blackfathom Deeps (BFD, 24-32, Ashenvale Zoram Strand): boss order: Ghamoo-ra -> Lady Sarevess -> Gelihast -> Lorgus Jett (optional) -> Baron Aquanis (water orb summons him for Horde quest) -> Twilight Lord Kelris -> Old Serra'kis (underwater) -> Aku'mai. Candle/brazier puzzle in Kelris's room: light the 4 braziers ONE AT A TIME and kill each wave before lighting the next; lighting all 4 at once wipes most groups.
+- The Stockade (Stocks, 25-32, Stormwind Mage Quarter): 3 wings. Left wing: Targorr the Dread; Center wing: Kam Deepfury -> Bazil Thredd; Right wing: Dextren Ward -> Hamhock (and rare Bruegal Ironknuckle). Watch for fleeing humanoids pulling extra rooms.
+- Gnomeregan (Gnomer, 29-38, Dun Morogh): Workshop Key (drops from Electrocutioner 6000) opens the backdoor shortcut directly to the final stretch. Boss order: Grubbis (optional escort near entrance) -> Viscous Fallout -> Electrocutioner 6000 -> Crowd Pummeler 9-60 -> Dark Iron Ambassador (rare) -> Mekgineer Thermaplugg. On Thermaplugg, assign someone to click the wall buttons to stop Walking Bombs. Kill Dark Iron Land Mines and dismiss/watch hunter pets before jumping down ledges!
+'''
+
+[[sections]]
+id = "classic-dungeons-mid-level-29-51"
+title = "Classic dungeons 29-51: boss orders, keys and tips (RFK, Scarlet Monastery, RFD, Uldaman)"
+keywords = [
+  "Razorfen Kraul",
+  "RFK",
+  "Horado Rajacieno",
+  "Scarlet Monastery",
+  "SM",
+  "SM GY",
+  "SM Lib",
+  "SM Arm",
+  "SM Cath",
+  "Monasterio Escarlata",
+  "Scarlet Key",
+  "Razorfen Downs",
+  "RFD",
+  "Zahúrda Rajacieno",
+  "Uldaman",
+  "Ulda",
+  "Staff of Prehistoria",
+  "Archaedas",
+  "boss order",
+]
+body = '''
+- Razorfen Kraul (RFK, 29-38, Southern Barrens): Roogug -> Aggem Thorncurse -> Death Speaker Jargba -> Overlord Ramtusk -> Agathelos the Raging -> Charlga Razorflank. Optional escort Willix the Importer (starts in the room after Death Speaker Jargba).
+- Scarlet Monastery (SM, 30-46, Tirisfal Glades; 4 wings):
+  - Graveyard (SM GY, 30-38): Interrogator Vishas -> Bloodmage Thalnos (plus rares Azshir/Fallen Champion/Ironspine).
+  - Library (SM Lib, 33-41): Houndmaster Loksey -> Arcanist Doan. Loot The Scarlet Key from Doan's Strongbox behind Arcanist Doan — it unlocks Armory and Cathedral!
+  - Armory (SM Arm, 36-44): linear corridor to Herod (when he shouts and spins with Whirlwind, melee run out; kill Scarlet Trainees after he dies).
+  - Cathedral (SM Cath, 37-46): clear the courtyard carefully (pull mobs back around corners) before pulling Scarlet Commander Mograine. When Mograine dies, High Inquisitor Whitemane enters, sleeps the party, and resurrects Mograine — kill Whitemane quickly or interrupt her heals while tanking both.
+- Razorfen Downs (RFD, 37-46, Southern Barrens): Tuten'kash (hit the gong in the spider chamber 3 times, clearing each wave before hitting it again) -> Mordresh Fire Eye -> Glutton -> Ragglesnout (rare) -> Amnennar the Coldbringer (top of the spiral; kill Frostbringer adds).
+- Uldaman (Ulda, 41-51, Badlands): front entrance leads to Revelosh and the 3 Lost Dwarves (Horde boss); back entrance (east canyon) is faster for endgame bosses. Combine the Shaft of Tsol (from the chest guarded by dwarves/troggs) + Top of the Staff (from Ironaya's chamber area / Revelosh) into the Staff of Prehistoria to wake Ironaya. Boss order: Revelosh -> Ironaya -> Obsidian Sentinel -> Ancient Stone Keeper -> Galgann Firehammer -> Grimlok -> Archaedas (3-player channel on the altar summons him; kill the small earthen/vault guardians as he wakes them, then burn Archaedas).
+'''
+
+[[sections]]
+id = "zul-farrak-boss-order-events-and-solo-farms"
+title = "Zul'Farrak (ZF): boss order, pyramid event, Mallet and solo farms"
+keywords = [
+  "Zul'Farrak",
+  "ZF",
+  "Mallet of Zul'Farrak",
+  "Gahz'rilla",
+  "pyramid",
+  "stairs event",
+  "Sergeant Bly",
+  "Weegli",
+  "Antu'sul",
+  "Chief Ukorz",
+  "ZF GY",
+  "ZF graveyard",
+  "ZF pickpocket",
+  "pickpocket ZF",
+  "Zul'Farrak pickpocket",
+  "solo ZF",
+  "ZF farm",
+]
+body = '''
+- Level 44-54 outdoor dungeon in northern Tanaris (mounts work inside!).
+- Mallet of Zul'Farrak (summons Gahz'rilla): kill Qiaga the Keeper at the Altar of Zul in The Hinterlands for the Sacred Mallet, then take it to the top of Jintha'alor in The Hinterlands and use it at the altar to create the Mallet of Zul'Farrak. Strike the gong in ZF's pool to summon Gahz'rilla.
+- Typical boss order: Antu'sul (south cave) -> Theka the Martyr -> Witch Doctor Zum'rah (graveyard — careful opening shallow graves, they spawn zombies) -> Nekrum Gutchewer & Shadowpriest Sezz'ziz (pyramid/stairs event) -> Sergeant Bly (optional after stairs) -> Hydrologist Velratha & Gahz'rilla (if someone has the Mallet) -> Ruuzlu & Chief Ukorz Sandscalp.
+- Pyramid / Stairs event: climb the pyramid, free the 5 prisoners (Sergeant Bly, Weegli Blastfuse, etc.), and hold the top of the stairs against waves of trolls until Nekrum and Sezz'ziz run up. Keep Weegli alive — after the event, talk to him at the bottom so he blows open the door to Chief Ukorz. (You can also fight Sergeant Bly's crew after talking to him if you want his loot.)
+- Solo Rogue ZF Pickpocket & Graveyard farm (level 44-60, strong solo gold):
+  - Spec/tools: Subtlety helps (Master of Deception, Camouflage, Preparation, Improved Sprint/Vanish). Bring Flash Powder and Blinding Powder.
+  - Route: mount up or stealth past the initial packs toward the Zombie Graveyard (Witch Doctor Zum'rah's area) and the Scarab room. Pick Pocket every humanoid troll on the way (coins, potions, Sturdy/Heavy Junkboxes, occasional greens/blues).
+  - Graveyard graves: use Stealth, Distract, Vanish, and safe-spot resets (or kill/kite solo zombies if higher level) to open Shallow Graves for Troll Temper, Mageweave Cloth, greens, and vendor trash. Reset the instance (remember Forever's 5 instances/hour cap!) and vendor/mail in Gadgetzan nearby.
+- Solo Mage / Paladin ZF Graveyard AoE farm (level 42-54 XP & gold): ride to the graveyard using safe reset spots on ledges/walls, open all Shallow Graves, gather zombies, and AoE them down (Blizzard kiting on ledges for Mage, Consecration/shield blocking for Paladin).
+'''
+
+[[sections]]
+id = "maraudon-wings-scepter-and-solo-farm"
+title = "Maraudon: wings, Scepter of Celebras, boss order and Princess solo farm"
+keywords = [
+  "Maraudon",
+  "Mara",
+  "Purple",
+  "Orange",
+  "Inner Maraudon",
+  "Princess Theradras",
+  "Scepter of Celebras",
+  "Celebras",
+  "Zaetar",
+  "Noxxion",
+  "Razorlash",
+  "Tinkerer Gizlock",
+  "Rotgrip",
+  "Maraudon farm",
+  "Princess farm",
+]
+body = '''
+- Level 46-55 dungeon in Desolace (Valley of Spears). Outside caves split into Purple (Wicked Grotto) and Orange (Foulspore Cavern) portals, which both lead into Inner Maraudon (Earth Song Falls).
+- Scepter of Celebras (portal shortcut straight to Inner/Princess): pick up "Legends of Maraudon" from Cavindra outside. Loot Celebrian Diamond from Lord Vyletongue (Purple) and Celebrian Rod from Noxxion (Orange), then kill Celebras the Cursed and talk to the redeemed Celebras spirit to receive the Scepter of Celebras. Using it at the pedestal between portals opens a teleport directly to Earth Song Falls.
+- Boss order:
+  - Orange wing: Noxxion (poison/adds) -> Razorlash.
+  - Purple wing: Lord Vyletongue -> Celebras the Cursed.
+  - Inner (Earth Song Falls): Landslide -> Tinkerer Gizlock -> Rotgrip (underwater) -> Princess Theradras (drops resistance/hit ring Blackstone Ring; watch her knockback/fear/aggro drop). Forever hotfix: Zaetar's Spirit spawns reliably after Princess Theradras dies.
+- Solo Princess farm (Hunter, Warlock, Shadow Priest at 55-60): use the Scepter shortcut to kill Tinkerer Gizlock, Landslide, and/or Princess Theradras by kiting around the central rock/ledge, vendoring BoP blues/greens and selling Mithril/Ghost Mushroom/Blindweed (respecting Forever's 5 resets/hour cap).
+'''
+
+[[sections]]
+id = "sunken-temple-statue-order-and-bosses"
+title = "Sunken Temple (Temple of Atal'Hakkar): statue order, boss order and events"
+keywords = [
+  "Sunken Temple",
+  "ST",
+  "Temple of Atal'Hakkar",
+  "Templo Sumergido",
+  "Templo de Atal'Hakkar",
+  "statues",
+  "statue order",
+  "estatuas",
+  "orden de estatuas",
+  "Atal'alarion",
+  "Jammal'an",
+  "Shade of Eranikus",
+  "Avatar of Hakkar",
+  "balcony",
+  "serpent statues",
+  "snake statues",
+]
+body = '''
+- Level 50-60 dungeon in Swamp of Sorrows (center of the lake; swim down into the sunken ruins).
+- EXACT Statue Order (Lower floor / Pit of Refuge, to summon Atal'alarion):
+  1. South (S)
+  2. North (N)
+  3. Southwest (SW)
+  4. Southeast (SE)
+  5. Northwest (NW)
+  6. Northeast (NE)
+  Tip: picture it as Bottom -> Top -> Bottom-Left -> Bottom-Right -> Top-Left -> Top-Right (use your minimap compass!). Clicking a statue out of order zaps you and resets the puzzle. Once all 6 glow, Atal'alarion spawns in the center pit below.
+- Upper Balcony Troll Mini-Bosses (drops the green barrier to Jammal'an): clear the upper ring and kill all 6 named troll mini-bosses (Zolo, Gasher, Loro, Hukku, Zul'Lor, Mijan) — order among the 6 does not matter, just kill all 6 to remove the green shield blocking the central hall.
+- Recommended full boss order:
+  1. Lower Pit: 6 statues -> Atal'alarion.
+  2. Upper Ring: 6 troll mini-bosses (drops barrier).
+  3. Avatar of Hakkar (optional, requires the Yeh'kinya quest chain / Egg of Hakkar): use the egg at the brazier in the Hall of Ritual, kill the Hakkar Bloodkeepers and click their blood on the 4 braziers to extinguish them and spawn the Avatar.
+  4. Jammal'an the Prophet & Ogom the Wretched (central hall): kill Ogom first, destroy Healing Ward totems, watch for Jammal'an's Hex (mind control).
+  5. Dragon floor: Dreamscythe & Weaver -> Morphaz & Hazzas -> Shade of Eranikus.
+- Shade of Eranikus tip: CLEAR ALL green dragonkin packs in the hall before pulling Eranikus, because pulling him calls every remaining drake in the room! He puts a long Deep Slumber on the tank (have an off-tank or kite ready).
+- Forever note: Shade of Eranikus is part of Pix Xizzix's level-60 weekly "Titan Relics" quest.
+'''
+
+[[sections]]
+id = "blackrock-depths-keys-boss-order-and-routes"
+title = "Blackrock Depths (BRD): Shadowforge Key, routes, boss order and Rogue pickpocket farm"
+keywords = [
+  "Blackrock Depths",
+  "BRD",
+  "Profundidades de Roca Negra",
+  "Shadowforge Key",
+  "Llave de Forjatiniebla",
+  "Emperor Thaurissan",
+  "Moira",
+  "Grim Guzzler",
+  "Lyceum",
+  "Arena",
+  "Angerforge",
+  "Golem Lord",
+  "Barman Shanker",
+  "BRD pickpocket",
+  "pickpocket BRD",
+  "coffer",
+  "Jailbreak",
+  "Marshal Windsor",
+]
+body = '''
+- Level 52-60 massive dungeon inside Blackrock Mountain (take the lower chain/ramp).
+- Shadowforge Key (essential shortcut key): die outside the instance (e.g. jump in lava), run back as a GHOST to the central stone monument inside Blackrock Mountain to talk to Franclorn Forgewright for "Dark Iron Legacy". Kill Fineous Darkvire inside BRD for Ironfel, then place it on Franclorn's statue in the Hall of Crafting.
+- Common run types:
+  - Arena / Angerforge / Golem Lord (fast gear farm): use Shadowforge Key -> East Garrison -> Ring of Law (Arena) -> General Angerforge -> Golem Lord Argelmach.
+  - Lava Jump / Emperor Run: jump into the lava at the right spot past the entrance and swim/hop across islands to the Molten Core attunement portal -> Lyceum -> Magmus -> Emperor Thaurissan.
+  - Full clear order: High Interrogator Gerstahn (prison) -> Lord Roccor -> Houndmaster Grebmar -> Ring of Law -> Pyromancer Loregrain -> Fineous Darkvire -> Bael'Gar -> Lord Incendius -> Warder Stilgiss / Vault -> General Angerforge -> Golem Lord Argelmach -> Grim Guzzler bar (Plugger Spazzring, Ribbly, Phalanx, Hurley Blackbreath) -> Ambassador Flamelash -> The Seven (chest event) -> The Lyceum (kill 2 Shadowforge Flame Keepers quickly and light both braziers before mobs respawn!) -> Magmus -> Emperor Dagran Thaurissan.
+- Emperor Thaurissan tip: if anyone has the Princess rescue quest ("The Princess Saved!" / "The Princess's Surprise"), DO NOT kill Princess Moira Bronzebeard — keep her interrupted/CC'd and kill only Emperor Thaurissan. Forever hotfix: throne doors stay open after a Thaurissan wipe.
+- Solo Rogue BRD Pickpocket / Coffer / Barman Shanker farm (level 52-60):
+  - Stealth through the Arena spectators and East Garrison to Pick Pocket Dark Iron dwarves for coins, Heavy Junkboxes, healing pots, and Relic Coffer Keys (used on the 12 coffers in the Vault).
+  - Optionally solo Plugger Spazzring in the Grim Guzzler (pull/vanish/kite tricks) for the Barman Shanker dagger, or loop pickpocketing + resetting (respecting Forever's 5 resets/hour cap).
+'''
+
+[[sections]]
+id = "dire-maul-wings-keys-and-tribute-run"
+title = "Dire Maul (East, West, North): Crescent Key, Jump Runs and Tribute runs"
+keywords = [
+  "Dire Maul",
+  "DM East",
+  "DME",
+  "DM West",
+  "DMW",
+  "DM North",
+  "DMN",
+  "Dire Maul Tribute",
+  "DM Trib",
+  "DMT",
+  "La Masacre",
+  "Crescent Key",
+  "Pusillin",
+  "Jump Run",
+  "King Gordok",
+  "Gordok Ogre Suit",
+]
+body = '''
+- Level 54-60 three-wing dungeon in Feralas.
+- Crescent Key (unlocks DM West & DM North): enter DM East, talk to the imp Pusillin right at the entrance, chase him down the ramp and around the courtyard (talking to him each time he stops) until he turns hostile at the top of the ramp; kill him and loot the Crescent Key.
+- DM East (54-60) & Jump Runs:
+  - Normal boss order: Pusillin -> Zevrim Thornhoof -> Hydrospawn -> Lethtendris -> Alzzin the Wildshaper.
+  - Jump Run (popular 2-3 player or solo gold farm for Herb/Mining/Enchanting): enter East, jump down into the Conservatory courtyard, gather Ghost Mushroom / Gromsblood / Dreamfoil, kill Hydrospawn / Zevrim / Alzzin (when Alzzin hits 50% the wall opens to a tunnel with 2-3 Rich Thorium Veins for Arcane Crystals!).
+- DM West (55-60): disable all 5 crystal pylons (kill the arcane elementals around each pylon) to lower the barrier around Immol'thar. Boss order: Tendris Warpwood -> Illyanna Ravenoak -> Magister Kalendris -> Immol'thar -> Prince Tortheldrin.
+- DM North & Tribute Run (55-60):
+  - Standard boss order: Guard Mol'dar -> Stomper Kreeg -> Guard Fengus -> Guard Slip'kik -> Captain Kromcrush -> Cho'Rush the Observer & King Gordok.
+  - Tribute Run (extra loot chest + strong buffs): DO NOT kill any of the 4 guards or Captain Kromcrush! Bring a Frost Trap / engineer / trap materials (Frost Oil + Thorium Widget) to freeze Guard Slip'kik, craft/wear the Gordok Ogre Suit (from Knot Thimblejack: Bolt of Runecloth x4, Rugged Leather x8, Rune Thread x2, Ogre Tannin from the basket upstairs) to send Captain Kromcrush away, then kill ONLY King Gordok (leave Cho'Rush alive for full Tribute loot). Talk to Mizzle the Crafty after Gordok dies to open the Tribute chest.
+  - Forever hotfix (Dec 3): Dire Maul Tribute buffs no longer persist through death.
+'''
+
+[[sections]]
+id = "blackrock-spire-scholomance-stratholme"
+title = "Endgame Classic dungeons: LBRS, UBRS, Scholomance and Stratholme"
+keywords = [
+  "Lower Blackrock Spire",
+  "LBRS",
+  "Upper Blackrock Spire",
+  "UBRS",
+  "Cumbre de Roca Negra",
+  "Seal of Ascension",
+  "Rend",
+  "Drakkisath",
+  "Scholomance",
+  "Scholo",
+  "Skeleton Key",
+  "Gandling",
+  "Stratholme",
+  "Strat",
+  "Strat Live",
+  "Strat UD",
+  "Baron Rivendare",
+  "45 minute baron",
+  "Key to the City",
+]
+body = '''
+- Lower Blackrock Spire (LBRS, 55-60, 5-player): boss order: Highlord Omokk -> Shadow Hunter Vosh'gajin -> War Master Voone -> Mother Smolderweb -> Quartermaster Zigris -> Halycon & Gizrul the Slavener -> Overlord Wyrmthalak. Drops the 3 gems (Smolderweb, Omokk, Wyrmthalak) + Unadorned Seal of Ascension needed for the UBRS key ("Seal of Ascension" quest from Vaelan inside the upper balcony).
+- Upper Blackrock Spire (UBRS, 58-60, 10-player; requires Seal of Ascension):
+  - Boss order: Pyroguard Emberseer (channel altar, clear Blackhand Incarcerators) -> Solakar Flamewreath (optional rookery egg event) -> Jed Runewatcher (rare) -> Warchief Rend Blackhand & Gyth (wave event in arena; kill adds fast) -> The Beast (fears/knocks back; skinnable with 315+ Skinning) -> General Drakkisath.
+  - Drakkisath tactic: a Hunter (or off-tank) kites Drakkisath away down the hall while the raid kills his 2 Chromatic Elite Guards, then burns Drakkisath once the kite resets/returns.
+  - Forever notes: UBRS is 10-player, can drop multiple items per boss, and had enemy health/damage raised back to intended levels (Nov 17 hotfix).
+- Scholomance (Scholo, 58-60, Western Plaguelands Caer Darrow): requires Skeleton Key (quest chain starting with "Scholomance" at Chillwind Camp / Bulwark; costs 15g + 2 Thorium Bars). Boss order: Kirtonos the Herald (optional Blood of Innocents) -> Jandice Barov (find real one among illusions) -> Rattlegore (drops Viewing Room Key) -> Ras Frostwhisper -> 6 mini-boss rooms around Darkmaster Gandling's hall (Instructor Malicia, Doctor Theolen Krastinov, Lorekeeper Polkelt, The Ravenian, Lord Alexei Barov, Lady Illucia Barov) -> Darkmaster Gandling spawns in the center.
+- Stratholme (Strat, 58-60, Eastern Plaguelands):
+  - Live / Main Gate (Scarlet side): Stratholme Courier -> Hearthsinger Forresten -> The Unforgiven -> Timmy the Cruel -> Cannon Master Willey -> Archivist Galford -> Balnazzar (disguised as Grand Crusader Dathrohan).
+  - Dead / Service Gate (Undead / Baron side; requires Key to the City from Magistrate Barthilas): kill Baroness Anastari, Nerub'enkan, and Maleki the Pallid AND clear the acolytes inside all 3 ziggurats -> kill Magistrate Barthilas -> clear Slaughter Square abominations -> Ramstein the Gorger -> wave of skeletons -> Baron Rivendare.
+  - 45-Minute Baron run (Tier 0.5 quest): timer starts as soon as you open the Service Gate; skip optional packs and chain-pull straight through the 3 ziggurats to Rivendare.
+  - Forever hotfixes: NO mounting inside Stratholme (Nov 9); Baron Rivendare opens the outer portcullis on death or reset (Dec 3).
+'''
+
+[[sections]]
+id = "rogue-lockpicking-and-pickpocketing-guide"
+title = "Rogue Lockpicking (1-300) and Pickpocketing leveling & farming guide"
+keywords = [
+  "lockpicking",
+  "pick lock",
+  "picklocking",
+  "abrir cerraduras",
+  "schlossknacken",
+  "pickpocket",
+  "pickpocketing",
+  "pick pocket",
+  "robar",
+  "taschendiebstahl",
+  "junkbox",
+  "lockbox",
+  "footlocker",
+  "rogue",
+  "pícaro",
+  "schurke",
+  "Alther's Mill",
+  "Angor Fortress",
+  "Tyr's Hand",
+  "Durnholde",
+  "Slag Pit",
+]
+body = '''
+- Lockpicking (1-300) — best leveling spots by skill bracket (Rogue):
+  - 1-75 (or up to 100): Alliance: practice lockboxes at Alther's Mill in Redridge Mountains (~52,45) or Lakeshire quest "Alther's Mill". Horde: The Buccaneer's Boat south of Ratchet in The Barrens (~65,45; quest "The Manor, Ravenholdt" / "Plundering the Plunderers"). Also open Battered Junkboxes pickpocketed from level 16-24 humanoids.
+  - 75-110: Durnholde Keep in Hillsbrad Foothills (footlockers inside/around the keep) or Zoram Strand in Ashenvale (Waterlogged Footlockers) or Windshear Crag in Stonetalon Mountains.
+  - 110-170: Wetlands (Menethil Bay murloc camps — Waterlogged Footlockers), Ashenvale Zoram Strand, Desolace Sar'theris Strand (underwater/shore footlockers), or Worn Junkboxes (pickpocketed from level 25-35 humanoids, e.g. Scarlet Monastery).
+  - 170-225: Badlands — Angor Fortress (top & bottom floors have Dented Footlockers that respawn fast; easiest 170-225 spot!), or Swamp of Sorrows Misty Reed Strand murlocs, or Sturdy Junkboxes (pickpocketed from level 36-47 humanoids, e.g. Zul'Farrak / SM Cath / Tanaris pirates).
+  - 225-250: Searing Gorge — The Slag Pit (Dented Footlockers around the upper/lower scaffolding; great 225-250 spot), Tanaris Lost Rigger Cove pirates, or Azshara Bay of Storms.
+  - 250-300: Eastern Plaguelands — Tyr's Hand (Scarlet Footlockers + pickpocketing elites for Heavy Junkboxes, 250-300), OR Blackrock Depths pickpocketing (Heavy Junkboxes + opening the Shadowforge Lock / Vault doors), OR Dire Maul doors (275-300), OR Heavy Junkboxes pickpocketed from level 48-60 humanoids.
+- Pickpocketing leveling & Junkbox tiers (requires Stealth, usable on humanoids & some undead; no skill level required, only character level + Stealth):
+  - Battered Junkbox (LP 1+): level 16-24 humanoids (Deadmines, Barrens, Redridge, Hillsbrad).
+  - Worn Junkbox (LP 75+): level 25-35 humanoids (SM GY/Lib, Thousand Needles, Wetlands, Hillsbrad).
+  - Sturdy Junkbox (LP 175+): level 36-47 humanoids (Zul'Farrak, SM Arm/Cath, STV, Tanaris pirates, Badlands).
+  - Heavy Junkbox (LP 250+): level 48-60 humanoids (BRD, Tyr's Hand, LBRS, Stratholme, Western/Eastern Plaguelands — also needed for Ravenholdt reputation!).
+- Pickpocketing tips & solo gold farms:
+  - Open lockboxes/junkboxes effortlessly with a macro: `/cast Pick Lock` then `/use Heavy Junkbox` then `/use Sturdy Junkbox`.
+  - Best pickpocket farms: Zul'Farrak (level 44-54+, stealth through trolls + Shallow Graves; see ZF section) and Blackrock Depths (level 52-60, Arena/East Garrison dwarves + Relic Coffer Keys; see BRD section).
+  - Talents that help: Master of Deception (harder to detect), Camouflage (faster Stealth speed), Improved Sap, and Preparation (double Vanish/Sprint if a pickpocket resists!).
+'''
+
+[[sections]]
+id = "gathering-profession-leveling-routes-1-300"
+title = "Gathering professions 1-300: best zones by skill bracket (Herbalism, Mining, Skinning)"
+keywords = [
+  "herbalism leveling",
+  "mining leveling",
+  "skinning leveling",
+  "level herbalism",
+  "level mining",
+  "level skinning",
+  "1-300",
+  "herboristeria",
+  "mineria",
+  "desuello",
+  "where to mine",
+  "where to farm herbs",
+  "where to skin",
+  "thorium",
+  "mithril",
+  "iron",
+  "tin",
+  "copper",
+  "black lotus",
+]
+body = '''
+- Forever skill caps by character level: 75 at lvl 1, 150 at 10, 225 at 20, 300 at 35. (Train Artisan 225-300 at any capital trainer once level 35.)
+- Herbalism 1-300 zones:
+  - 1-70 (Peacebloom, Silverleaf, Earthroot): Elwynn Forest, Dun Morogh, Teldrassil, Durotar, Mulgore, Tirisfal Glades.
+  - 70-115 (Mageroyal, Briarthorn, Stranglekelp, Bruiseweed): The Barrens, Silverpine Forest, Westfall, Loch Modan, Darkshore.
+  - 115-170 (Wild Steelbloom, Grave Moss, Kingsblood, Liferoot): Hillsbrad Foothills, Wetlands, Stonetalon Mountains, Ashenvale, Arathi Highlands.
+  - 170-205 (Fadeleaf, Goldthorn, Khadgar's Whisker): Stranglethorn Vale, Swamp of Sorrows, Dustwallow Marsh, Arathi Highlands.
+  - 205-230 (Firebloom, Purple Lotus, Arthas' Tears, Sungrass): Tanaris, Badlands, Feralas, The Hinterlands, Blasted Lands.
+  - 230-270 (Sungrass, Blindweed, Ghost Mushroom, Gromsblood): Swamp of Sorrows (Blindweed), Feralas, Felwood, Un'Goro Crater, The Hinterlands.
+  - 270-300 (Golden Sansam, Dreamfoil, Mountain Silversage, Plaguebloom, Icecap, Black Lotus): Un'Goro Crater, Felwood, Western & Eastern Plaguelands, Winterspring, Azshara, Burning Steppes.
+- Mining 1-300 zones (Smelting gives free early skill-ups at the forge!):
+  - 1-65 (Copper): Durotar, Mulgore, Tirisfal, Elwynn, Dun Morogh, Darkshore. Smelt Copper to ~65.
+  - 65-125 (Tin, Silver): The Barrens, Hillsbrad Foothills, Redridge Mountains, Loch Modan, Silverpine, Thousand Needles. Smelt Bronze (Copper + Tin) to ~115.
+  - 125-175 (Iron, Gold): Thousand Needles, Arathi Highlands, Badlands, Desolace, Stranglethorn Vale, Alterac Mountains.
+  - 175-245 (Mithril, Truesilver): Badlands (outer ring + caves — best Mithril zone!), Tanaris, The Hinterlands, Felwood, Searing Gorge, Blasted Lands.
+  - 245-300 (Small & Rich Thorium): Un'Goro Crater (outer ring), Burning Steppes, Eastern & Western Plaguelands, Winterspring, Azshara, Silithus (hives), and Dire Maul East jump runs.
+- Skinning 1-300 zones (skin mobs up to skill / 5, e.g. 150 skill skins level 30 beasts):
+  - 1-75: Starter zones -> The Barrens / Westfall / Loch Modan / Darkshore.
+  - 75-155: The Barrens (raptors/lions), Wetlands (crocolisks/raptors), Hillsbrad (yetis/lions), Ashenvale, Thousand Needles.
+  - 155-205: Stranglethorn Vale (panthers/tigers/raptors — fastest mid-level spot!), Arathi Highlands, Desolace.
+  - 205-260: Feralas (yetis/wolves), Tanaris (scorpids/hyenas), The Hinterlands (wolves/turtles), Un'Goro Crater (dinosaurs — great 225-300 spot!).
+  - 260-300: Un'Goro Crater (Devilsaurs/raptors), Winterspring (yetis/chimaeras/bears), Burning Steppes (whelps/dragonkin), UBRS (Black Dragonscales). Note Forever's scarce Pristine Leather/Hide/Scale also come from skinning/drops/Black Market vendor.
+'''
+
+[[sections]]
+id = "crafting-profession-leveling-tips-1-300"
+title = "Crafting & secondary professions 1-300: leveling tips and bottlenecks"
+keywords = [
+  "level alchemy",
+  "level blacksmithing",
+  "level enchanting",
+  "level engineering",
+  "level leatherworking",
+  "level tailoring",
+  "level first aid",
+  "level cooking",
+  "level fishing",
+  "profession leveling",
+  "subir profesion",
+  "1-300",
+  "artisan first aid",
+  "artisan cooking",
+  "artisan fishing",
+]
+body = '''
+- Forever note: skill caps are 75 (lvl 1), 150 (lvl 10), 225 (lvl 20), 300 (lvl 35); healing potions are crafted in First Aid rather than Alchemy; use `find_recipes` when available to check live craftable orange/yellow recipes from your bags!
+- First Aid 1-300: Linen (1-80) -> Wool (80-115) -> Heavy Wool (115-150) -> Expert book (buy from Deneb Walker in Arathi Highlands or Balai Lok'Wein in Dustwallow Marsh) -> Silk (150-180) -> Heavy Silk (180-210) -> Mageweave (210-225). At 225 (lvl 35+), complete the triage quest "Triage" (Doctor Gustaf VanHowzen in Theramore for Alliance; Doctor Gregory Victor in Hammerfall, Arathi Highlands for Horde) to unlock 225-300 -> Heavy Mageweave (240-260) -> Runecloth (260-290) -> Heavy Runecloth (290-300). Also check Forever's healing potion recipes in First Aid!
+- Cooking 1-300: Spice Bread / Roasted Boar -> Smoked Bear Meat / Crab Cake -> Lean Wolf Steak / Clam Chowder -> Expert Cookbook (Ashenvale Silverwind Refuge for Horde; Desolace Shadowprey / Ashenvale / Stormwind vendors) -> Roast Raptor / Carrion Surprise -> Monster Omelet / Spotted Yellowtail -> At 225 (lvl 35+), do Dirge Quikcleave's "Clamlette Surprise" quest in Gadgetzan (needs 12 Giant Eggs, 10 Zesty Clam Meat, 20 Alterac Swiss) -> Tender Wolf Steak / Nightfin Soup / Smoked Desert Dumplings (Silithus quest) to 300.
+- Fishing 1-300: fishing skill-ups depend ONLY on total successful catches (not zone level), though higher zones require higher skill + lures (Shiny Bauble +25, Nightcrawlers +50, Bright Baubles +75, Aquadynamic Fish Attractor +100) to avoid misses. Buy Expert Fishing book from Old Man Heming in Booty Bay. At 225 (lvl 35+), complete Nat Pagle's "Nat Pagle, Angler Extreme" quest in Dustwallow Marsh (catch 4 specific fish in Feralas, Desolace, STV, and Swamp of Sorrows).
+- Alchemy 1-300: cheap staples are Minor/Lesser Mana Potions, Elixir of Wisdom, Elixir of Firepower, Free Action Potion, Catseye Elixir, Greater Mana/Agility/Detect Demon, Superior Mana, Major Mana / Transmute Arcanite (remember healing potions moved to First Aid in Forever!).
+- Tailoring 1-300: turn all cloth into Bolts first while orange/yellow, then craft bags (Linen/Woolen/Silk/Mageweave/Runecloth Bags sell well or vendor cleanly) and White Bandit Masks / Runecloth Belts / Runecloth Gloves to 300.
+- Leatherworking 1-300: craft Light/Medium/Heavy/Thick/Rugged Armor Kits and Nightscape Tunics / Wicked Leather Bracers / Wicked Leather Headbands; save Forever's Pristine Leather/Hide/Scale for valuable gear rather than burning them on throwaway skill-ups.
+- Blacksmithing 1-300: use Rough/Coarse/Heavy/Solid/Dense Grinding Stones and Sharpening Stones/Weightstones whenever orange/yellow, Silver/Golden/Truesilver Skeleton Keys, Imperial Plate pieces, and Thorium Bracers/Boots to 300.
+- Engineering 1-300: Blasting Powders (Rough/Coarse/Heavy/Solid/Dense), Bronze Tubes, Target Dummies, Mithril Tubes/Casings, Thorium Widgets, Thorium Shells/Rifles. Choose Gnomish or Goblin Engineering at 200 (lvl 30+).
+- Enchanting 1-300: disenchant all spare BoE/BoP greens; spam cheap Bracer/Boots/Cloak enchants onto the same vellum or spare gear piece (Bracer Minor Health -> Minor Stamina -> Minor Agility -> Lesser Strength -> Greater Stamina -> Superior Stamina -> Cloak Superior Defense). Remember to craft each higher Runed Rod (Copper, Silver, Golden, Truesilver, Arcanite).
+'''
+
+[[sections]]
+id = "gold-making-solo-farms-classic-and-forever"
+title = "Gold making strategies & solo farms (Classic + Forever)"
+keywords = [
+  "gold making",
+  "money making",
+  "make gold",
+  "make money",
+  "gold farm",
+  "solo farm",
+  "farming",
+  "ganar dinero",
+  "ganar oro",
+  "farmear oro",
+  "gph",
+  "ZF farm",
+  "BRD farm",
+  "jump run",
+  "Maraudon farm",
+  "Tyr's Hand",
+  "Elemental Earth",
+  "Felcloth",
+  "Essence of Water",
+  "E'ko",
+]
+body = '''
+- Always check the player's own AH prices (`get_prices`) before promising exact gold-per-hour; Forever rulesets and patch economies vary, and Forever caps dungeon resets at 5 instances per hour.
+- Best solo dungeon farms by class & level:
+  - Rogue (44-54): Zul'Farrak Pickpocket + Shallow Graves farm (coins, Sturdy Junkboxes, Mageweave, greens, vendor trash; see ZF section).
+  - Rogue (52-60): Blackrock Depths Pickpocket + Relic Coffer Keys / Barman Shanker farm (coins, Heavy Junkboxes, potions, greens; see BRD section).
+  - Mage / Paladin (42-54): Zul'Farrak Graveyard AoE farm (excellent XP + Mageweave/greens/vendor gold).
+  - Hunter / Warlock / Shadow Priest (55-60): Maraudon Princess Theradras + Gizlock/Landslide solo farm (consistent vendor gold from BoP blues + herbs/mining).
+  - Hunter (60): Dire Maul North Tribute solo farm (Tribute chest loot + Mana/Healing pots + selling buffs/loot to buyers; note Forever Dec 3 hotfix: Tribute buffs drop on death).
+  - 2-3 players or solo caster/miner/herbalist (58-60): Dire Maul East Jump Runs (Rich Thorium Veins for Arcane Crystals + Ghost Mushroom / Dreamfoil + boss drops).
+- Best open-world Classic farms (all classes):
+  - Level 35-45: Badlands Rock Elementals (Elemental Earth, Solid Stone — always in high demand for Nature Protection Potions and sharpening stones); Swamp of Sorrows jaguars/murlocs/Blindweed; Arathi Highlands Elementals (Elemental Fire/Water).
+  - Level 45-55: Tanaris / Hinterlands / Feralas skinning & herbs; Searing Gorge Dark Iron & Incendosaurs; Felwood Jadefire Satyrs (Demonic Runes, Felcloth, Runecloth, greens).
+  - Level 55-60: Eastern Plaguelands Tyr's Hand Scarlet elites (raw silver, Runecloth, Crusader enchant formula, greens/blues); Felwood Toxic Horrors / Eastern Plaguelands / Azshara water elementals (Essence of Water); Winterspring Winterfall furbolgs (Winterfall E'ko, Firewater, Runecloth); Silithus / Winterspring / Un'Goro Rich Thorium & herbs.
+- High-value Forever-specific income:
+  - Pix Xizzix level-60 weekly dungeon quests in Booty Bay (Undermine Satchels hold reagents + 10-100g vendor items).
+  - Scarce Pristine Leather, Pristine Hide, and Pristine Scale (keep/sell on AH — never vendor!).
+  - Waylaid Crates, Merchant's Favor turn-ins, herb seeds, tailored bags/reagent bags, necklace enchants, and SAF-T explosives.
+  - Note: crafted-armor "vendor shuffle" was nerfed on Nov 10.
+'''
+
+[[sections]]
+id = "wow-shorthand-and-abbreviations-glossary"
+title = "WoW Classic & Forever shorthand, acronyms and abbreviations glossary"
+keywords = [
+  "glossary",
+  "abbreviations",
+  "acronyms",
+  "shorthand",
+  "what does mean",
+  "what is",
+  "glosario",
+  "abreviaturas",
+  "siglas",
+  "abkurzungen",
+  "RFC",
+  "WC",
+  "DM",
+  "VC",
+  "SFK",
+  "BFD",
+  "RFK",
+  "SM",
+  "RFD",
+  "ZF",
+  "ST",
+  "BRD",
+  "DME",
+  "DMN",
+  "DMW",
+  "LBRS",
+  "UBRS",
+  "BoE",
+  "BoP",
+  "BiS",
+]
+body = '''
+- Forever new dungeons: HoT = Hall of Thanes (13-18, Ironforge); RoL = Ruins of Lordaeron (15-20, Undercity); ESW = Excavation Site: Wetlands (24-29); CoD = City of Dalaran (28-33); DC = The Drowned City (35-40); KDS = Krol'dok Stronghold (40-45); Alcaz = Alcaz Prison (48-53); BMH = Blackmaw Hold (55-60); STer = Shaper's Terrace (58-60).
+- Classic dungeons: RFC = Ragefire Chasm; WC = Wailing Caverns; DM/VC = Deadmines (at 54+, DM = Dire Maul); SFK = Shadowfang Keep; BFD = Blackfathom Deeps; Stocks = The Stockade; Gnomer = Gnomeregan; RFK = Razorfen Kraul; SM = Scarlet Monastery (GY = Graveyard, Lib = Library, Arm = Armory, Cath = Cathedral); RFD = Razorfen Downs; Ulda = Uldaman; ZF = Zul'Farrak (ZF GY = Graveyard farm); Mara = Maraudon; ST = Sunken Temple (Temple of Atal'Hakkar); BRD = Blackrock Depths; DME/DMW/DMN = Dire Maul East/West/North (DMT/DM Trib = Tribute run); LBRS/UBRS = Lower/Upper Blackrock Spire; Scholo = Scholomance; Strat = Stratholme (Live = Main Gate/Scarlet, UD/Dead = Service Gate/Baron).
+- Raids: Ony = Onyxia's Lair; MC = Molten Core; BWL = Blackwing Lair; ZG = Zul'Gurub; AQ20/AQ40 = Ruins/Temple of Ahn'Qiraj; Naxx = Naxxramas.
+- Cities & zones: SW = Stormwind; IF = Ironforge; Darn = Darnassus; Org = Orgrimmar; UC = Undercity; TB = Thunder Bluff; XR = Crossroads; BB = Booty Bay; GS = Goldshire; TM = Tarren Mill; SS = Southshore; LH/LHC = Light's Hope Chapel; MH = Mount Hyjal or Menethil Harbor; STV = Stranglethorn Vale; WPL/EPL = Western/Eastern Plaguelands; BRM = Blackrock Mountain; SoS = Swamp of Sorrows; 1kN = Thousand Needles; Gad = Gadgetzan; RG = Riverglades.
+- Gameplay & professions: BoE = Bind on Equip (AH tradeable); BoP = Bind on Pickup (soulbound); BiS = Best in Slot; mats = crafting materials; AH = Auction House; DE = Disenchant; FP = Flight Path; HS = Hearthstone; LP = Lockpicking; PP = Pick Pocket; FA = First Aid; LW = Leatherworking; BS = Blacksmithing (or Burning Steppes); Engi = Engineering; Alch = Alchemy; Ench = Enchanting; CC = Crowd Control; LoS = Line of Sight; OOM = Out of Mana; DoT = Damage over Time; HoT = Heal over Time (or Hall of Thanes); AoE = Area of Effect; PUG = Pick-Up Group; GPH = Gold Per Hour; BG = Battleground (WSG = Warsong Gulch, AB = Arathi Basin, AV = Alterac Valley).
 '''

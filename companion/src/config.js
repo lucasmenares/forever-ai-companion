@@ -82,7 +82,8 @@ export const DEFAULTS = {
   keepAnswers: 30,
   timeoutMs: 180000,
 
-  // Let the AI search the web when it needs to (Claude, Codex, Antigravity).
+  // Let the AI search the web when it needs to (server-side for Claude/Codex/Antigravity,
+  // built-in Warcraft Wiki + DuckDuckGo search tools for OpenAI-compatible providers).
   webSearch: true,
 
   // Whether tool calls are exposed/enabled for the model to use. false - include all data inline in the prompt

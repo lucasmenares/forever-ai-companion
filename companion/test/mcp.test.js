@@ -71,7 +71,10 @@ body = '''
     rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const listed = await next();
     assert.equal(listed.id, 2);
-    assert.deepEqual([...listed.result.tools.map((t) => t.name)].sort(), ['get_bank', 'get_context_index', 'get_guide_topic']);
+    assert.deepEqual(
+      [...listed.result.tools.map((t) => t.name)].sort(),
+      ['get_bank', 'get_context_index', 'get_guide_topic', 'get_wiki_page', 'lookup_glossary', 'search_wiki'],
+    );
     assert.ok(listed.result.tools.every((t) => t.inputSchema?.type === 'object'), 'schemas ride along');
     assert.ok(TOOL_NAMES.includes('get_bank'));
 
