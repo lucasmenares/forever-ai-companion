@@ -8,6 +8,7 @@ import { normalizeText, rankTopicSections } from './guide.js';
 import {
   toolCheckQuestEligibility, toolFindRecipes, toolInspectItems, toolInspectQuest,
 } from './game-tools.js';
+import { toolCompareGear } from './dps/compare.js';
 import { GLOSSARY_TOOL_DEFS, GLOSSARY_TOOL_NAMES, lookupGlossary } from './glossary.js';
 import { WEB_TOOL_DEFS, WEB_TOOL_NAMES, serveWebTool } from './web-search.js';
 import { WIKI_TOOL_DEFS, WIKI_TOOL_NAMES, serveWikiTool } from './wiki.js';
@@ -219,6 +220,68 @@ export const TOOL_DEFS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'compare_gear',
+    summary: 'estimates DPS, survivability (HP/armor/EHP/avoidance/defense), sustain (mana/MP5/healing), cap status, and stat weights for gear swaps',
+    description: 'Deterministic WoW Forever gear comparison engine backed by the player\'s live stats, equipped gear, enchants, talents, weapon skills, poisons/imbues, and local game DB. Evaluates linkedItems or open questReward/loot items automatically when candidates is omitted, or compares explicit candidate items (by itemId or query). Accounts for unified Hit caps (8% melee/ranged yellow, 17% spell/poison vs +3 boss), Dual-Wield white miss & hand swaps (slow MH for weapon-damage skills vs fast OH for poisons), weapon skill glancing blows, Forever 15 HP/Stamina, permanent enchant fairness (asIs vs applesToApples), set bonuses, and flags any unmodeled procs verbatim. Defaults to single-target (targetCount=1).',
+    parameters: {
+      type: 'object',
+      properties: {
+        candidates: {
+          type: 'array',
+          description: 'Optional: items to evaluate against equipped gear (omit to auto-evaluate linkedItems or open questReward/loot choices)',
+          items: {
+            type: 'object',
+            properties: {
+              itemId: { type: 'integer', description: 'Exact item ID (preferred when known)' },
+              query: { type: 'string', description: 'Item name search' },
+              slot: { type: 'string', description: 'Optional target slot override (e.g. "mainHand", "offHand", "finger1")' },
+              offHandItemId: { type: 'integer', description: 'Optional paired off-hand item ID (e.g. testing 1H+OH vs 2H)' },
+              offHandQuery: { type: 'string', description: 'Optional paired off-hand item name' },
+              enchantId: { type: 'integer', description: 'Optional hypothetical permanent enchant ID on this candidate' },
+              enchantQuery: { type: 'string', description: 'Optional hypothetical permanent enchant name (e.g. "Crusader", "+15 Agility", "+30 Spell Power")' },
+              customEffectDps: { type: 'number', description: 'Optional manual DPS adjustment to include for an unmodeled exotic proc' },
+            },
+            additionalProperties: false,
+          },
+        },
+        compareAgainst: {
+          type: 'object',
+          description: 'Optional: compare candidate(s) directly against this unequipped item instead of currently equipped gear',
+          properties: {
+            itemId: { type: 'integer' },
+            query: { type: 'string' },
+          },
+          additionalProperties: false,
+        },
+        target: { type: 'string', enum: ['auto', 'leveling', 'dungeon', 'raid_boss'], description: 'Target level preset: leveling (+0), dungeon (+2), raid_boss (+3). Default "auto"' },
+        targetCount: { type: 'integer', description: 'Number of targets (default 1 = single target; raise only if user asks about cleave/AoE)' },
+        targetType: { type: 'string', description: 'Optional mob type for conditional slaying gear (e.g. "undead", "demon", "beast", "dragonkin")' },
+        armorPreset: { type: 'string', enum: ['auto', 'solo', 'raid_debuffed'], description: 'Target armor preset (raid_debuffed assumes Sunder+Faerie Fire)' },
+        fightLengthSec: { type: 'number', description: 'Optional fight length in seconds (affects on-use trinkets, Deadly Poison ramp, caster mana)' },
+        role: { type: 'string', enum: ['auto', 'dps', 'tank', 'healer'], description: 'Optional role override (e.g. evaluate off-spec tank or healer gear)' },
+        spec: { type: 'string', description: 'Optional spec override (e.g. "Combat", "Assassination", "Fury", "Protection", "Fire", "Frost")' },
+        rotationStyle: { type: 'string', enum: ['auto', 'sustained', 'burst', 'cleave'], description: 'Optional rotation emphasis' },
+        primaryAbility: { type: 'string', description: 'Optional primary skill override (e.g. "backstab", "mutilate", "sinister_strike", "fireball", "frostbolt")' },
+        enchantMode: { type: 'string', enum: ['both', 'as_is', 'strip_enchants'], description: 'Default "both": shows raw immediate delta AND apples-to-apples delta when enchants differ' },
+        enhancers: {
+          type: 'object',
+          description: 'Optional non-gear combat enhancer overrides (defaults to live weapon enchants/buffs/pet, or sensible class baseline if expired in town)',
+          properties: {
+            mhImbue: { type: 'string', description: 'Main-hand poison/imbue (e.g. "Instant Poison VI", "Deadly Poison V", "Windfury Weapon", "Firestone", "Spellstone", "none")' },
+            ohImbue: { type: 'string', description: 'Off-hand poison/imbue (e.g. "Deadly Poison V", "Instant Poison VI", "none")' },
+            tempWeaponStone: { type: 'string', description: 'Sharpening/weightstone (stacks with poisons/imbues in Forever, e.g. "Dense Sharpening Stone")' },
+            windfuryTotem: { type: 'boolean', description: 'Whether Windfury Totem is active' },
+            raidBuffs: { type: 'boolean', description: 'Apply standard raid buff baseline for hit/crit-cap checks' },
+            petActive: { type: 'boolean', description: 'Override pet active state (e.g. Hunter pet vs Lone Wolf)' },
+          },
+          additionalProperties: false,
+        },
+        statWeightsOnly: { type: 'boolean', description: 'Set true to return current marginal stat weights and cap status without comparing a specific item' },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const TOOL_NAMES = TOOL_DEFS.map((d) => d.name);
@@ -230,8 +293,11 @@ export const openaiTools = (defs = TOOL_DEFS) => defs.map((d) => ({ type: 'funct
 export function buildSystemSection(defs = TOOL_DEFS) {
   const names = new Set(defs.map((d) => d.name));
   const routing = [];
+  if (names.has('compare_gear')) {
+    routing.push('- Gear upgrades, "is X better than Y?", picking quest rewards, rolling Need, or stat priorities -> call compare_gear (automatically pulls equipped gear, enchants, skills, talents, poisons/imbues, and DB stats; defaults to single-target).');
+  }
   if (names.has('get_gear')) {
-    routing.push('- Comparing an item (linkedItems, screen.merchant/questReward/loot/auction) against what you wear -> call get_gear first (equipped gear is not inline).');
+    routing.push('- Listing equipped gear or weapon skills directly -> call get_gear (equipped gear is not inline).');
   }
   if (names.has('inspect_items')) {
     routing.push('- Bag cleanup ("what can I sell/discard/keep?") -> call inspect_items({ bagGroup: "all" }) in ONE call instead of pulling raw inventory/quests/professions separately.');
@@ -537,6 +603,7 @@ export function contextServer(req, {
       if (d.name === 'get_prices') return Boolean(snapshot.prices);
       if (d.name === 'get_guide_topic') return Boolean(topics && Array.isArray(topics.sections) && topics.sections.length);
       if (d.name === 'inspect_items' || d.name === 'find_recipes') return Boolean(gameDb);
+      if (d.name === 'compare_gear') return Boolean(snapshot.sections.gear !== undefined || gameDb);
       if (d.name === 'inspect_quest' || d.name === 'check_quest_eligibility') return hasQuestDb;
       const secs = TOOL_SECTIONS[d.name];
       return Array.isArray(secs) && secs.some((s) => snapshot.sections[s] !== undefined);
@@ -580,8 +647,10 @@ export function contextServer(req, {
     const extras = [];
     if (gameDb) {
       extras.push(hasQuestDb
-        ? 'local DB ready (items, recipes, quests, NPCs -> inspect_items, inspect_quest, check_quest_eligibility, find_recipes)'
-        : 'local DB ready (items, recipes -> inspect_items, find_recipes; QuestieDB not installed)');
+        ? 'local DB ready (items, recipes, quests, NPCs -> inspect_items, compare_gear, inspect_quest, check_quest_eligibility, find_recipes)'
+        : 'local DB ready (items, recipes -> inspect_items, compare_gear, find_recipes; QuestieDB not installed)');
+    } else if (sections.gear !== undefined) {
+      extras.push('gear comparison engine -> compare_gear');
     }
     if (snapshot.prices) {
       const realms = Object.keys(snapshot.prices.realms).join(', ');
@@ -610,6 +679,7 @@ export function contextServer(req, {
     inspect_quest: (args) => toolInspectQuest(args, { sections: snapshot.sections, db: gameDb }),
     check_quest_eligibility: (args) => toolCheckQuestEligibility(args, { sections: snapshot.sections, db: gameDb }),
     find_recipes: (args) => toolFindRecipes(args, { sections: snapshot.sections, db: gameDb, prices: snapshot.prices }),
+    compare_gear: (args) => toolCompareGear(args, { sections: snapshot.sections, db: gameDb }),
   };
 
   function serve(name, args) {

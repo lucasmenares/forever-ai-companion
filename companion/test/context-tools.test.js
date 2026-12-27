@@ -75,7 +75,7 @@ body = '''
 
 test('tool defs: one per serving tool plus discovery, guide, prices and game DB tools, all valid', () => {
   assert.deepEqual([...TOOL_NAMES].sort(), [
-    'check_quest_eligibility', 'find_recipes', 'get_bank', 'get_context_index', 'get_gear',
+    'check_quest_eligibility', 'compare_gear', 'find_recipes', 'get_bank', 'get_context_index', 'get_gear',
     'get_guide_topic', 'get_inventory', 'get_macros', 'get_pet', 'get_prices',
     'get_professions', 'get_quests', 'get_reputation', 'get_spells', 'get_travel',
     'inspect_items', 'inspect_quest',
@@ -375,7 +375,7 @@ test('the system prompt section lists every tool (full) and filters to available
   // A warrior without a pet or bank does not get get_pet or get_bank advertised,
   // while wiki and glossary lookup tools stay available regardless of webSearch.
   const slim = server(fixtureReq({ context: { character: { name: 'Tank', class: 'Warrior' }, gear: [{ slot: 'head', name: 'Helm' }] } }));
-  assert.deepEqual(slim.toolDefs().map((d) => d.name).sort(), ['get_context_index', 'get_gear', 'get_wiki_page', 'lookup_glossary', 'search_wiki']);
+  assert.deepEqual(slim.toolDefs().map((d) => d.name).sort(), ['compare_gear', 'get_context_index', 'get_gear', 'get_wiki_page', 'lookup_glossary', 'search_wiki']);
 });
 
 test('manifest summarizes available sections, professions, staleness, prices and topics', () => {

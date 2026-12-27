@@ -87,7 +87,7 @@ test('snapshot includes bag contents grouped with counts, and ammo', () => {
     FAKE_WOW,
   );
   const snap = JSON.parse(json);
-  assert.deepEqual(snap.ammo, { name: 'Virote pesado', equipped: 183 });
+  assert.deepEqual(snap.ammo, { name: 'Virote pesado', equipped: 183, itemId: 2519 });
 
   const wear = Object.fromEntries(snap.gearInBags.map((i) => [i.name, i]));
   const stacks = Object.fromEntries(snap.stacks.map((i) => [i.name, i]));
@@ -686,4 +686,42 @@ test('recipes of the open profession window, with skill-up color and reagents', 
       { name: 'Barra de cobre pulida', difficulty: 'grey', canMake: 10 },
     ],
   });
+});
+
+test('stats include off-hand speed/damage, school SP/crit, spell hit, expertise, defense, weaponEnchants and ammo dps', () => {
+  const extra = `
+    UnitAttackSpeed = function() return 2.6, 1.5 end
+    UnitDamage = function() return 140, 210, 62, 95 end
+    GetSpellBonusDamage = function(sc) return sc == 5 and 85 or 40 end
+    GetSpellCritChance = function(sc) return sc == 3 and 14.5 or 9.25 end
+    GetSpellHitModifier = function() return 6 end
+    CR_EXPERTISE = 24
+    GetCombatRatingBonus = function(cr) return cr == 24 and 2.5 or 0 end
+    UnitDefense = function() return 300, 15 end
+    GetShieldBlock = function() return 55 end
+    GetWeaponEnchantInfo = function() return true, 1800000, 115, 625, true, 1200000, 90, 7 end
+    C_Item.GetItemStats = function(l)
+      if l:find("item:2519") then return { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 13.5 } end
+      if l:find("item:3000") then return { ITEM_MOD_AGILITY_SHORT = 4, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 14.27 } end
+      return {}
+    end
+  `;
+  const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_WOW + extra));
+  assert.equal(snap.stats.meleeSpeed, 2.6);
+  assert.equal(snap.stats.offHandSpeed, 1.5);
+  assert.equal(snap.stats.meleeDamage, '140-210');
+  assert.equal(snap.stats.offHandDamage, '62-95');
+  assert.equal(snap.stats.spellPower, 40);
+  assert.deepEqual(snap.stats.spellPowerBySchool, { frost: 85 });
+  assert.equal(snap.stats.spellCritPct, 9.25);
+  assert.deepEqual(snap.stats.spellCritBySchool, { fire: 14.5 });
+  assert.equal(snap.stats.spellHitPct, 6);
+  assert.equal(snap.stats.expertisePct, 2.5);
+  assert.equal(snap.stats.defense, 315);
+  assert.equal(snap.stats.blockValue, 55);
+  assert.deepEqual(snap.stats.weaponEnchants, {
+    mainHand: { enchantId: 625, minutesLeft: 30, charges: 115 },
+    offHand: { enchantId: 7, minutesLeft: 20, charges: 90 },
+  });
+  assert.deepEqual(snap.ammo, { name: 'Virote pesado', equipped: 183, itemId: 2519, dps: 13.5 });
 });

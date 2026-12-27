@@ -314,12 +314,14 @@ test('answers never carry links or source lists (the game cannot open them)', ()
   assert.equal(cleanAnswer('Mira https://wowhead.com/quest=70 para más.'), 'Mira  para más.'.replace('  ', ' '));
   // Single-asterisk italics and markdown tables are also cleaned for WoW FontString.
   assert.equal(cleanAnswer('Use *Aimed Shot* first.\n| Stat | Value |\n| --- | --- |\n| Agi | 12 |'), 'Use Aimed Shot first.\n- Stat: Value\n- Agi: 12');
+  // Unicode arrows & math symbols missing from WoW's FRIZQT__.TTF are mapped to ASCII.
+  assert.equal(cleanAnswer('MH → OH (≈+4%, hit ≥ 9%, crit ≤ 30%, −2 sta, A ↔ B, x ≠ y)'), 'MH -> OH (~+4%, hit >= 9%, crit <= 30%, -2 sta, A <-> B, x != y)');
 });
 
 test('prompt consistency: no coordinate/tool contradictions, cache-friendly order, and message framing', () => {
   const inlineSys = buildSystem('Custom rule', 'fizzi', { lang: 'en', contextTools: false });
   assert.doesNotMatch(inlineSys, /For locations use "Zone \(x, y\)"/, 'no contradiction with {{way:...}}');
-  assert.doesNotMatch(inlineSys, /\bget_spells\b|\bget_macros\b|\binspect_items\b/, 'no tool names leaked when tools are off');
+  assert.doesNotMatch(inlineSys, /\bget_spells\b|\bget_macros\b|\binspect_items\b|\bcompare_gear\b/, 'no tool names leaked when tools are off');
   assert.match(inlineSys, /## Source priority/);
 
   const toolSys = buildSystem('Custom rule', 'fizzi', {
@@ -327,7 +329,7 @@ test('prompt consistency: no coordinate/tool contradictions, cache-friendly orde
     question: 'Where is the Hall of Thanes?',
   });
   assert.doesNotMatch(toolSys, /If a section is missing, the game did not provide it/, 'no misleading missing-section rule when tools are on');
-  assert.match(toolSys, /Always call get_gear first/);
+  assert.match(toolSys, /Call compare_gear/);
   // Static prefix (toolsSection, base guide, Server knowledge) comes BEFORE dynamic per-question topics.
   assert.ok(toolSys.indexOf('## Character data tools') < toolSys.indexOf('## WoW Forever base guide'));
   assert.ok(toolSys.indexOf('## Server knowledge') < toolSys.indexOf('## WoW Forever details for this question'));

@@ -441,6 +441,51 @@ local function petStats()
   return next(s) and s or nil
 end
 
+local SPELL_SCHOOLS = {
+  { 2, "holy" }, { 3, "fire" }, { 4, "nature" }, { 5, "frost" }, { 6, "shadow" }, { 7, "arcane" },
+}
+
+local function schoolStats(fn, digits)
+  local vals, minVal = {}, nil
+  for _, sc in ipairs(SPELL_SCHOOLS) do
+    local ok, v = pcall(fn, sc[1])
+    v = ok and num(v) or nil
+    if v then
+      if digits then v = round(v, digits) end
+      vals[sc[2]] = v
+      if minVal == nil or v < minVal then minVal = v end
+    end
+  end
+  if minVal == nil then return nil, nil end
+  local extra = {}
+  local tol = digits and 0.05 or 0.5
+  for k, v in pairs(vals) do
+    if v - minVal >= tol then extra[k] = v end
+  end
+  return minVal, next(extra) and extra or nil
+end
+
+local function weaponEnchants()
+  if not GetWeaponEnchantInfo then return nil end
+  local ok, hasMh, mhExp, mhChg, mhId, hasOh, ohExp, ohChg, ohId = pcall(GetWeaponEnchantInfo)
+  if not ok then return nil end
+  local out = {}
+  local function pack(has, expMs, chg, id)
+    if not has or secret(has) then return nil end
+    local e = {}
+    id = num(id)
+    if id and id > 0 then e.enchantId = id end
+    expMs = num(expMs)
+    if expMs and expMs > 0 then e.minutesLeft = round(expMs / 60000, 1) end
+    chg = num(chg)
+    if chg and chg > 0 then e.charges = chg end
+    return next(e) and e or true
+  end
+  out.mainHand = pack(hasMh, mhExp, mhChg, mhId)
+  out.offHand = pack(hasOh, ohExp, ohChg, ohId)
+  return next(out) and out or nil
+end
+
 local function stats()
   local s = {}
   for i, key in ipairs(STAT_KEYS) do
@@ -450,23 +495,59 @@ local function stats()
   put(s, "attackPower", function() return sum3(UnitAttackPower("player")) end)
   put(s, "rangedAttackPower", function() return sum3(UnitRangedAttackPower("player")) end)
   put(s, "meleeDamage", function() return range(UnitDamage("player")) end)
+  put(s, "offHandDamage", function()
+    local _, _, lo, hi = UnitDamage("player")
+    lo, hi = num(lo), num(hi)
+    if lo and hi and hi > 0 then return range(lo, hi) end
+  end)
   put(s, "meleeSpeed", function() return round(UnitAttackSpeed("player"), 2) end)
+  put(s, "offHandSpeed", function()
+    local _, oh = UnitAttackSpeed("player")
+    oh = num(oh)
+    return oh and oh > 0 and round(oh, 2) or nil
+  end)
   put(s, "rangedSpeed", function() local speed = num(UnitRangedDamage("player")); return speed and speed > 0 and round(speed, 2) or nil end)
   put(s, "rangedDamage", function() return range(select(2, UnitRangedDamage("player"))) end)
   put(s, "critPct", function() return round(GetCritChance(), 2) end)
   put(s, "rangedCritPct", function() return round(GetRangedCritChance(), 2) end)
-  put(s, "spellCritPct", function() return round(GetSpellCritChance(2), 2) end)
+  if GetSpellCritChance then
+    local baseCrit, critBySchool = schoolStats(GetSpellCritChance, 2)
+    if baseCrit ~= nil then s.spellCritPct = baseCrit end
+    if critBySchool then s.spellCritBySchool = critBySchool end
+  end
   put(s, "hitPct", function() return round(GetHitModifier(), 2) end)
-  put(s, "spellPower", function() return num(GetSpellBonusDamage(2)) end)
+  put(s, "spellHitPct", function() return round(GetSpellHitModifier(), 2) end)
+  put(s, "expertisePct", function()
+    if GetCombatRatingBonus and CR_EXPERTISE then
+      local v = num(GetCombatRatingBonus(CR_EXPERTISE))
+      if v and v > 0 then return round(v, 2) end
+    end
+    if GetExpertise then
+      local exp = num(GetExpertise())
+      if exp and exp > 0 then return round(exp * 0.25, 2) end
+    end
+  end)
+  if GetSpellBonusDamage then
+    local baseSp, spBySchool = schoolStats(GetSpellBonusDamage)
+    if baseSp ~= nil then s.spellPower = baseSp end
+    if spBySchool then s.spellPowerBySchool = spBySchool end
+  end
   put(s, "healingPower", function() return num(GetSpellBonusHealing()) end)
   put(s, "hastePct", function() return round(GetHaste(), 2) end)
   put(s, "masteryPct", function() return round(GetMasteryEffect(), 2) end)
+  put(s, "defense", function()
+    local base, mod = UnitDefense("player")
+    base = num(base)
+    if base then return base + (num(mod) or 0) end
+  end)
   put(s, "dodgePct", function() return round(GetDodgeChance(), 2) end)
   put(s, "parryPct", function() return round(GetParryChance(), 2) end)
   put(s, "blockPct", function() return round(GetBlockChance(), 2) end)
+  put(s, "blockValue", function() local bv = num(GetShieldBlock()); return bv and bv > 0 and bv or nil end)
   put(s, "manaRegenPerSec", function() return round(GetManaRegen(), 1) end)
   put(s, "manaRegenCasting", function() return round(select(2, GetManaRegen()), 1) end)
   put(s, "resistances", function() return resistances("player") end)
+  put(s, "weaponEnchants", weaponEnchants)
   put(s, "itemLevel", function()
     local overall, equipped = GetAverageItemLevel()
     return round(num(equipped) or overall, 1)
@@ -506,7 +587,14 @@ local function ammo()
   local link = GetInventoryItemLink("player", 0)
   if not link then return nil end
   local name = GetItemInfo(link) or link:match("%[(.-)%]")
-  return { name = name, equipped = GetInventoryItemCount("player", 0) }
+  local out = { name = name, equipped = GetInventoryItemCount("player", 0) }
+  local itemId = parseItemLinkIds(link)
+  if itemId then out.itemId = itemId end
+  local st = itemStats(link)
+  if st and st.DAMAGE_PER_SECOND and st.DAMAGE_PER_SECOND > 0 then
+    out.dps = st.DAMAGE_PER_SECOND
+  end
+  return out
 end
 
 local function lastBag()

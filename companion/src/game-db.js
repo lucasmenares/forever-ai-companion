@@ -68,7 +68,11 @@ CREATE TABLE IF NOT EXISTS items (
   min_faction_id INTEGER,
   min_reputation INTEGER,
   allowable_class INTEGER,
-  stats TEXT
+  stats TEXT,
+  armor INTEGER DEFAULT 0,
+  weapon_min_dmg INTEGER DEFAULT 0,
+  weapon_max_dmg INTEGER DEFAULT 0,
+  weapon_dps REAL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_items_name ON items(name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_items_start_quest ON items(start_quest_id) WHERE start_quest_id > 0;
@@ -146,6 +150,20 @@ CREATE TABLE IF NOT EXISTS areas (
   continent_id INTEGER,
   exploration_level INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS item_sets (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  item_ids TEXT
+);
+
+CREATE TABLE IF NOT EXISTS item_set_spells (
+  id INTEGER PRIMARY KEY,
+  item_set_id INTEGER NOT NULL,
+  spell_id INTEGER NOT NULL,
+  threshold INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_item_set_spells_set ON item_set_spells(item_set_id);
 
 CREATE TABLE IF NOT EXISTS locked_ids (
   table_name TEXT NOT NULL,
@@ -269,6 +287,17 @@ function formatItemRow(r, classLookup) {
     const k = STAT_NAMES[st] || `STAT_${st}`;
     stats[k] = sv;
   }
+  const baseArmor = Number(r.armor) || 0;
+  const extraArmor = Number(stats.EXTRA_ARMOR) || 0;
+  if (baseArmor > 0 || extraArmor > 0) {
+    stats.ARMOR = baseArmor + extraArmor;
+  }
+  const weaponMinDmg = Number(r.weapon_min_dmg) || 0;
+  const weaponMaxDmg = Number(r.weapon_max_dmg) || 0;
+  const weaponDps = Number(r.weapon_dps) || 0;
+  if (weaponDps > 0 && !stats.DAMAGE_PER_SECOND) {
+    stats.DAMAGE_PER_SECOND = Math.round(weaponDps * 10) / 10;
+  }
   const typeInfo = r.class_id != null ? classLookup?.(r.class_id, r.subclass_id ?? 0) : null;
   return {
     itemId: r.id,
@@ -289,6 +318,13 @@ function formatItemRow(r, classLookup) {
     type: typeInfo?.subclass_name || typeInfo?.class_name || undefined,
     itemSet: r.item_set || undefined,
     weaponSpeed: r.delay_ms > 0 ? Math.round(r.delay_ms / 100) / 10 : undefined,
+    ...(weaponMinDmg > 0 && weaponMaxDmg > 0 ? {
+      weaponDamage: `${weaponMinDmg} - ${weaponMaxDmg}`,
+      weaponMinDmg,
+      weaponMaxDmg,
+    } : {}),
+    ...(weaponDps > 0 ? { weaponDps: Math.round(weaponDps * 10) / 10 } : {}),
+    ...(baseArmor > 0 ? { armor: baseArmor } : {}),
     startQuestId: r.start_quest_id || undefined,
     containerSlots: r.container_slots || undefined,
     reqSkill: r.req_skill || undefined,
@@ -415,6 +451,12 @@ const QUERIES = {
   itemSourcesById: 'SELECT * FROM item_sources WHERE item_id = ?',
   npcById: 'SELECT * FROM npcs WHERE id = ?',
   npcsByName: 'SELECT * FROM npcs WHERE name LIKE ? COLLATE NOCASE ORDER BY length(name), id LIMIT ?',
+  itemSetById: 'SELECT * FROM item_sets WHERE id = ?',
+  itemSetSpells: `
+    SELECT iss.threshold, iss.spell_id, s.name AS spell_name, s.description AS spell_desc
+    FROM item_set_spells iss LEFT JOIN spells s ON s.id = iss.spell_id
+    WHERE iss.item_set_id = ?
+    ORDER BY iss.threshold, iss.id`,
 };
 
 export function openGameDb(fileOrDataDir) {
@@ -571,6 +613,28 @@ export function openGameDb(fileOrDataDir) {
       return normFallback('allNpcNames', s, limit)
         .map((id) => formatNpcRow(q('npcById').get(id)))
         .filter(Boolean);
+    },
+    getItemSet(id) {
+      const setId = Number(id);
+      if (!setId) return null;
+      try {
+        const r = q('itemSetById').get(setId);
+        if (!r) return null;
+        const bonuses = q('itemSetSpells').all(setId).map((b) => ({
+          threshold: b.threshold,
+          spellId: b.spell_id,
+          spellName: b.spell_name || undefined,
+          description: b.spell_desc || undefined,
+        }));
+        return {
+          id: r.id,
+          name: r.name,
+          itemIds: parseJson(r.item_ids, []),
+          bonuses,
+        };
+      } catch {
+        return null;
+      }
     },
     close() { try { db.close(); } catch { /* already closed */ } },
   };
