@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { expandQueryWithGlossary, formatGlossaryNote, matchGlossaryTerms } from '../src/glossary.js';
+import { expandQueryWithGlossary, formatGlossaryNote, lookupGlossary, matchGlossaryTerms } from '../src/glossary.js';
 import { selectTopics, validTopics } from '../src/guide.js';
 import { foreverGuide } from '../src/assets.js';
 import { buildMessages } from '../src/prompt.js';
@@ -36,6 +36,23 @@ test('glossary supports case-sensitive and context-aware matching for ambiguous 
   assert.match(highDm[0].meaning, /^Dire Maul/);
 });
 
+test('ambiguous multi-meaning acronyms do NOT auto-inject hints or pollute expansion, but ARE decoded by lookup_glossary', () => {
+  assert.equal(formatGlossaryNote('Should my priest use MC or SS on this mob?'), '');
+  assert.equal(expandQueryWithGlossary('Should my priest use MC or SS?'), 'Should my priest use MC or SS?');
+  assert.equal(formatGlossaryNote('Send it CoD to my BS alt'), '');
+
+  const lookedUp = lookupGlossary({ terms: ['MC', 'SS', 'CoD', 'BS', 'MH', 'UNKNOWN_XYZ'] });
+  assert.match(lookedUp, /Molten Core.*Mind Control/);
+  assert.match(lookedUp, /Southshore.*Sinister Strike/);
+  assert.match(lookedUp, /City of Dalaran.*Cash on Delivery/);
+  assert.match(lookedUp, /Blacksmithing.*Burning Steppes/);
+  assert.match(lookedUp, /Mount Hyjal.*Main Hand/);
+  assert.match(lookedUp, /Not in glossary: UNKNOWN_XYZ/);
+
+  const reverse = lookupGlossary({ query: 'Sunken Temple' });
+  assert.match(reverse, /- ST: Sunken Temple/);
+});
+
 test('multi-word shorthand claims its span without duplicating sub-terms', () => {
   const hits = matchGlossaryTerms('What level for SM GY and Strat UD?');
   const terms = hits.map((h) => h.term);
@@ -46,7 +63,7 @@ test('multi-word shorthand claims its span without duplicating sub-terms', () =>
   assert.ok(!terms.includes('Strat'));
 });
 
-test('expandQueryWithGlossary and formatGlossaryNote enrich prompts only when needed', () => {
+test('formatGlossaryNote adds a non-destructive hint without rewriting the player question', () => {
   assert.match(expandQueryWithGlossary('ST statues'), /Sunken Temple/);
   assert.equal(formatGlossaryNote('Where is Mankrik wife?'), '');
 
@@ -54,7 +71,9 @@ test('expandQueryWithGlossary and formatGlossaryNote enrich prompts only when ne
     question: 'What order for ST statues?',
     context: { character: { name: 'Rogue', level: 52 } },
   });
-  assert.match(msgs.at(-1).content, /WoW shorthand in this question: ST = Sunken Temple/);
+  const body = msgs.at(-1).content;
+  assert.match(body, /WoW shorthand in this question: ST = Sunken Temple/);
+  assert.match(body, /Question: What order for ST statues\?/);
 
   const plainMsgs = buildMessages({
     question: 'Where should I quest next?',

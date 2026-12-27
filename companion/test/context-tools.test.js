@@ -372,9 +372,10 @@ test('the system prompt section lists every tool (full) and filters to available
   const filtered = s.systemSection();
   assert.ok(filtered.includes('- get_gear: ') && !filtered.includes('- get_prices: '));
 
-  // A warrior without a pet or bank does not get get_pet or get_bank advertised.
+  // A warrior without a pet or bank does not get get_pet or get_bank advertised,
+  // while wiki and glossary lookup tools stay available regardless of webSearch.
   const slim = server(fixtureReq({ context: { character: { name: 'Tank', class: 'Warrior' }, gear: [{ slot: 'head', name: 'Helm' }] } }));
-  assert.deepEqual(slim.toolDefs().map((d) => d.name).sort(), ['get_context_index', 'get_gear']);
+  assert.deepEqual(slim.toolDefs().map((d) => d.name).sort(), ['get_context_index', 'get_gear', 'get_wiki_page', 'lookup_glossary', 'search_wiki']);
 });
 
 test('manifest summarizes available sections, professions, staleness, prices and topics', () => {

@@ -12,9 +12,8 @@ import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, playerLang } from './prompt.js';
 import { guideFreshness } from './guide.js';
-import { ask, askWithRetries, canSearch, supportsContextTools, usesClientWebSearch } from './providers.js';
-import { contextServer } from './context-tools.js';
-import { webSearchServer } from './web-search.js';
+import { ask, askWithRetries, canSearch, supportsContextTools, supportsLookupTools, usesClientWebSearch } from './providers.js';
+import { contextServer, lookupToolsServer } from './context-tools.js';
 import { loadPrices, rememberNames } from './ah-store.js';
 import { openGameDb, startGameDbRefresh } from './game-db.js';
 import { hydrateContext } from './hydrate.js';
@@ -105,6 +104,7 @@ export async function handleRequest(req, {
   // + hydrateContext, so the snapshot holds the complete context.
   const gated = !req.probeStart && !req.probe && supportsContextTools(cfg);
   const clientWebSearch = !req.probeStart && !req.probe && usesClientWebSearch(cfg);
+  const lookupOnly = !req.probeStart && !req.probe && !gated && supportsLookupTools(cfg);
   // The price database the player's other addon keeps knows items by number only.
   // Every question carries names, so each one teaches the app a few more, whatever
   // provider it is answered by.
@@ -112,8 +112,8 @@ export async function handleRequest(req, {
   const prices = gated ? loadPrices({ wowDir: paths.wowDir, dataDir: env.dataDir, log }) : null;
   const dataPlane = gated
     ? contextServer(req, { topics, prices, priceDataDir: env.dataDir, gameDb, gameDbPath: gameDb?.file ?? null, webSearch: clientWebSearch })
-    : clientWebSearch
-    ? webSearchServer(req)
+    : lookupOnly
+    ? lookupToolsServer(req, { webSearch: clientWebSearch })
     : null;
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
@@ -126,9 +126,9 @@ export async function handleRequest(req, {
   if (gated && !req.proactive) req.session = loadSession(state, req);
   if (!req.probeStart && !req.probe) {
     log(gated
-      ? `Context tools on${clientWebSearch ? ' (plus built-in web/wiki search)' : ''}: the question carries only the core; the rest is one tool call away.`
-      : clientWebSearch
-      ? 'Web search tools on (Warcraft Wiki + web): character data stays inline.'
+      ? `Context tools on (plus Warcraft Wiki, glossary${clientWebSearch ? ', web search' : ''}): the question carries only the core; the rest is one tool call away.`
+      : lookupOnly
+      ? `Reference lookup tools on (Warcraft Wiki, glossary${clientWebSearch ? ', web search' : ''}): character data stays inline.`
       : `Context tools off (${cfg.contextTools === true ? `the "${cfg.provider}" provider cannot serve tools` : 'switch is off in the app window'}): the question carries the full character data.`);
   }
 
@@ -224,15 +224,16 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     // (this answer already tells the AI to double-check).
     if (guide && guideFreshness(guide, { client }).gameNewer) guides.onPatch();
     const topics = guides?.topics?.();
-    const useTools = Boolean(dataPlane && !dataPlane.webOnly) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
+    const useTools = Boolean(dataPlane && !dataPlane.lookupOnly) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
+    const hasWikiTools = !forceNoSearch && Boolean(dataPlane?.hasWikiTools);
     return buildSystem(knowledge, req.assistant, {
-      canSearch: forceNoSearch ? false : canSearch(cfg), client, lang: req.lang,
+      canSearch: forceNoSearch ? false : canSearch(cfg), hasWikiTools, client, lang: req.lang,
       question: req.question, context: req.context, proactive: req.proactive, ...(guide ? { guide } : {}), ...(topics ? { topics } : {}),
       // Same gate handleRequest applies: with the tools on, the question's JSON
       // carries only the core sections, and the tools section sits with the
       // static instructions before the guides so it caches cleanly.
       contextTools: useTools,
-      toolsSection: dataPlane && !dataPlane.webOnly ? dataPlane.systemSection() : null,
+      toolsSection: dataPlane ? dataPlane.systemSection() : null,
     });
   };
   const contextCache = loadContextCache();

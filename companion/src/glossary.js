@@ -1,12 +1,13 @@
 // WoW Classic & Forever shorthand / abbreviation glossary.
-// Used in two ways:
-//  1. Query expansion for local topic matching (guide.js) and web/wiki search
-//     (web-search.js), so short acronyms like "ST" or "ZF GY" find full-name
-//     sections ("Sunken Temple", "Zul'Farrak") even though 2-3 letter tokens
-//     don't match generic title words.
-//  2. Targeted prompt disambiguation (prompt.js): when a player's question
-//     actually contains WoW shorthand, a single compact line explaining ONLY
-//     those matched terms is appended to the user turn (0 tokens otherwise).
+// Used in three ways:
+//  1. `lookup_glossary` tool: the model can look up any WoW acronym/shorthand
+//     (including ambiguous multi-meaning terms like MC, SS, CoD, BS, MH) on demand.
+//  2. Non-destructive prompt hint (prompt.js): when the player's question uses
+//     unambiguous or Forever-specific shorthand, a single compact line is added
+//     above the question without rewriting what the player wrote.
+//  3. Pre-prompt local topic matching (guide.js): expands unambiguous shorthand
+//     internally before scoring wow-forever-topics.toml sections. Never mutates
+//     queries the model passes to search tools.
 
 function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -47,8 +48,9 @@ export const GLOSSARY = [
   {
     term: 'CoD',
     aliases: ['cod'],
+    autoHint: false,
     meaning: 'City of Dalaran (28-33 Forever dungeon in Hillsbrad Foothills) or Cash on Delivery (mail)',
-    expand: 'City of Dalaran',
+    expand: '',
   },
   {
     term: 'DC',
@@ -288,8 +290,9 @@ export const GLOSSARY = [
   {
     term: 'MC',
     aliases: ['mc'],
-    meaning: 'Molten Core (level 60 raid in Blackrock Mountain)',
-    expand: 'Molten Core',
+    autoHint: false,
+    meaning: 'Molten Core (level 60 raid in Blackrock Mountain) or Mind Control (Priest spell)',
+    expand: '',
   },
   {
     term: 'BWL',
@@ -387,8 +390,9 @@ export const GLOSSARY = [
   {
     term: 'SS',
     aliases: ['ss'],
-    meaning: 'Southshore (Alliance town in Hillsbrad Foothills), or Soulstone / Sinister Strike',
-    expand: 'Southshore',
+    autoHint: false,
+    meaning: 'Southshore (Alliance town in Hillsbrad Foothills), Soulstone (Warlock), or Sinister Strike (Rogue)',
+    expand: '',
   },
   {
     term: 'LH',
@@ -399,8 +403,9 @@ export const GLOSSARY = [
   {
     term: 'MH',
     aliases: ['mh'],
-    meaning: 'Mount Hyjal (level 60 Forever zone/raid) or Menethil Harbor (Wetlands port) or Main Hand',
-    expand: 'Mount Hyjal Menethil Harbor',
+    autoHint: false,
+    meaning: 'Mount Hyjal (level 60 Forever zone/raid), Menethil Harbor (Wetlands port), or Main Hand weapon',
+    expand: '',
   },
   {
     term: 'STV',
@@ -461,8 +466,9 @@ export const GLOSSARY = [
   {
     term: 'BS',
     aliases: ['bs'],
-    meaning: 'Blacksmithing (or Burning Steppes)',
-    expand: 'Blacksmithing Burning Steppes',
+    autoHint: false,
+    meaning: 'Blacksmithing (profession) or Burning Steppes (50-58 zone)',
+    expand: '',
   },
   {
     term: 'Ench',
@@ -504,8 +510,9 @@ export const GLOSSARY = [
     term: 'DE',
     aliases: ['DE'],
     caseSensitive: true,
+    autoHint: false,
     meaning: 'Disenchant (Enchanting ability to break green+ gear into dust/essences/shards)',
-    expand: 'Disenchant Enchanting',
+    expand: '',
   },
   {
     term: 'AH',
@@ -676,6 +683,7 @@ export function matchGlossaryTerms(text, context = null) {
     matches.push({
       term: item.entry.term,
       matched: hit[0],
+      autoHint: item.entry.autoHint !== false,
       meaning: resolveField(item.entry.meaning, info),
       expand: resolveField(item.entry.expand, info) || '',
     });
@@ -683,12 +691,12 @@ export function matchGlossaryTerms(text, context = null) {
   return matches;
 }
 
-// Appends expanded canonical names for any matched shorthand so topic ranking
-// and web/wiki search find full titles ("ST statues" -> "ST statues Sunken Temple ...").
+// Appends expanded canonical names for unambiguous shorthand for pre-prompt
+// local topic matching (guide.js). Never called on model tool-call arguments.
 export function expandQueryWithGlossary(query, context = null) {
   const q = String(query || '').trim();
   if (!q) return q;
-  const hits = matchGlossaryTerms(q, context);
+  const hits = matchGlossaryTerms(q, context).filter((h) => h.autoHint);
   if (!hits.length) return q;
   const lower = q.toLowerCase();
   const additions = [];
@@ -699,10 +707,100 @@ export function expandQueryWithGlossary(query, context = null) {
   return additions.length ? `${q} ${additions.join(' ')}` : q;
 }
 
-// Compact single-line note for buildMessages() when shorthand is detected in
-// the player's question. Returns '' when nothing matched (zero token cost).
+// Compact single-line non-destructive hint for buildMessages() when unambiguous
+// or Forever-specific shorthand appears in the player's question. Returns ''
+// when nothing matched (zero token cost).
 export function formatGlossaryNote(question, context = null, maxTerms = 6) {
-  const hits = matchGlossaryTerms(question, context).slice(0, maxTerms);
+  const hits = matchGlossaryTerms(question, context).filter((h) => h.autoHint).slice(0, maxTerms);
   if (!hits.length) return '';
   return `WoW shorthand in this question: ${hits.map((h) => `${h.term} = ${h.meaning}`).join('; ')}.`;
 }
+
+// --- On-demand lookup_glossary tool --------------------------------------------
+
+export function lookupGlossary(args = {}, context = null) {
+  const level = Number(context?.character?.level) || 0;
+  const zone = String(context?.position?.zone || '');
+  const info = { level, zone, question: '' };
+
+  const rawTerms = Array.isArray(args?.terms)
+    ? args.terms.map((t) => String(t || '').trim()).filter(Boolean)
+    : [];
+  const rawQuery = typeof args?.query === 'string' ? args.query.trim() : '';
+
+  if (!rawTerms.length && !rawQuery) {
+    return 'lookup_glossary: pass "terms" (array of shorthand like ["ST", "ZF", "MC", "SS"]) or "query" (a term or keyword to search).';
+  }
+
+  const found = [];
+  const seen = new Set();
+  const missing = [];
+
+  const addEntry = (entry, qContext = '') => {
+    if (seen.has(entry.term)) return;
+    seen.add(entry.term);
+    found.push({
+      term: entry.term,
+      meaning: resolveField(entry.meaning, { ...info, question: qContext }),
+    });
+  };
+
+  for (const raw of rawTerms) {
+    const low = raw.toLowerCase();
+    const exact = GLOSSARY.find((e) =>
+      e.term.toLowerCase() === low ||
+      e.aliases.some((a) => a.toLowerCase() === low) ||
+      (e.lowerAliases || []).some((a) => a.toLowerCase() === low));
+    if (exact) {
+      addEntry(exact, rawTerms.join(' '));
+    } else {
+      missing.push(raw);
+    }
+  }
+
+  if (rawQuery) {
+    const low = rawQuery.toLowerCase();
+    for (const e of GLOSSARY) {
+      const m = resolveField(e.meaning, { ...info, question: rawQuery });
+      if (
+        e.term.toLowerCase() === low ||
+        e.aliases.some((a) => a.toLowerCase() === low) ||
+        (e.lowerAliases || []).some((a) => a.toLowerCase() === low) ||
+        m.toLowerCase().includes(low)
+      ) {
+        addEntry(e, rawQuery);
+        if (found.length >= 15) break;
+      }
+    }
+  }
+
+  const lines = found.map((f) => `- ${f.term}: ${f.meaning}`);
+  if (missing.length) lines.push(`Not in glossary: ${missing.join(', ')}`);
+  if (!lines.length) return `lookup_glossary: no glossary entries match "${rawQuery.slice(0, 80)}".`;
+  return `WoW glossary:\n${lines.join('\n')}`;
+}
+
+export const GLOSSARY_TOOL_DEFS = [
+  {
+    name: 'lookup_glossary',
+    summary: 'look up WoW Classic & Forever acronyms, dungeon/zone abbreviations, and player shorthand (e.g. ST, ZF, MC, SS, HoT, LP, PP, BoE)',
+    description: 'Look up unfamiliar WoW Classic & Forever shorthand, dungeon/raid/zone abbreviations, or player jargon (including multi-meaning terms like MC, SS, CoD, BS, MH, DM, GY). Pass an array of "terms" to decode several at once, or a "query" keyword to search.',
+    parameters: {
+      type: 'object',
+      properties: {
+        terms: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional: shorthand terms to decode in one call, e.g. ["MC", "SS", "BRD", "LP"]',
+        },
+        query: {
+          type: 'string',
+          description: 'Optional: single term or keyword to search across terms and definitions, e.g. "Sunken Temple" or "Dire Maul"',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+];
+
+export const GLOSSARY_TOOL_NAMES = GLOSSARY_TOOL_DEFS.map((d) => d.name);

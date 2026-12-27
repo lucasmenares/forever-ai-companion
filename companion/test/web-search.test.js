@@ -6,10 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   fenceWebResult, htmlToReadableText, isSafePublicUrl, parseDdgHtml, resetWebSearchCache,
-  runWebFetch, runWebSearch, webSearchServer, wikiTitleFromUrl,
+  runWebFetch, runWebSearch,
 } from '../src/web-search.js';
-import { contextServer } from '../src/context-tools.js';
-import { ask, canSearch, usesClientWebSearch } from '../src/providers.js';
+import { resetWikiCache } from '../src/wiki.js';
+import { contextServer, lookupToolsServer } from '../src/context-tools.js';
+import { ask, canSearch, supportsLookupTools, usesClientWebSearch } from '../src/providers.js';
 import { env, wowPaths } from '../src/config.js';
 import { handleRequest } from '../src/watcher.js';
 import { buildSystem } from '../src/prompt.js';
@@ -75,74 +76,44 @@ test('htmlToReadableText extracts clean article text and fenceWebResult neutrali
   assert.equal((fenced.match(/<web-result>/gi) || []).length, 1);
 });
 
-test('runWebSearch combines Warcraft Wiki and DuckDuckGo, expands shorthand, and caches results', async () => {
+test('runWebSearch sends the model query verbatim to DuckDuckGo (no silent rewriting) and caches results', async () => {
   resetWebSearchCache();
-  const seenUrls = [];
-  const fetchImpl = async (url) => {
-    seenUrls.push(String(url));
-    if (String(url).startsWith('https://warcraft.wiki.gg/api.php')) {
-      return mockRes({
-        query: {
-          search: [
-            { title: "Temple of Atal'Hakkar", wordcount: 2400, snippet: 'The six <span class="searchmatch">statues</span> must be clicked South to Northeast.' },
-          ],
-        },
-      }, { contentType: 'application/json' });
-    }
+  const seenBodies = [];
+  const fetchImpl = async (_url, opts) => {
+    seenBodies.push(opts?.body || '');
     return mockRes(`
       <a class="result__a" href="https://www.warcrafttavern.com/wow-classic/guides/sunken-temple/">Sunken Temple Statue Order</a>
       <a class="result__snippet">S, N, SW, SE, NW, NE summons Atal&#39;alarion.</a>
     `);
   };
 
-  const out = await runWebSearch({ query: 'ST statue order', scope: 'classic' }, { fetchImpl, skipThrottle: true });
+  const out = await runWebSearch({ query: 'ST statue order' }, { fetchImpl, skipThrottle: true });
   assert.match(out, /<web-result>/);
-  assert.match(out, /Warcraft Wiki matches/);
-  assert.match(out, /Temple of Atal'Hakkar/);
   assert.match(out, /warcrafttavern\.com/);
-  assert.ok(seenUrls.some((u) => u.includes('Sunken+Temple') || u.includes('Sunken%20Temple')), 'glossary shorthand expanded in query');
+  assert.equal(new URLSearchParams(seenBodies[0]).get('q'), 'ST statue order', 'model query is sent verbatim without automatic rewriting');
 
   // Second identical call hits the cache without extra fetches.
-  const before = seenUrls.length;
-  await runWebSearch({ query: 'ST statue order', scope: 'classic' }, { fetchImpl, skipThrottle: true });
-  assert.equal(seenUrls.length, before);
+  await runWebSearch({ query: 'ST statue order' }, { fetchImpl, skipThrottle: true });
+  assert.equal(seenBodies.length, 1);
 });
 
-test('runWebSearch degrades gracefully to Warcraft Wiki if DuckDuckGo is rate-limited', async () => {
+test('runWebSearch reports DuckDuckGo rate limits cleanly and points to search_wiki', async () => {
   resetWebSearchCache();
-  const fetchImpl = async (url) => {
-    if (String(url).startsWith('https://warcraft.wiki.gg/api.php')) {
-      return mockRes({
-        query: { search: [{ title: "Zul'Farrak", wordcount: 1900, snippet: 'Outdoor dungeon in Tanaris.' }] },
-      }, { contentType: 'application/json' });
-    }
-    return mockRes('challenge', { status: 202 });
-  };
+  const fetchImpl = async () => mockRes('challenge', { status: 202 });
   const out = await runWebSearch({ query: "Zul'Farrak bosses" }, { fetchImpl, skipThrottle: true });
-  assert.match(out, /Zul'Farrak/);
   assert.match(out, /temporarily rate-limited/i);
+  assert.match(out, /search_wiki/);
 });
 
-test('runWebFetch handles Warcraft Wiki plaintext, outlines, sections, wiki URLs and public HTML pages', async () => {
+test('runWebFetch reads public HTML pages, routes warcraft.wiki.gg URLs to wiki API, and blocks private/anti-bot URLs', async () => {
   resetWebSearchCache();
-  assert.equal(wikiTitleFromUrl('https://warcraft.wiki.gg/wiki/Temple_of_Atal%27Hakkar'), "Temple of Atal'Hakkar");
-  assert.equal(wikiTitleFromUrl('https://example.com/wiki/Foo'), null);
+  resetWikiCache();
 
   const fetchImpl = async (url) => {
     const s = String(url);
-    if (s.includes('prop=extracts')) {
+    if (s.includes('warcraft.wiki.gg/api.php')) {
       return mockRes({
-        query: { pages: [{ title: "Temple of Atal'Hakkar", extract: 'Click statues: South, North, SW, SE, NW, NE.' }] },
-      }, { contentType: 'application/json' });
-    }
-    if (s.includes('prop=sections')) {
-      return mockRes({
-        parse: { title: "Temple of Atal'Hakkar", sections: [{ index: '1', line: 'Bosses' }, { index: '2', line: 'Statues' }] },
-      }, { contentType: 'application/json' });
-    }
-    if (s.includes('prop=wikitext')) {
-      return mockRes({
-        parse: { title: "Temple of Atal'Hakkar", wikitext: "Click '''South''' then [[North]]." },
+        query: { pages: [{ title: "Temple of Atal'Hakkar (Classic)", extract: 'Click statues: South, North, SW, SE, NW, NE.' }] },
       }, { contentType: 'application/json' });
     }
     if (s.includes('cloudflare-blocked.example')) {
@@ -151,16 +122,8 @@ test('runWebFetch handles Warcraft Wiki plaintext, outlines, sections, wiki URLs
     return mockRes('<main><h1>ZF Rogue Farm</h1><p>Stealth to the graveyard and pickpocket trolls before opening Shallow Graves.</p></main>');
   };
 
-  // Wiki URL automatically routes through MediaWiki API.
-  const viaUrl = await runWebFetch({ url: 'https://warcraft.wiki.gg/wiki/Temple_of_Atal%27Hakkar' }, { fetchImpl, skipThrottle: true });
-  assert.match(viaUrl, /South, North, SW, SE, NW, NE/);
-
-  const outline = await runWebFetch({ wikiTitle: "Temple of Atal'Hakkar", outline: true }, { fetchImpl, skipThrottle: true });
-  assert.match(outline, /1: Bosses/);
-  assert.match(outline, /2: Statues/);
-
-  const sec = await runWebFetch({ wikiTitle: "Temple of Atal'Hakkar", section: 2 }, { fetchImpl, skipThrottle: true });
-  assert.match(sec, /Click South then North/);
+  const viaWikiUrl = await runWebFetch({ url: 'https://warcraft.wiki.gg/wiki/Temple_of_Atal%27Hakkar_(Classic)' }, { fetchImpl, skipThrottle: true });
+  assert.match(viaWikiUrl, /South, North, SW, SE, NW, NE/);
 
   const page = await runWebFetch({ url: 'https://guides.example.com/zf-rogue' }, { fetchImpl, skipThrottle: true });
   assert.match(page, /ZF Rogue Farm/);
@@ -173,25 +136,34 @@ test('runWebFetch handles Warcraft Wiki plaintext, outlines, sections, wiki URLs
   assert.match(privateRefused, /refused URL/i);
 });
 
-test('canSearch & usesClientWebSearch toggle cleanly for openai vs native-search providers', () => {
+test('capability gates: wiki & glossary stay available even when webSearch is OFF', () => {
   assert.equal(canSearch({ provider: 'openai', webSearch: true }), true);
   assert.equal(canSearch({ provider: 'openai', webSearch: false }), false);
   assert.equal(usesClientWebSearch({ provider: 'openai', webSearch: true }), true);
   assert.equal(usesClientWebSearch({ provider: 'openai', webSearch: false }), false);
   assert.equal(usesClientWebSearch({ provider: 'anthropic', webSearch: true }), false);
-  assert.equal(usesClientWebSearch({ provider: 'claude-code', webSearch: true }), false);
-  assert.equal(canSearch({ provider: 'echo', webSearch: true }), false);
+  assert.equal(supportsLookupTools({ provider: 'openai' }), true);
+  assert.equal(supportsLookupTools({ provider: 'anthropic' }), true);
+  assert.equal(supportsLookupTools({ provider: 'echo' }), false);
 
   const dpWithWeb = contextServer({ context: { character: { name: 'R' } } }, { webSearch: true });
-  assert.ok(dpWithWeb.toolDefs().some((d) => d.name === 'web_search'));
-  assert.ok(dpWithWeb.toolDefs().some((d) => d.name === 'web_fetch'));
+  const namesOn = dpWithWeb.toolDefs().map((d) => d.name);
+  assert.ok(namesOn.includes('search_wiki') && namesOn.includes('get_wiki_page') && namesOn.includes('lookup_glossary'));
+  assert.ok(namesOn.includes('web_search') && namesOn.includes('web_fetch'));
 
   const dpWithoutWeb = contextServer({ context: { character: { name: 'R' } } }, { webSearch: false });
-  assert.ok(!dpWithoutWeb.toolDefs().some((d) => d.name === 'web_search'));
+  const namesOff = dpWithoutWeb.toolDefs().map((d) => d.name);
+  assert.ok(namesOff.includes('search_wiki') && namesOff.includes('get_wiki_page') && namesOff.includes('lookup_glossary'));
+  assert.ok(!namesOff.includes('web_search') && !namesOff.includes('web_fetch'));
+
+  const sysWikiNoWeb = buildSystem('', 'byte', { canSearch: false, hasWikiTools: true });
+  assert.match(sysWikiNoWeb, /Warcraft Wiki available/);
+  assert.match(sysWikiNoWeb, /search_wiki/);
 });
 
-test('openai-compatible provider serves web_search with contextTools OFF and falls back if model rejects tools', async () => {
+test('openai-compatible provider serves lookup tools with contextTools OFF and falls back if model rejects tools', async () => {
   resetWebSearchCache();
+  resetWikiCache();
   const requests = [];
   let mode = 'tool';
   const server = http.createServer((req, res) => {
@@ -213,7 +185,7 @@ test('openai-compatible provider serves web_search with contextTools OFF and fal
             message: {
               role: 'assistant',
               content: null,
-              tool_calls: [{ id: 'c1', type: 'function', function: { name: 'web_search', arguments: '{"query":"ST statues"}' } }],
+              tool_calls: [{ id: 'c1', type: 'function', function: { name: 'search_wiki', arguments: '{"query":"statue order","scope":"vanilla_instances"}' } }],
             },
           }],
         }));
@@ -235,29 +207,26 @@ test('openai-compatible provider serves web_search with contextTools OFF and fal
     };
     const cfg = {
       provider: 'openai',
-      webSearch: true,
+      webSearch: false,
       contextTools: false,
       timeoutMs: 5000,
       openai: { baseUrl: `http://127.0.0.1:${port}/v1`, model: 'local-7b' },
     };
-    const fetchImpl = async (url) => {
-      if (String(url).startsWith('https://warcraft.wiki.gg/api.php')) {
-        return mockRes({ query: { search: [{ title: "Temple of Atal'Hakkar", wordcount: 2000, snippet: 'South, North, SW, SE, NW, NE.' }] } }, { contentType: 'application/json' });
-      }
-      return mockRes('');
-    };
-    const webPlane = webSearchServer(req, { fetchImpl, skipThrottle: true });
-    const sys = buildSystem('', 'byte', { canSearch: true, contextTools: false });
-    const out = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, webPlane);
+    const fetchImpl = async () => mockRes({
+      query: { search: [{ title: "Temple of Atal'Hakkar (Classic)", wordcount: 2000, snippet: 'South, North, SW, SE, NW, NE.' }] },
+    }, { contentType: 'application/json' });
+    const plane = lookupToolsServer(req, { webSearch: false, fetchImpl, skipThrottle: true });
+    const sys = buildSystem('', 'byte', { canSearch: false, hasWikiTools: true, contextTools: false, toolsSection: plane.systemSection() });
+    const out = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, plane);
     assert.match(out.text, /South, North/);
-    assert.deepEqual(requests[0].tools.map((t) => t.function.name), ['web_search', 'web_fetch']);
-    assert.doesNotMatch(requests[0].messages[0].content, /## Character data tools/, 'web-only plane does not claim character sections were stripped');
+    assert.deepEqual(requests[0].tools.map((t) => t.function.name), ['search_wiki', 'get_wiki_page', 'lookup_glossary']);
+    assert.doesNotMatch(requests[0].messages[0].content, /## Character data tools/, 'lookup-only plane keeps character sections inline');
 
-    // Now test graceful fallback when a local model rejects `tools` with HTTP 400.
+    // Graceful fallback when a local model rejects `tools` with HTTP 400.
     requests.length = 0;
     mode = 'reject_tools';
-    const fallbackOut = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, webPlane, {
-      fallbackSystem: () => buildSystem('', 'byte', { canSearch: false, contextTools: false }),
+    const fallbackOut = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, plane, {
+      fallbackSystem: () => buildSystem('', 'byte', { canSearch: false, hasWikiTools: false, contextTools: false }),
     });
     assert.match(fallbackOut.text, /South, North/);
     assert.equal(requests.length, 2);
@@ -268,7 +237,7 @@ test('openai-compatible provider serves web_search with contextTools OFF and fal
   }
 });
 
-test('handleRequest respects webSearch toggle on openai provider without hiding inline character data', async () => {
+test('handleRequest toggles web_search/web_fetch while keeping wiki & glossary tools available when webSearch is OFF', async () => {
   const prevDataDir = env.dataDir;
   env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'web-toggle-data-'));
   const wowDir = fs.mkdtempSync(path.join(os.tmpdir(), 'web-toggle-wow-'));
@@ -309,20 +278,29 @@ test('handleRequest respects webSearch toggle on openai provider without hiding 
       cfg: { ...baseCfg, webSearch: true },
       paths,
       state,
-      system: (r, { dataPlane } = {}) => buildSystem('', 'byte', { canSearch: true, contextTools: Boolean(dataPlane && !dataPlane.webOnly) }),
+      system: (r, { dataPlane } = {}) => buildSystem('', 'byte', { canSearch: true, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
       save: () => {},
     });
     await handleRequest(makeReq('off'), {
       cfg: { ...baseCfg, webSearch: false },
       paths,
       state,
-      system: () => buildSystem('', 'byte', { canSearch: false, contextTools: false }),
+      system: (r, { dataPlane } = {}) => buildSystem('', 'byte', { canSearch: false, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
       save: () => {},
     });
 
-    assert.deepEqual(seen[0].tools.map((t) => t.function.name), ['web_search', 'web_fetch'], 'webSearch=true exposes web tools');
+    assert.deepEqual(
+      seen[0].tools.map((t) => t.function.name),
+      ['search_wiki', 'get_wiki_page', 'lookup_glossary', 'web_search', 'web_fetch'],
+      'webSearch=true exposes wiki, glossary, and web search tools',
+    );
     assert.match(seen[0].messages.at(-1).content, /Helm/, 'inline character gear stays present when contextTools=false');
-    assert.equal(seen[1].tools, undefined, 'webSearch=false exposes no web tools');
+    assert.deepEqual(
+      seen[1].tools.map((t) => t.function.name),
+      ['search_wiki', 'get_wiki_page', 'lookup_glossary'],
+      'webSearch=false turns off web_search/web_fetch while keeping wiki & glossary available',
+    );
+    assert.match(seen[1].messages.at(-1).content, /Helm/);
   } finally {
     server.close();
     env.dataDir = prevDataDir;
