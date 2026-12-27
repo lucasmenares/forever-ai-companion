@@ -523,6 +523,7 @@ test('the block the prompt shows the model is parsed by the addon as-is', () => 
   const system = buildSystem('', 'fizzi', { lang: 'en' });
   assert.match(system, /icon="Cannibalize"/);
   assert.match(system, /never guess internal texture filenames/i);
+  assert.match(system, /Pick Lock.*\/use <item name>, \/use <bag> <slot>/i);
   const block = /```macro[^\n]*\n[\s\S]*?\n```/.exec(system);
   assert.ok(block, 'the system prompt shows a full example block');
   const answer = `Example:\n${block[0]}\nClick it.`;
