@@ -47,9 +47,16 @@ export function claudeCodeUsage(json) {
 // Models that accept server-side refusal fallbacks (`fallbacks: "default"`).
 const FALLBACK_MODELS = new Set(['claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
 
-// Providers that can search the web (WoW Forever is newer than the models).
+// Providers that use the app's built-in zero-key web search tools
+// (Warcraft Wiki + DuckDuckGo) because they lack native server-side search.
+export function usesClientWebSearch(cfg) {
+  return cfg.webSearch !== false && cfg.provider === 'openai';
+}
+
+// Providers that can search the web (server-side for Claude/Codex/Antigravity,
+// app-side Warcraft Wiki + DuckDuckGo tools for OpenAI-compatible providers).
 export function canSearch(cfg) {
-  return cfg.webSearch !== false && ['claude-code', 'anthropic', 'codex', 'antigravity'].includes(cfg.provider);
+  return cfg.webSearch !== false && ['claude-code', 'anthropic', 'codex', 'antigravity', 'openai'].includes(cfg.provider);
 }
 
 // Providers that pull context with tools when the switch is on: the API
@@ -69,8 +76,10 @@ export const TOOL_ROUNDS_MAX = 8;
 // Appends the character-data tools section if buildSystem didn't already place it.
 const withToolsSystem = (system, dataPlane) => {
   if (!dataPlane) return system;
+  const section = dataPlane.systemSection?.();
+  if (!section) return system;
   if (String(system || '').includes('## Character data tools')) return system;
-  return `${system}\n\n${dataPlane.systemSection()}`;
+  return `${system}\n\n${section}`;
 };
 
 // Canonical JSON string (sorted keys) so duplicate tool calls with reordered keys match.

@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { foreverGuide } from './assets.js';
+import { expandQueryWithGlossary } from './glossary.js';
 
 export const GUIDE_FILE = 'wow-forever.md';
 // Detailed topics (dungeons, zones, classes, professions...): too long to send
@@ -226,8 +227,10 @@ const STOP = new Set([
 // its title, keywords and body text. `around` is normalized text like the
 // player's zone, race or class, giving weak keyword hints. Returns the
 // sections with any match, best first: [{ s, i, score, queryScore }].
-export function rankTopicSections(sections, query, around = '') {
-  const q = normalizeText(query);
+export function rankTopicSections(sections, query, around = '', context = null) {
+  const expanded = expandQueryWithGlossary(query, context);
+  const q = normalizeText(expanded);
+  const rawTitleQ = normalizeText(query).trim();
   const titleQ = q.trim();
   const words = titleQ.split(' ').filter(Boolean);
   const qWords = new Set(words.filter((w) => w.length > 3 && !STOP.has(w)));
@@ -246,15 +249,16 @@ export function rankTopicSections(sections, query, around = '') {
       let queryScore = 0;
       let aroundScore = 0;
       const title = normalizeText(s.title).trim();
-      if (title && titleQ && (title.includes(titleQ) || titleQ.includes(title))) queryScore += 8;
+      if (title && rawTitleQ && (title.includes(rawTitleQ) || rawTitleQ.includes(title))) queryScore += 8;
+      else if (title && titleQ && (title.includes(titleQ) || titleQ.includes(title))) queryScore += 8;
       for (const k of s.keywords) {
         const kw = k.trim();
         if (q.includes(k)) queryScore += kw.includes(' ') ? 4 : 3;
         else if (around.includes(k)) aroundScore += 1;
-        else if (titleQ.length >= 4 && kw.split(' ').some((w) => w.startsWith(titleQ))) queryScore += 2;
+        else if (rawTitleQ.length >= 4 && kw.split(' ').some((w) => w.startsWith(rawTitleQ))) queryScore += 2;
       }
       for (const w of title.split(' ')) if (qWords.has(w)) queryScore += 1;
-      if (titleQ.length >= 4 && s.plain.includes(q)) queryScore += 3;
+      if (rawTitleQ.length >= 4 && s.plain.includes(normalizeText(query))) queryScore += 3;
       let named = 0;
       for (const name of names) if (s.plain.includes(name)) named++;
       queryScore += Math.min(named, 3) * 3;
@@ -289,7 +293,7 @@ export function selectTopics(topics, { question = '', context = null, budget, co
     return true;
   };
   sections.filter((s) => s.always).forEach((s) => take(s));
-  const ranked = rankTopicSections(sections, question, around);
+  const ranked = rankTopicSections(sections, question, around, context);
   const direct = ranked.filter((x) => x.queryScore > 0);
   direct.forEach((x) => take(x.s));
   // Weak context-only hints (player's zone/class/race): cap tightly so

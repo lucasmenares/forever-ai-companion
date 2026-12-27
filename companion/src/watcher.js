@@ -12,8 +12,9 @@ import { GridUnreadableError, decodeGrid } from './grid.js';
 import { publishInbox, resetSignals, ringSignal } from './inbox.js';
 import { buildMessages, buildSystem, cleanAnswer, loadKnowledge, plainAnswer, playerLang } from './prompt.js';
 import { guideFreshness } from './guide.js';
-import { ask, askWithRetries, canSearch, supportsContextTools } from './providers.js';
+import { ask, askWithRetries, canSearch, supportsContextTools, usesClientWebSearch } from './providers.js';
 import { contextServer } from './context-tools.js';
+import { webSearchServer } from './web-search.js';
 import { loadPrices, rememberNames } from './ah-store.js';
 import { openGameDb, startGameDbRefresh } from './game-db.js';
 import { hydrateContext } from './hydrate.js';
@@ -103,13 +104,16 @@ export async function handleRequest(req, {
   // inspect completed quests and recipes accurately. Built after resolveContext
   // + hydrateContext, so the snapshot holds the complete context.
   const gated = !req.probeStart && !req.probe && supportsContextTools(cfg);
+  const clientWebSearch = !req.probeStart && !req.probe && usesClientWebSearch(cfg);
   // The price database the player's other addon keeps knows items by number only.
   // Every question carries names, so each one teaches the app a few more, whatever
   // provider it is answered by.
   if (req.context) rememberNames(req.context, { dataDir: env.dataDir });
   const prices = gated ? loadPrices({ wowDir: paths.wowDir, dataDir: env.dataDir, log }) : null;
   const dataPlane = gated
-    ? contextServer(req, { topics, prices, priceDataDir: env.dataDir, gameDb, gameDbPath: gameDb?.file ?? null })
+    ? contextServer(req, { topics, prices, priceDataDir: env.dataDir, gameDb, gameDbPath: gameDb?.file ?? null, webSearch: clientWebSearch })
+    : clientWebSearch
+    ? webSearchServer(req)
     : null;
   if (dataPlane) {
     const serve = dataPlane.call.bind(dataPlane);
@@ -121,8 +125,10 @@ export async function handleRequest(req, {
   // Session replay rides the same gate for player chats (proactive tips stand alone).
   if (gated && !req.proactive) req.session = loadSession(state, req);
   if (!req.probeStart && !req.probe) {
-    log(dataPlane
-      ? 'Context tools on: the question carries only the core; the rest is one tool call away.'
+    log(gated
+      ? `Context tools on${clientWebSearch ? ' (plus built-in web/wiki search)' : ''}: the question carries only the core; the rest is one tool call away.`
+      : clientWebSearch
+      ? 'Web search tools on (Warcraft Wiki + web): character data stays inline.'
       : `Context tools off (${cfg.contextTools === true ? `the "${cfg.provider}" provider cannot serve tools` : 'switch is off in the app window'}): the question carries the full character data.`);
   }
 
@@ -155,12 +161,12 @@ export async function handleRequest(req, {
           () => ask(
             cfg,
             typeof system === 'function' ? system(req, { dataPlane }) : system,
-            buildMessages(req, { contextTools: Boolean(dataPlane), manifest: dataPlane?.manifest() ?? null }),
+            buildMessages(req, { contextTools: gated, manifest: dataPlane?.manifest?.() ?? null }),
             req,
             dataPlane,
             {
               onThink,
-              fallbackSystem: dataPlane && typeof system === 'function' ? () => system(req, { dataPlane: null }) : undefined,
+              fallbackSystem: dataPlane && typeof system === 'function' ? () => system(req, { dataPlane: null, forceNoSearch: true }) : undefined,
               onToolsFallback: (msg) => log(`Provider rejected tools (${msg.slice(0, 120)}); retrying with inline context.`),
             },
           ),
@@ -211,22 +217,22 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   const state = shared ?? loadState();
   // The personality depends on the assistant the player picked (req.assistant).
   const knowledge = loadKnowledge();
-  const system = (req, { dataPlane = null } = {}) => {
+  const system = (req, { dataPlane = null, forceNoSearch = false } = {}) => {
     const client = req.context?.client || null;
     const guide = guides?.current();
     // The game was patched after the guide: fetch a newer guide for next time
     // (this answer already tells the AI to double-check).
     if (guide && guideFreshness(guide, { client }).gameNewer) guides.onPatch();
     const topics = guides?.topics?.();
-    const useTools = Boolean(dataPlane) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
+    const useTools = Boolean(dataPlane && !dataPlane.webOnly) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
     return buildSystem(knowledge, req.assistant, {
-      canSearch: canSearch(cfg), client, lang: req.lang,
+      canSearch: forceNoSearch ? false : canSearch(cfg), client, lang: req.lang,
       question: req.question, context: req.context, proactive: req.proactive, ...(guide ? { guide } : {}), ...(topics ? { topics } : {}),
       // Same gate handleRequest applies: with the tools on, the question's JSON
       // carries only the core sections, and the tools section sits with the
       // static instructions before the guides so it caches cleanly.
       contextTools: useTools,
-      toolsSection: dataPlane ? dataPlane.systemSection() : null,
+      toolsSection: dataPlane && !dataPlane.webOnly ? dataPlane.systemSection() : null,
     });
   };
   const contextCache = loadContextCache();
