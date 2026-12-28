@@ -18,14 +18,6 @@ end
 -- Errors of the current snapshot, by section, so missing data can be diagnosed.
 local errors
 
--- Like safe(), but remembers why a whole section failed.
-local function section(name, fn, ...)
-  local ok, res = pcall(fn, ...)
-  if ok then return res end
-  errors[name] = tostring(res):gsub("^.-:%d+: ", ""):sub(1, 120)
-  return nil
-end
-
 -- Midnight-era clients can return "secret" values (e.g. unit health) that
 -- addons may display but not compute with. Treat them as unknown.
 local function secret(v)
@@ -1857,7 +1849,6 @@ end
 -- Chance to skill up, from the color the game shows.
 local DIFFICULTY = { optimal = "orange", medium = "yellow", easy = "green", trivial = "grey" }
 local MAX_RECIPES = 250
-Collect.DIFFICULTY = DIFFICULTY
 
 local function reagentText(parts)
   return #parts > 0 and table.concat(parts, ", ") or nil

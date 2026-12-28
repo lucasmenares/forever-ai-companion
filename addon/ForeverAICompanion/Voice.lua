@@ -133,6 +133,5 @@ function Voice:Send(frame, id, step)
     end
     if step then step() end
   end
-  self.lastSend = { bytes = #frame, parts = parts }
   return true
 end

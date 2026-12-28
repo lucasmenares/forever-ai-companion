@@ -820,7 +820,6 @@ local COMMANDS = {
   debug = "debug", depurar = "debug",
   help = "help", ayuda = "help",
 }
-Core.COMMANDS = COMMANDS
 
 -- Every command works with both: /ai is the English one (artificial
 -- intelligence, shown to English and German players) and /ia the Spanish one
