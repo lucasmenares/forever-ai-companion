@@ -3,3 +3,8 @@ companion/dist/
 companion/.data/
 *.log
 .idea/
+.vscode/
+.env
+.DS_Store
+Thumbs.db
+Desktop.ini
