@@ -1720,7 +1720,6 @@ local APP_LINE = {
   restart      = { "warn", "APP_RESTART_GAME", "APP_RESTART_GAME_TIP" },
   checking     = { "idle", "APP_CHECKING",     nil },
   nosound      = { "idle", "APP_NO_SOUND",     "APP_NO_SOUND_TIP" },
-  unknown      = { "idle", "APP_UNKNOWN",      "APP_UNKNOWN_TIP" },
 }
 
 -- Tooltip of the line: title and explanation of the app's current status.
