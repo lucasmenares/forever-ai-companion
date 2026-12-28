@@ -553,6 +553,10 @@ export function codexFailure(message) {
   return classify(message, CODEX_FAILURE_ARMS, 'codexError');
 }
 
+// Whether a message classifies as signed out: callers use this (never their
+// own regex) so the login cache resets exactly when a turn reports signing out.
+export const isCodexSignedOut = (message) => codexFailure(message).key === 'codexSignedOut';
+
 // Turns Codex's English errors into something a player can act on.
 export function friendlyCodexError(message) {
   const f = codexFailure(message);

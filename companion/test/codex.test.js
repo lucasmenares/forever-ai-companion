@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { applyPreset, loadConfig } from '../src/config.js';
 import {
-  CODEX_DISABLE, CODEX_MUST_DISABLE, codexArgs, friendlyCodexError, parseCodexEvents, parseLoginStatus, rejectedCodexFeatures,
+  CODEX_DISABLE, CODEX_MUST_DISABLE, codexArgs, friendlyCodexError, isCodexSignedOut, parseCodexEvents, parseLoginStatus, rejectedCodexFeatures,
 } from '../src/codex.js';
 import { shellQuote } from '../src/cli-common.js';
 import { ask, callWithoutFeatures, canSearch, sandboxDir } from '../src/providers.js';
@@ -61,6 +61,13 @@ test('Codex events: answer, failures and sign-in', () => {
   assert.match(runInLang('es', () => friendlyCodexError(bad.error)), /Iniciar sesión/);
   assert.deepEqual(parseLoginStatus('Not logged in'), { loggedIn: false, method: null });
   assert.deepEqual(parseLoginStatus('Logged in using ChatGPT'), { loggedIn: true, method: 'chatgpt' });
+});
+
+test('signed-out detection matches the failure ladder (login cache reset)', () => {
+  for (const msg of ['unexpected status 401 Unauthorized', 'not logged in', 'please login']) {
+    assert.ok(isCodexSignedOut(msg), msg);
+  }
+  assert.ok(!isCodexSignedOut("You've hit your usage limit"));
 });
 
 test('the ChatGPT plan option can search the web', () => {

@@ -10,7 +10,7 @@ import { findClaudeCode } from './claude-code.js';
 import { err, t } from './i18n.js';
 import { shellQuote, spawnArgs } from './cli-common.js';
 import {
-  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, codexFailure, findCodex,
+  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, codexFailure, findCodex, isCodexSignedOut,
   parseCodexEvents, rejectedCodexFeatures,
 } from './codex.js';
 import {
@@ -621,7 +621,7 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
     out = e.stdout;
     const parsed = parseCodexEvents(out);
     if (parsed.error) {
-      if (/401|unauthori[sz]ed/i.test(parsed.error)) codexLogin = { ok: false, at: 0 };
+      if (isCodexSignedOut(parsed.error)) codexLogin = { ok: false, at: 0 };
       const f = codexFailure(parsed.error);
       throw err(f.key, f.vars);
     }
