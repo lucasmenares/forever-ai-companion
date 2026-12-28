@@ -6,15 +6,16 @@ import path from 'node:path';
 import { buildMessages, flattenPrompt } from './prompt.js';
 import { anthropicTools, openaiTools } from './context-tools.js';
 import { MCP_SERVER_NAME, contextMcpPayload, contextMcpSpawn } from './mcp.js';
-import { findClaudeCode, spawnArgs } from './claude-code.js';
+import { findClaudeCode } from './claude-code.js';
 import { err, t } from './i18n.js';
+import { shellQuote, spawnArgs } from './cli-common.js';
 import {
-  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, codexFailure, findCodex, parseCodexEvents,
-  rejectedCodexFeatures, shellQuote,
+  CODEX_DISABLE, CODEX_MODELS, CODEX_MUST_DISABLE, codexArgs, codexAuthStatus, codexFailure, findCodex,
+  parseCodexEvents, rejectedCodexFeatures,
 } from './codex.js';
 import {
   ANTIGRAVITY_NOTE, antigravityArgs, antigravityAuthStatus, antigravityFailure, antigravityInput, antigravitySettings, antigravityUsage,
-  fallbackAntigravityEffort, findAntigravity, parseAntigravityEvents, prettyAntigravityModel,
+  fallbackAntigravityEffort, findAntigravity, isAntigravitySignedOut, parseAntigravityEvents, prettyAntigravityModel,
 } from './antigravity.js';
 
 // Tokens an answer used, the same shape for every provider (shown in the game):
@@ -696,7 +697,7 @@ async function antigravity(cfg, system, messages) {
     out = e.stdout;
     const parsed = parseAntigravityEvents(out);
     if (parsed.error) {
-      if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(parsed.error)) {
+      if (isAntigravitySignedOut(parsed.error)) {
         antigravityLogin = { ok: false, at: 0, bin: null };
       }
       const f = antigravityFailure(parsed.error);
@@ -709,7 +710,7 @@ async function antigravity(cfg, system, messages) {
 
   const parsed = parseAntigravityEvents(out);
   if (parsed.error) {
-    if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(parsed.error)) {
+    if (isAntigravitySignedOut(parsed.error)) {
       antigravityLogin = { ok: false, at: 0, bin: null };
     }
     const f = antigravityFailure(parsed.error);

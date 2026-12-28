@@ -2,13 +2,11 @@
 // Google AI Pro / Ultra subscription. Finds it on this PC, checks the sign-in,
 // helps install it and sign in, and runs it in headless stream-json mode as a
 // plain chat model.
-import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
-import { macTerminal, spawnArgs, visibleConsole } from './claude-code.js';
+import { classify, firstExisting, forEachJsonLine, openInstallerConsole, pathDirs, runCli, shellQuote, spawnArgs } from './cli-common.js';
 import { openUrl as defaultOpenUrl } from './app/system.js';
-import { pathDirs, shellQuote } from './codex.js';
 import { err, t } from './i18n.js';
 
 const isWin = process.platform === 'win32';
@@ -73,8 +71,7 @@ export function antigravityCandidates(configured) {
 }
 
 export function findAntigravity(configured) {
-  const hit = antigravityCandidates(configured).find(([p]) => p && fs.existsSync(p));
-  return hit ? { path: hit[0], source: hit[1] } : null;
+  return firstExisting(antigravityCandidates(configured));
 }
 
 // --- Sign-in status, install and login --------------------------------------
@@ -119,13 +116,7 @@ export function parseAntigravityModels(text) {
     } catch { /* fall through to line-by-line JSON / text */ }
   }
   const fromJsonLines = [];
-  for (const line of cleaned.split(/[\r\n]+/)) {
-    const tline = line.trim();
-    if (!tline.startsWith('{')) continue;
-    try {
-      fromJsonLines.push(...extractModelsFromJson(JSON.parse(tline)));
-    } catch { /* ignore */ }
-  }
+  forEachJsonLine(cleaned, (ev) => fromJsonLines.push(...extractModelsFromJson(ev)));
   if (fromJsonLines.length) return fromJsonLines;
   return parseModelsLines(cleaned);
 }
@@ -141,26 +132,11 @@ export function parseAntigravityAuthStatus(code, stdout, stderr) {
   return { loggedIn: false, models: [], error: t('antigravityStatusFailed') };
 }
 
-function execAntigravity(bin, args, timeout) {
-  return new Promise((resolve) => {
-    const { file, shell } = spawnArgs(bin);
-    execFile(file, args, {
-      shell,
-      windowsHide: true,
-      timeout,
-      encoding: 'utf8',
-      env: { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true' },
-    }, (err, stdout, stderr) => {
-      const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0;
-      resolve({ code, stdout, stderr });
-    });
-  });
-}
-
 export async function antigravityAuthStatus(bin, timeout = 20000) {
-  let res = await execAntigravity(bin, ['--output-format', 'json', 'models'], timeout);
+  const opts = { timeout, env: { ...process.env, AGY_CLI_DISABLE_AUTO_UPDATE: 'true' } };
+  let res = await runCli(bin, ['--output-format', 'json', 'models'], opts);
   if (res.code !== 0 && /flags? provided but not defined:.*output-format|unknown flag.*output-format/i.test(`${res.stdout || ''}\n${res.stderr || ''}`)) {
-    res = await execAntigravity(bin, ['models'], timeout);
+    res = await runCli(bin, ['models'], opts);
   }
   return parseAntigravityAuthStatus(res.code, res.stdout, res.stderr);
 }
@@ -344,12 +320,7 @@ export function notifyAntigravityLoggedIn() {
 }
 
 export function openAntigravityInstall() {
-  if (isMac) {
-    macTerminal(t('consoleInstallAntigravity'), 'curl -fsSL https://antigravity.google/cli/install.sh | bash');
-    return;
-  }
-  visibleConsole(t('consoleInstallAntigravity'),
-    `powershell -NoProfile -ExecutionPolicy Bypass -NoExit -Command "irm https://antigravity.google/cli/install.ps1 | iex; Write-Host; Write-Host '${t('consoleDone')}'"`);
+  openInstallerConsole(t('consoleInstallAntigravity'), 'https://antigravity.google/cli');
 }
 
 function appendBounded(buf, chunk, max = 16384) {
@@ -854,23 +825,18 @@ export function parseAntigravityEvents(stdout) {
   let usage = null;
   let model = null;
 
-  for (const line of String(stdout || '').split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith('{')) continue;
-    let ev;
-    try { ev = JSON.parse(trimmed); } catch { continue; }
-
+  forEachJsonLine(stdout, (ev) => {
     if (ev.event === 'init') {
       if (ev.init?.model) model = ev.init.model;
     } else if (ev.event === 'step_update') {
       const su = ev.step_update;
-      if (!su) continue;
+      if (!su) return;
       if (su.model) model = su.model;
       if (su.step_type === 'agent_response' && typeof su.text_delta === 'string') deltas += su.text_delta;
       if (su.usage) usage = su.usage;
     } else if (ev.event === 'result') {
       const r = ev.result;
-      if (!r) continue;
+      if (!r) return;
       if (r.model) model = r.model;
       if (r.usage) usage = r.usage;
       if (r.status && r.status !== 'SUCCESS') {
@@ -887,7 +853,7 @@ export function parseAntigravityEvents(stdout) {
         resultText = ev.response;
       }
     }
-  }
+  });
 
   return { text: resultText !== null ? resultText : deltas, error, usage, model };
 }
@@ -904,23 +870,24 @@ export function antigravityUsage(u) {
   return { input, cached, output };
 }
 
+// Arms are Antigravity's own error phrases; the friendly text lives in i18n.
+const SIGNED_OUT = /authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i;
+
+const ANTIGRAVITY_FAILURE_ARMS = [
+  [SIGNED_OUT, 'antigravitySignedOut'],
+  [/usage limit|rate limit|weekly.*limit|\b429\b|quota|out of credits|exhausted|spend[- ]?cap/i, 'antigravityLimit'],
+  [/invalid model|not recognized as a known model|model.*(?:not (?:supported|available|found|recognized)|does not exist)|access to model|not included in your plan/i, 'antigravityModel'],
+];
+
 export function antigravityFailure(message) {
-  const m = String(message || '');
-  if (/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i.test(m)) {
-    return { key: 'antigravitySignedOut' };
-  }
-  if (/usage limit|rate limit|weekly.*limit|\b429\b|quota|out of credits|exhausted|spend[- ]?cap/i.test(m)) {
-    return { key: 'antigravityLimit' };
-  }
-  if (/invalid model|not recognized as a known model|model.*(?:not (?:supported|available|found|recognized)|does not exist)|access to model|not included in your plan/i.test(m)) {
-    return { key: 'antigravityModel' };
-  }
-  return { key: 'antigravityError', vars: { error: m.slice(0, 300) } };
+  return classify(message, ANTIGRAVITY_FAILURE_ARMS, 'antigravityError');
 }
+
+// Whether a message classifies as signed out: callers use this (never their
+// own regex) so the login cache resets exactly when a turn reports signing out.
+export const isAntigravitySignedOut = (message) => antigravityFailure(message).key === 'antigravitySignedOut';
 
 export function friendlyAntigravityError(message) {
   const f = antigravityFailure(message);
   return t(f.key, f.vars);
 }
-
-export { shellQuote };
