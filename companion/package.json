@@ -15,8 +15,9 @@
     "start": "node bin/start.js",
     "install-addon": "node bin/install-addon.js",
     "ask": "node bin/ask.js",
-    "build": "node scripts/build.js",
-    "build:mac": "node scripts/build-mac.js",
+    "build": "electron-builder --publish never",
+    "build:win": "electron-builder --win --x64 --publish never",
+    "build:mac": "electron-builder --mac --publish never",
     "curseforge": "node scripts/curseforge.mjs",
     "test": "node --test \"test/*.test.js\""
   },
@@ -32,6 +33,7 @@
   "build": {
     "appId": "io.github.lucasmenares.ForeverAICompanion",
     "productName": "Forever AI Companion",
+    "afterPack": "scripts/after-pack.cjs",
     "directories": {
       "output": "dist"
     },
