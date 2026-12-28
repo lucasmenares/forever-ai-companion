@@ -878,10 +878,11 @@ test('chat header shows whether the app is open, ready, and why not', () => {
     PLAYING.ok = nil; check()                 -- game sound off
     PLAYING = { ok = true, st = true, beat1 = true, beat2 = true }
     check(); check(); check(); check()        -- both always play: can't tell
+    local unknownText = ns.UI.channel.textValue
     local tip = select(1, ns.UI:AppStatusHelp())
-    RESULT = table.concat(states, ",") .. "#" .. closedText .. "#" .. readyText .. "#" .. loginText .. "#" .. tip
+    RESULT = table.concat(states, ",") .. "#" .. closedText .. "#" .. readyText .. "#" .. loginText .. "#" .. unknownText .. "#" .. tip
   `, {}, ALL_FILES, STATUS_UI);
-  const [states, closedText, readyText, loginText, tip] = out.split('#');
+  const [states, closedText, readyText, loginText, unknownText, tip] = out.split('#');
   assert.equal(states, [
     'checking', 'closed', 'closed', 'ready', 'need-login', 'ready', '1:ready', 'ready',
     // 2..14 s on the same beat is fine; 16 s is more than STALE (15).
@@ -891,6 +892,7 @@ test('chat header shows whether the app is open, ready, and why not', () => {
   assert.match(closedText, /\|cffff6060Forever AI Companion is closed/);
   assert.match(readyText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
   assert.match(loginText, /sign in/);
+  assert.match(unknownText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
   assert.equal(tip, 'App status unknown');
 });
 
