@@ -14,11 +14,12 @@ import {
   prettyAntigravityModel, resolveAntigravityModel, startAntigravityLogin, stopAntigravityLogin,
   submitAntigravityLoginCode,
 } from '../src/antigravity.js';
-import { ROOT, applyPreset, env, loadConfig } from '../src/config.js';
+import { applyPreset, env, loadConfig } from '../src/config.js';
 import { runInLang, t } from '../src/i18n.js';
 import { ask, canSearch } from '../src/providers.js';
 import { createController } from '../src/app/controller.js';
 import { createServer } from '../src/app/server.js';
+import { I18N } from '../src/app/ui/i18n/index.js';
 
 const isWin = process.platform === 'win32';
 
@@ -469,20 +470,16 @@ test('controller and server expose antigravity status and preset flow', { skip: 
   assert.equal(status.ai.issue, null);
 });
 
-test('app window I18N has every key in English and Spanish with matching placeholders', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'src', 'app', 'ui.html'), 'utf8');
-  const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
-  const fn = new Function(`${script.slice(0, script.indexOf('const I18N_MAC ='))}; return I18N;`);
-  const i18n = fn();
-  const enKeys = Object.keys(i18n.en);
-  const esKeys = Object.keys(i18n.es);
+test('app window I18N has every key in English, Spanish and German with matching placeholders', () => {
   const vars = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
-  for (const k of enKeys) {
-    assert.ok(k in i18n.es, `missing Spanish UI key: ${k}`);
-    assert.equal(vars(i18n.es[k]), vars(i18n.en[k]), `UI placeholders differ: ${k}`);
-  }
-  for (const k of esKeys) {
-    assert.ok(k in i18n.en, `extra Spanish UI key missing in English: ${k}`);
+  for (const lang of ['es', 'de']) {
+    for (const k of Object.keys(I18N.en)) {
+      assert.ok(k in I18N[lang], `missing ${lang} UI key: ${k}`);
+      assert.equal(vars(I18N[lang][k]), vars(I18N.en[k]), `UI placeholders differ: ${k}`);
+    }
+    for (const k of Object.keys(I18N[lang])) {
+      assert.ok(k in I18N.en, `extra ${lang} UI key missing in English: ${k}`);
+    }
   }
 });
 

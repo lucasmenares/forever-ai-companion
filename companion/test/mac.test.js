@@ -13,6 +13,7 @@ import { aesOpen, aesSeal, isSealed, revealSecrets, sealSecrets, setSecretProtec
 import { MAC_WOW_PROCESS, looksLikeFlavorDir, normalizeWowDir } from '../src/detect.js';
 import { bundlePath } from '../src/app/system.js';
 import { ROOT } from '../src/config.js';
+import { I18N, I18N_MAC } from '../src/app/ui/i18n/index.js';
 
 test('the terminal PATH is merged with the usual folders, without repeats', () => {
   assert.equal(mergePath('/usr/bin:/bin', '/opt/homebrew/bin:/usr/bin', ['/x', '/bin']), '/usr/bin:/bin:/opt/homebrew/bin:/x');
@@ -81,14 +82,12 @@ test('the app knows the macOS bundle it runs from', () => {
 });
 
 test('every macOS text of the app window replaces an existing one', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'src', 'app', 'ui.html'), 'utf8');
-  const keysOf = (block) => [...block.matchAll(/^\s*'([\w.]+)':/gm)].map((m) => m[1]);
-  const mac = html.slice(html.indexOf('const I18N_MAC = {'), html.indexOf('let isMacUI'));
-  const base = html.slice(html.indexOf('const I18N = {'), html.indexOf('const I18N_MAC = {'));
-  const baseKeys = new Set(keysOf(base));
-  const macKeys = keysOf(mac);
-  assert.ok(macKeys.length > 20);
-  for (const k of macKeys) assert.ok(baseKeys.has(k), `${k} exists in the Windows texts`);
+  for (const lang of ['en', 'es', 'de']) {
+    assert.ok(Object.keys(I18N_MAC[lang]).length > 20, `${lang} overlay`);
+    for (const k of Object.keys(I18N_MAC[lang])) {
+      assert.ok(k in I18N[lang], `${k} exists in the ${lang} texts`);
+    }
+  }
 });
 
 test('the macOS native sources compile', { skip: process.platform !== 'darwin' || !hasSwift() }, () => {

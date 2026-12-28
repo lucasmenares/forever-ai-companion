@@ -27,6 +27,27 @@ export function uiHtml() {
   return fs.readFileSync(path.join(ROOT, 'src', 'app', 'ui.html'), 'utf8');
 }
 
+// The window's stylesheet and module scripts: exact routes, so a request can
+// never name a file.
+const UI_ASSETS = {
+  '/ui/ui.css': ['ui/ui.css', 'text/css; charset=utf-8'],
+  '/ui/app.js': ['ui/app.js', 'text/javascript; charset=utf-8'],
+  '/ui/i18n/index.js': ['ui/i18n/index.js', 'text/javascript; charset=utf-8'],
+  '/ui/i18n/en.js': ['ui/i18n/en.js', 'text/javascript; charset=utf-8'],
+  '/ui/i18n/es.js': ['ui/i18n/es.js', 'text/javascript; charset=utf-8'],
+  '/ui/i18n/de.js': ['ui/i18n/de.js', 'text/javascript; charset=utf-8'],
+  '/ui/i18n/mac.js': ['ui/i18n/mac.js', 'text/javascript; charset=utf-8'],
+};
+
+// { route -> { data, type } }, read once at startup like uiHtml().
+export function uiAssets() {
+  const out = {};
+  for (const [route, [rel, type]] of Object.entries(UI_ASSETS)) {
+    out[route] = { type, data: fs.readFileSync(path.join(ROOT, 'src', 'app', rel), 'utf8') };
+  }
+  return out;
+}
+
 export function sampleContext() {
   return JSON.parse(fs.readFileSync(path.join(ROOT, 'sample', 'sample-context.json'), 'utf8'));
 }

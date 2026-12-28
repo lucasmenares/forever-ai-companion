@@ -1,10 +1,9 @@
 // Every source file parses, including the ones no other test imports
-// (app/main.js, controller.js) and the window's script: a typo there would
+// (app/main.js, controller.js) and the window's modules: a typo there would
 // otherwise only show up when building the exe.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -25,12 +24,17 @@ test('every JavaScript file parses', () => {
   }
 });
 
-test("the app window's script parses", (t) => {
+test("the app window's scripts parse and its references resolve", async () => {
   const html = fs.readFileSync(path.join(root, 'src', 'app', 'ui.html'), 'utf8');
-  const script = /<script>([\s\S]*)<\/script>/.exec(html)[1];
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'faic-ui-')), 'ui.js');
-  t.after(() => fs.rmSync(path.dirname(file), { recursive: true, force: true }));
-  fs.writeFileSync(file, script);
-  const r = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
+  assert.match(html, /<script type="module" src="\/ui\/app\.js"><\/script>/);
+  assert.ok(!/<script>/.test(html), 'no inline scripts');
+  const refs = [...html.matchAll(/(?:href|src)="(\/ui\/[^"]+)"/g)].map((m) => m[1]);
+  assert.ok(refs.length >= 2, 'the page links style and script');
+  for (const ref of refs) {
+    const file = path.join(root, 'src', 'app', ...ref.slice(1).split('/'));
+    assert.ok(fs.existsSync(file), `${ref} exists`);
+  }
+  // The walk above only --checks these as files; importing proves the module
+  // wiring (the i18n re-exports) is valid.
+  await import('../src/app/ui/i18n/index.js');
 });

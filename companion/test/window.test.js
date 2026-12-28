@@ -56,3 +56,28 @@ test('the window icon is served', async () => {
   assert.equal(Buffer.from(await r.arrayBuffer()).subarray(1, 4).toString(), 'PNG');
   server.close();
 });
+
+test('the window style and scripts come from the fixed asset map', async () => {
+  const server = createServer({ status: async () => ({}) });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const routes = [
+    ['/ui/ui.css', 'text/css'],
+    ['/ui/app.js', 'text/javascript'],
+    ['/ui/i18n/index.js', 'text/javascript'],
+    ['/ui/i18n/en.js', 'text/javascript'],
+    ['/ui/i18n/es.js', 'text/javascript'],
+    ['/ui/i18n/de.js', 'text/javascript'],
+    ['/ui/i18n/mac.js', 'text/javascript'],
+  ];
+  for (const [route, type] of routes) {
+    const r = await fetch(base + route);
+    assert.equal(r.status, 200, route);
+    assert.match(r.headers.get('content-type') || '', new RegExp(type), route);
+    assert.ok((await r.text()).length > 0, `${route} not empty`);
+  }
+  // Only the mapped routes answer: nothing can name a file on disk.
+  assert.equal((await fetch(base + '/ui/nope.js')).status, 404);
+  assert.equal((await fetch(base + '/ui/../src/app/server.js')).status, 404);
+  server.close();
+});
