@@ -13,7 +13,7 @@ try {
     cfg = saveConfig({ wowDir: dir }); // remember it for `npm start`
   }
   install(cfg, { wowDir: resolveWowDir(cfg) });
-  console.log('IMPORTANTE: cierra WoW por completo y vuelve a abrirlo (un /reload no basta).');
+  console.log('IMPORTANT: fully close WoW and reopen it (a /reload is not enough).');
 } catch (e) {
   console.error(`Error: ${e.message}`);
   process.exit(1);

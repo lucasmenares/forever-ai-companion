@@ -106,7 +106,7 @@ namespace ForeverAICompanion.Tts
 
         public Engine()
         {
-            Log("voz cargada (" + (IntPtr.Size * 8) + " bits)");
+            Log("voice loaded (" + (IntPtr.Size * 8) + " bits)");
         }
 
         public int SetObjectToken(IntPtr pToken)
@@ -127,7 +127,7 @@ namespace ForeverAICompanion.Tts
         // 16 kHz, 16-bit, mono PCM (we never write any audio anyway).
         public int GetOutputFormat(IntPtr pTargetFmtId, IntPtr pTargetWaveFormatEx, out Guid pOutputFormatId, out IntPtr ppCoMemOutputWaveFormatEx)
         {
-            Log("formato de salida pedido");
+            Log("output format requested");
             pOutputFormatId = WaveFormatEx;
             IntPtr wfx = Marshal.AllocCoTaskMem(18);
             Marshal.WriteInt16(wfx, 0, 1);        // wFormatTag = PCM
@@ -168,13 +168,13 @@ namespace ForeverAICompanion.Tts
                 string all = sb.ToString();
                 // Someone else's text: not ours to keep, not even in the log.
                 if (!IsOurs(all)) return 0;
-                Log("mensaje recibido: " + all.Length + " caracteres");
+                Log("message received: " + all.Length + " characters");
                 Deliver(all);
             }
             catch (Exception e)
             {
                 // Never break the game's speech pipeline.
-                Log("error en Speak: " + e.Message);
+                Log("error in Speak: " + e.Message);
             }
             return 0;
         }
@@ -185,7 +185,7 @@ namespace ForeverAICompanion.Tts
             string dir = SafeDir(Path.Combine(DataDir(), "tts-inbox"));
             if (dir == null)
             {
-                Log("carpeta de entrada rechazada (es un enlace)");
+                Log("inbox folder rejected (it is a link)");
                 return;
             }
             string name = DateTime.UtcNow.Ticks.ToString("D20") + "-" + Interlocked.Increment(ref counter).ToString("D6");

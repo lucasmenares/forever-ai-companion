@@ -117,7 +117,7 @@ export function createServer(controller, {
       }
       send(404, { error: 'not found' });
     } catch (e) {
-      log(`Error en ${req.url}: ${e.message}`);
+      log(`Error handling ${req.url}: ${e.message}`);
       send(400, { error: e.message });
     }
   });

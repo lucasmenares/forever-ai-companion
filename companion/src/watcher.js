@@ -137,8 +137,8 @@ export async function handleRequest(req, {
     (req.chat?.title ? ` · chat «${req.chat.title}»` : '');
   log(`Question from ${who}${req.assistant ? ` for ${req.assistant}` : ''}: ${req.question}`);
   if (req.context && typeof req.context === 'object') {
-    log(`Secciones enviadas: ${sentNow.filter((k) => k !== 'diagnostics').join(', ') || '(ninguna)'}` +
-      ` · sin cambios: ${Object.keys(req.same || {}).join(', ') || '(ninguna)'}`);
+    log(`Sections sent: ${sentNow.filter((k) => k !== 'diagnostics').join(', ') || '(none)'}` +
+      ` · unchanged: ${Object.keys(req.same || {}).join(', ') || '(none)'}`);
     if (diagnostics) {
       log(`Sections with errors in the game: ${JSON.stringify(diagnostics)}`);
     }
@@ -152,10 +152,10 @@ export async function handleRequest(req, {
     // first asks the app to start watching the game's files (probeStart).
     const { text, model, usage } = req.probeStart && probeMonitor
       ? (probeMonitor.activate(), {
-        text: runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () => t('probeRecording')), model: 'prueba de canales',
+        text: runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () => t('probeRecording')), model: 'channel test',
       })
       : req.probe && probeMonitor
-      ? { ...(await probeReport(req.probe, probeMonitor)), model: 'prueba de canales' }
+      ? { ...(await probeReport(req.probe, probeMonitor)), model: 'channel test' }
       : await runInLang(playerLang({ lang: req.lang, client: req.context?.client }), () =>
         askWithRetries(
           () => ask(
@@ -179,7 +179,7 @@ export async function handleRequest(req, {
     // Tokens the answer used, shown in the game under the answer.
     if (usage) answer.tokens = { i: usage.input, c: usage.cached, o: usage.output };
     const spent = usage ? `, ${usage.input + usage.output} tokens (${usage.input} read, ${usage.cached} cached, ${usage.output} written)` : '';
-    log(`Respuesta (${model}, ${((Date.now() - started) / 1000).toFixed(1)} s${spent}):\n${answer.answer}`);
+    log(`Answer (${model}, ${((Date.now() - started) / 1000).toFixed(1)} s${spent}):\n${answer.answer}`);
   } catch (e) {
     answer = { id: req.id, ok: false, answer: `Error: ${e.message}` };
     log(`Error: ${e.message}`);
@@ -299,7 +299,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
         } catch (e) {
           if (e instanceof GridUnreadableError && img.attempt >= 3) {
             doneSeqs.add(img.seq);
-            log(`Franja ilegible: ${e.message}`);
+            log(`Unreadable strip: ${e.message}`);
             reportFailure(t('unreadableScreen'));
           }
           return;
@@ -348,7 +348,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
         try {
           req = readRequest(file);
         } catch (e) {
-          log(`Captura ${name}: ${e.message}`);
+          log(`Screenshot ${name}: ${e.message}`);
           seen.add(name);
           if (e instanceof GridUnreadableError) {
             fs.rmSync(file, { force: true });
