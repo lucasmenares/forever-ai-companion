@@ -29,7 +29,6 @@ local function titleFrom(text)
   local cut = text:sub(1, 36):gsub("[\192-\255][\128-\191]*$", "")
   return cut .. "…"
 end
-Chats.TitleFrom = titleFrom
 
 function Chats:Init()
   local db = ns.db

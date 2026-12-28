@@ -110,7 +110,6 @@ local function withLinks(s)
   out[#out + 1] = escape(s:sub(pos))
   return table.concat(out)
 end
-UI.WithLinks = withLinks
 
 -- Items in the AI's answers: it writes {{item:ID|Name}} for items it saw in
 -- the character data, and they become real item links (color, tooltip, click).
@@ -572,7 +571,6 @@ local function shortNumber(n)
   s = s:gsub("%.0([kM])", "%1")
   return (s:gsub("%.", L.DECIMAL))
 end
-UI.ShortNumber = shortNumber
 
 -- 18234 -> "18,234" ("18.234" in Spanish).
 local function longNumber(n)

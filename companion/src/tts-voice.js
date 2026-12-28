@@ -373,12 +373,3 @@ export function machineEngineVerdict(engine, { sourceHash, readMarker }) {
 export async function isLegacyEngineRegistered() {
   return (await registeredEngines()).some(isLegacyEngine);
 }
-
-export async function isVoiceInstalled() {
-  try {
-    await run('reg.exe', ['query', TOKEN_KEY]);
-    return true;
-  } catch {
-    return false;
-  }
-}

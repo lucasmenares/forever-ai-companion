@@ -235,7 +235,6 @@ local function macroIndex(name)
   local ok, i = pcall(GetMacroIndexByName, name)
   if ok and type(i) == "number" and i > 0 then return i end
 end
-Macros.MacroIndex = macroIndex
 
 local function inCombat()
   local ok, v = pcall(function()
