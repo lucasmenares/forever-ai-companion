@@ -1,75 +1,18 @@
-// macOS port: the channel to the native app, the silent voice's registration,
-// the Keychain-encrypted keys, finding the game, and the native sources.
+// macOS port: the silent voice's registration, the Keychain-encrypted keys,
+// finding the game, bundle path detection, macOS UI strings, and the Swift
+// native helper / voice extension sources.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PassThrough } from 'node:stream';
 import { execFileSync } from 'node:child_process';
-import { PREFIX, startShellChannel } from '../src/mac-shell.js';
 import { mergePath } from '../src/mac-path.js';
 import { parsePluginkit } from '../src/mac-voice.js';
 import { aesOpen, aesSeal, isSealed, revealSecrets, sealSecrets, setSecretProtector } from '../src/secrets.js';
 import { MAC_WOW_PROCESS, looksLikeFlavorDir, normalizeWowDir } from '../src/detect.js';
 import { bundlePath } from '../src/app/system.js';
 import { ROOT } from '../src/config.js';
-
-function channel(handlers = {}) {
-  const input = new PassThrough();
-  const output = new PassThrough();
-  const sent = [];
-  output.on('data', (d) => sent.push(...String(d).split('\n').filter(Boolean)));
-  const ch = startShellChannel({ input, output, ...handlers });
-  return { ch, input, sent };
-}
-const tick = () => new Promise((r) => setTimeout(r, 20));
-
-test('the native app and the service talk line by line', async () => {
-  const calls = [];
-  const { ch, input, sent } = channel({
-    onOpen: () => calls.push('open'),
-    onClosed: () => calls.push('closed'),
-    onChoice: (c, r) => calls.push(`choice:${c}:${r}`),
-    onQuit: () => calls.push('quit'),
-  });
-  await tick();
-  assert.ok(sent[0].startsWith(`${PREFIX}texts `), 'the texts go first, in the app language');
-  ch.notify('Title\nwith newline', 'Body\twith tab');
-  ch.ask();
-  await tick();
-  assert.ok(sent.includes(`${PREFIX}notify Title with newline\tBody with tab`));
-  assert.ok(sent.includes(`${PREFIX}ask`));
-  input.write('open\nclosed\nchoice tray 1\n');
-  await tick();
-  assert.deepEqual(calls, ['open', 'closed', 'choice:tray:true']);
-
-  // A dialog: the answer comes back with its id, base64.
-  const picked = ch.request('pick-folder', 'Choose the folder');
-  await tick();
-  const ask = sent.find((l) => l.startsWith(`${PREFIX}pick-folder `)).split(' ');
-  assert.equal(Buffer.from(ask[3], 'base64').toString(), 'Choose the folder');
-  input.write(`picked ${ask[2]} ${Buffer.from('/Applications/World of Warcraft').toString('base64')}\n`);
-  assert.equal(await picked, '/Applications/World of Warcraft');
-  const cancelled = ch.request('pick-file', 'x');
-  await tick();
-  const id = sent.filter((l) => l.startsWith(`${PREFIX}pick-file `)).pop().split(' ')[2];
-  input.write(`picked ${id} -\n`);
-  assert.equal(await cancelled, null);
-
-  // The app went away: the service quits with it.
-  input.end();
-  await tick();
-  assert.equal(calls.at(-1), 'quit');
-});
-
-test('stopping the channel on purpose does not count as the app quitting', async () => {
-  const calls = [];
-  const { ch } = channel({ onQuit: () => calls.push('quit') });
-  ch.stop();
-  await tick();
-  assert.deepEqual(calls, []);
-});
 
 test('the terminal PATH is merged with the usual folders, without repeats', () => {
   assert.equal(mergePath('/usr/bin:/bin', '/opt/homebrew/bin:/usr/bin', ['/x', '/bin']), '/usr/bin:/bin:/opt/homebrew/bin:/x');
@@ -131,8 +74,8 @@ test('macOS: the game is found in its app folder, and seen running', () => {
   }
 });
 
-test('the service knows the app bundle it runs from', () => {
-  assert.equal(bundlePath('/Users/me/Applications/Forever AI Companion.app/Contents/MacOS/ForeverAICompanionService'),
+test('the app knows the macOS bundle it runs from', () => {
+  assert.equal(bundlePath('/Users/me/Applications/Forever AI Companion.app/Contents/MacOS/Forever AI Companion'),
     '/Users/me/Applications/Forever AI Companion.app');
   assert.equal(bundlePath('/usr/local/bin/node'), null);
 });

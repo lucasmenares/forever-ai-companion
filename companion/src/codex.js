@@ -520,6 +520,11 @@ export function codexArgs(c, { instructionsFile, outFile, workDir, webSearch = f
       '-c', `mcp_servers.${MCP_SERVER_NAME}.command=${tomlLiteral(mcp.command)}`,
       '-c', `mcp_servers.${MCP_SERVER_NAME}.args=[${mcp.args.map(tomlLiteral).join(',')}]`,
     );
+    if (mcp.env) {
+      for (const [k, v] of Object.entries(mcp.env)) {
+        args.push('-c', `mcp_servers.${MCP_SERVER_NAME}.env.${k}=${tomlLiteral(String(v))}`);
+      }
+    }
   }
   if (c.effort) args.push('-c', `model_reasoning_effort=${tomlLiteral(c.effort)}`);
   if (c.model && c.model !== 'default') args.push('--model', c.model);

@@ -1,32 +1,23 @@
-// Entry point of ForeverAICompanion.exe (and of `npm run app` in development).
+// Entry point of the Forever AI Companion Electron app (and child helper modes).
 //
-// Double-clicking the downloaded exe:
-//   1. copies itself to %LOCALAPPDATA%\Programs\ForeverAICompanion and creates
-//      Start menu + desktop shortcuts (closing an older running version first);
-//   2. starts the background service and opens the setup window.
-// Running it again just reopens the window of the instance already running.
-// `--background` (used by "start with Windows") starts without a window.
+// Child modes (--context-mcp-server, --refresh-game-db) run before importing
+// Electron so `ELECTRON_RUN_AS_NODE=1` executes them as pure Node with zero
+// GUI startup overhead.
 //
-// macOS: this program is the service inside "Forever AI Companion.app",
-// started by the bundle's native part (macos/App.swift), which is the app
-// window and the menu bar icon (see mac-shell.js). Opened from anywhere but
-// Applications (the Downloads folder, a zip), the app copies itself to
-// ~/Applications and starts from there.
-//
-// Updating from before the rename (see config.LEGACY_NAME) also moves the data
-// folder, the install folder, shortcuts and "start with Windows" to the
-// current names (see migrateFromPreviousName below and ../migrate.js).
+// Desktop mode:
+//   - single-instance lock via Electron (a second launch focuses the open window);
+//   - starts the local HTTP server, WoW watcher, and system tray / menu bar;
+//   - opens the native Electron BrowserWindow (unless `--background` / `--no-window`).
 import fs from 'node:fs';
 import path from 'node:path';
 import { LEGACY_NAME, env, envVar } from '../config.js';
-import { createController, VERSION } from './controller.js';
-import { createServer, findRunning, findRunningInstance, listen, quitRunningInstance } from './server.js';
+import { createController } from './controller.js';
+import { createServer, findRunning, listen, quitRunningInstance } from './server.js';
 import * as sys from './system.js';
-import { appIconIco, trayCsSource } from '../assets.js';
-import { ensureTrayExe, startTray } from '../tray.js';
-import { startShellChannel } from '../mac-shell.js';
+import { appIconIco, appIconPng } from '../assets.js';
+import { createElectronShell } from './electron-shell.js';
 import { fixMacPath } from '../mac-path.js';
-import { err, t } from '../i18n.js';
+import { t } from '../i18n.js';
 import { migrateDataDir, removeLegacyInstallDir, tidyLegacyDataDir } from '../migrate.js';
 import { isLegacyEngineRegistered, isLegacyVoiceVisible } from '../tts-voice.js';
 import { maybeRunContextMcpServer } from '../mcp.js';
@@ -34,7 +25,7 @@ import { maybeRunGameDbRefresh } from '../game-db.js';
 import { sweepSandbox } from '../providers.js';
 
 const args = process.argv.slice(2);
-// --background: started with Windows, no window. --no-window: for testing.
+// --background: started with Windows/macOS login, no window. --no-window: for testing.
 const background = args.includes('--background') || args.includes('--no-window');
 
 const LOG_FILE = 'forever-ai-companion.log';
@@ -51,53 +42,8 @@ function makeLogger() {
   };
 }
 
-// macOS: the bundle is copied to ~/Applications and opened from there.
-async function selfInstallMac(log) {
-  const bundle = sys.bundlePath();
-  if (!bundle || sys.isInstalledBundle(bundle)) return false;
-  const target = sys.installedBundle();
-  const running = await findRunningInstance();
-  if (running) await quitRunningInstance(running);
-  fs.mkdirSync(sys.installDir(), { recursive: true });
-  try {
-    await sys.copyBundle(bundle, target);
-  } catch (e) {
-    throw err('installFailed', { target, error: e.message });
-  }
-  log(`Installed in ${target}`);
-  sys.relaunch(target, args);
-  return true;
-}
-
-async function selfInstall(log) {
-  if (sys.isMac) return selfInstallMac(log);
-  const target = sys.installedExe();
-  if (sys.samePath(process.execPath, target)) return false;
-  // Updating: close the version that is running from the install folder.
-  const running = await findRunningInstance();
-  if (running) await quitRunningInstance(running);
-  fs.mkdirSync(sys.installDir(), { recursive: true });
-  let lastError;
-  for (let i = 0; i < 10; i++) {
-    try {
-      fs.copyFileSync(process.execPath, target);
-      lastError = null;
-      break;
-    } catch (e) {
-      lastError = e;
-      await new Promise((r) => setTimeout(r, 500));
-    }
-  }
-  if (lastError) throw err('installFailed', { target, error: lastError.message });
-  await sys.createShortcuts(target).catch((e) => log(`Could not create shortcuts: ${e.message}`));
-  log(`Installed in ${target}`);
-  sys.relaunch(target, args);
-  return true;
-}
-
 // Moves the data folder from before the rename (API keys, settings, chats
-// state) to the current one, before anything is written there. A copy of the
-// app from then may be running with files open in it: it is closed first.
+// state) to the current one, before anything is written there.
 async function migrateDataFolder() {
   const oldDir = sys.legacyAppDataDir();
   if (!fs.existsSync(oldDir)) return 'none';
@@ -106,16 +52,11 @@ async function migrateDataFolder() {
   try {
     return migrateDataDir(oldDir, env.dataDir);
   } catch (e) {
-    return `failed (${e.message})`; // the old folder is untouched: retried next start
+    return `failed (${e.message})`;
   }
 }
 
-// Leftovers from before the rename, once the app runs from its current folder:
-// the old install folder (its exe, the tray helper...) and what the old silent
-// voice recreates in the old data folder. While Windows still has the voice
-// registered with the old DLL (until the player clicks "Update invisible
-// sending"), that DLL is kept so invisible sending keeps working. Files in use
-// stay and are retried on a later start.
+// Leftovers from before the rename (old install folder / old voice inbox).
 async function cleanUpPreviousName(log) {
   const oldInstall = sys.legacyInstallDir();
   const oldData = sys.legacyAppDataDir();
@@ -131,24 +72,40 @@ async function cleanUpPreviousName(log) {
   return true;
 }
 
-let serverUrl = null;
-
-// Asks a running copy of the app to show its window.
-async function showRunningWindow(url) {
-  try {
-    await fetch(`${url}api/show-window`, {
-      method: 'POST', headers: { 'x-forever-ai-companion': '1' }, signal: AbortSignal.timeout(2000),
-    });
-  } catch { /* an older copy: nothing else to do */ }
-}
-
 async function main() {
-  // One-shot child modes run before any app logic (self-install, single-instance,
-  // window). Placed inside main() rather than top-level await so esbuild CJS bundling works.
+  // One-shot child modes run before any Electron/app logic.
   if (await maybeRunContextMcpServer()) process.exit(0);
   if (await maybeRunGameDbRefresh()) process.exit(0);
 
+  const electron = await import('electron');
+  const { app } = electron;
+  sys.setElectron(electron);
+
+  // Keep Chromium's cache/profile in LocalAppData (or under FAIC_DATA_DIR for
+  // isolated tests) instead of roaming %APPDATA%\ForeverAICompanion.
   const dataOverride = envVar('DATA_DIR');
+  const chromiumDir = dataOverride
+    ? path.join(dataOverride, 'electron')
+    : path.join(sys.localDataDir(), 'electron');
+  fs.mkdirSync(chromiumDir, { recursive: true });
+  app.setPath('userData', chromiumDir);
+
+  if (sys.isWindows) app.setAppUserModelId('io.github.lucasmenares.ForeverAICompanion');
+
+  // Single instance lock: a second launch focuses the running window instead.
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+
+  // Keep running in the tray / menu bar when the window closes.
+  app.on('window-all-closed', () => {});
+
+  await app.whenReady();
+
+  // macOS: launch as menu bar accessory (no Dock icon until a window opens).
+  if (sys.isMac) app.dock?.hide();
+
   if (sys.isPackaged()) env.dataDir = sys.appDataDir();
   if (dataOverride) env.dataDir = dataOverride;
   const dataMigration = sys.isPackaged() && !dataOverride ? await migrateDataFolder() : 'none';
@@ -156,162 +113,118 @@ async function main() {
   const log = makeLogger();
   if (dataMigration !== 'none') log(`Data folder of the previous name (${LEGACY_NAME}): ${dataMigration}.`);
 
-  // macOS: started by the app's native part (the menu bar icon and the window).
-  let shell = null;
-  let onShellQuit = () => process.exit(0);
-  let onShellChoice = () => {};
-  let onShellClosed = () => {};
-  if (sys.isMac && envVar('SHELL')) {
-    shell = startShellChannel({
-      log,
-      onOpen: () => sys.openWindow(serverUrl),
-      onQuit: () => onShellQuit(),
-      onChoice: (choice, remember) => onShellChoice(choice, remember),
-      onClosed: () => onShellClosed(),
-    });
-    sys.setShell(shell);
-  }
-  const exit = (code = 0) => { shell?.stop(); setTimeout(() => process.exit(code), 100); };
   if (sys.isMac) await fixMacPath(log);
 
-  if (sys.isPackaged() && (sys.isWindows || sys.isMac) && !args.includes('--no-install')) {
-    if (await selfInstall(log)) return exit(0);
-  }
-
-  // Windows: the app's own WebView2 window (win-host.js). Set up before the
-  // running-copy check because that path shows a window too.
-  if (sys.isWindows && envVar('WIN_HOST') !== '0') {
-    try {
-      const wh = await import('../win-host.js');
-      if (wh.sourcesReady() && await wh.runtimeInstalled()) {
-        const icoPath = path.join(env.dataDir, 'app.ico');
-        fs.writeFileSync(icoPath, appIconIco());
-        const exe = await wh.ensureHostExe({ dir: env.dataDir, icoPath });
-        sys.setWinHost({ open: (u) => wh.open({ exe, url: u, title: sys.DISPLAY_NAME, icon: icoPath, userDataDir: path.join(env.dataDir, 'webview'), log }) });
-        log('App window: WebView2 host.');
-      } else log('App window: WebView2 not available. Using the browser window.');
-    } catch (e) {
-      log(`App window: ${e.message} Using the browser window.`);
-    }
-  }
-
+  // If a pre-Electron / legacy instance is already running on our port, replace it.
   const running = await findRunning();
-  if (running?.legacy) {
-    // A copy from before the rename (e.g. started by its old shortcut): replace it.
+  if (running) {
     await quitRunningInstance(running.url);
-  } else if (running) {
-    if (!background) {
-      // macOS: the running copy shows its own window.
-      if (sys.isMac) await showRunningWindow(running.url);
-      else sys.openWindow(running.url);
-    }
-    return exit(0);
   }
 
-  // Running from the install folder: move shortcuts and "start with Windows"
-  // to this exe, and clean up what the previous name left behind.
-  if (sys.isPackaged() && sys.isWindows && sys.samePath(process.execPath, sys.installedExe())) {
-    if (!sys.isSandbox()) await cleanUpPreviousName(log).catch((e) => log(`Cleaning up the previous name: ${e.message}`));
-    if (await sys.getAutostart()) await sys.setAutostart(true).catch((e) => log(`Start with Windows: ${e.message}`));
-    // First run of a new version: fresh shortcuts so Windows shows the current
-    // icon (and, coming from before the rename, they point to this exe).
-    const marker = path.join(env.dataDir, 'installed-version');
-    let seen = null;
-    try { seen = fs.readFileSync(marker, 'utf8').trim(); } catch { /* first run */ }
-    if (seen !== VERSION) {
-      await sys.createShortcuts(sys.installedExe()).catch((e) => log(`Shortcuts: ${e.message}`));
-      try { fs.writeFileSync(marker, VERSION); } catch { /* ignore */ }
-    }
+  if (sys.isPackaged() && sys.isWindows && !sys.isSandbox()) {
+    await cleanUpPreviousName(log).catch((e) => log(`Cleaning up the previous name: ${e.message}`));
   }
 
-  // After the single-instance checks: a running copy's live files must survive.
+  // After single-instance checks: a running copy's live files must survive.
   sweepSandbox();
 
-  let tray = null;
-  // A newer version on GitHub: a notice next to the clock (click opens the window).
-  const controller = createController({
-    log,
-    onUpdateAvailable: (version) => tray?.notify(t('updateNoticeTitle', { version }), t('updateNoticeText')),
-    onQuit: () => quit(),
-  });
+  let serverUrl = null;
+  let shell = null;
   let quitting = false;
+
   const quit = () => {
     if (quitting) return;
     quitting = true;
     controller.stop();
-    tray?.stop();
+    shell?.stop();
     log('Forever AI Companion closed.');
-    setTimeout(() => process.exit(0), 150); // lets the tray icon go away first
+    setTimeout(() => app.exit(0), 150);
   };
-  // Closing the window: ask, keep running next to the clock, or quit.
+
+  const controller = createController({
+    log,
+    onUpdateAvailable: (version) => shell?.notify(t('updateNoticeTitle', { version }), t('updateNoticeText')),
+    onQuit: () => quit(),
+  });
+
+  // Closing the window: ask, keep running in the tray/menu bar, or quit.
   let remindedTray = false;
   const onWindowClosed = () => {
-    if (!tray) return; // no tray icon: keep running as before
+    if (!shell?.hasTray()) return;
     const action = controller.closeAction();
     if (action === 'quit') return quit();
     if (action === 'tray') {
-      if (!remindedTray) tray.balloon(t('trayClickHint'));
+      if (!remindedTray) shell.balloon(t('trayClickHint'));
       remindedTray = true;
       return;
     }
-    tray.ask();
+    shell.ask();
   };
-  const server = createServer(controller, { onQuit: quit, onWindowClosed, onShowWindow: () => sys.openWindow(serverUrl), log });
-  const port = await listen(server);
-  const url = `http://127.0.0.1:${port}/`;
-  serverUrl = url;
-  log(`Forever AI Companion ${background ? 'running in the background' : 'open'}: ${url}`);
 
-  // macOS: the native app is the menu bar icon and the window.
-  if (shell) {
-    tray = shell;
-    shell.send(`url ${url}`);
-    onShellQuit = quit;
-    onShellClosed = onWindowClosed;
-    onShellChoice = (choice, remember) => {
+  const icoPath = path.join(chromiumDir, 'app.ico');
+  try { fs.writeFileSync(icoPath, appIconIco()); } catch { /* ignore */ }
+
+  shell = createElectronShell({
+    electron,
+    appName: sys.DISPLAY_NAME,
+    boundsDir: chromiumDir,
+    iconIcoPath: icoPath,
+    iconPngBuffer: appIconPng(),
+    onOpen: () => sys.openWindow(serverUrl),
+    onQuit: quit,
+    onChoice: (choice, remember) => {
       if (remember) { try { controller.setCloseAction({ action: choice }); } catch (e) { log(e.message); } }
       if (choice === 'quit') quit();
       else remindedTray = true;
-    };
-    controller.setTrayReady(true);
-  }
-  if (!background) sys.openWindow(url);
+    },
+    onWindowClosed,
+    log,
+  });
+  sys.setShell(shell);
 
-  // Icon next to the Windows clock.
-  if (sys.isWindows && !args.includes('--no-tray')) {
-    try {
-      const ico = path.join(env.dataDir, 'app.ico');
-      fs.writeFileSync(ico, appIconIco());
-      const exe = await ensureTrayExe({ source: trayCsSource(), dir: sys.isPackaged() ? sys.installDir() : env.dataDir, icoPath: ico });
-      tray = startTray({
-        exe, icoPath: ico, log,
-        onOpen: () => sys.openWindow(url),
-        onQuit: quit,
-        onChoice: (choice, remember) => {
-          if (remember) { try { controller.setCloseAction({ action: choice }); } catch (e) { log(e.message); } }
-          if (choice === 'quit') quit();
-          else remindedTray = true;
-        },
-      });
-      controller.setTrayReady(Boolean(tray));
-      // Invisible sending set up by an older version: it keeps working, but it
-      // should move to the protected folder (one Windows prompt). A notice next
-      // to the clock, so players who never open the window find out too.
-      if (tray) {
-        setTimeout(() => {
-          controller.voiceStatus()
-            .then((v) => { if (v?.legacy) tray.notify(t('voiceUpdateNoticeTitle'), t('voiceUpdateNoticeText')); })
-            .catch(() => {});
-        }, 8000);
-      }
-    } catch (e) {
-      log(`Tray icon: ${e.message}`);
+  app.on('second-instance', (_event, argv) => {
+    if (!argv.includes('--background') && !argv.includes('--no-window')) {
+      sys.openWindow(serverUrl);
+    }
+  });
+  app.on('activate', () => {
+    if (serverUrl) sys.openWindow(serverUrl);
+  });
+  app.on('before-quit', () => {
+    if (!quitting) {
+      quitting = true;
+      controller.stop();
+      shell?.stop();
+    }
+  });
+
+  const server = createServer(controller, {
+    onQuit: quit,
+    onWindowClosed,
+    onShowWindow: () => sys.openWindow(serverUrl),
+    log,
+  });
+  const port = await listen(server);
+  serverUrl = `http://127.0.0.1:${port}/`;
+  log(`Forever AI Companion ${background ? 'running in the background' : 'open'}: ${serverUrl}`);
+
+  if (!args.includes('--no-tray')) {
+    const tray = shell.startTray();
+    controller.setTrayReady(Boolean(tray));
+    if (sys.isWindows && tray) {
+      setTimeout(() => {
+        controller.voiceStatus()
+          .then((v) => { if (v?.legacy) shell.notify(t('voiceUpdateNoticeTitle'), t('voiceUpdateNoticeText')); })
+          .catch(() => {});
+      }, 8000);
     }
   }
+
+  // macOS: detect launch-as-login-item so we stay hidden in the menu bar.
+  const openedAtLogin = sys.isMac && app.getLoginItemSettings?.().wasOpenedAtLogin;
+  if (!background && !openedAtLogin) sys.openWindow(serverUrl);
 }
 
-// An error nobody caught would close the app without a trace: it goes to the
-// log first (the app keeps running for rejected promises).
 process.on('uncaughtException', (e) => {
   try { fs.appendFileSync(path.join(env.dataDir, LOG_FILE), `[${new Date().toLocaleString()}] [fatal] ${e?.stack || e}\n`); } catch { /* ignore */ }
   process.exit(1);
@@ -321,9 +234,8 @@ process.on('unhandledRejection', (e) => {
 });
 
 main().catch(async (e) => {
-  if (sys.isMac) sys.getShell()?.send(`alert ${Buffer.from(`${t('startFailed')}\n\n${e.message}`, 'utf8').toString('base64')}`);
   try { fs.appendFileSync(path.join(env.dataDir, LOG_FILE), `[fatal] ${e.stack || e}\n`); } catch { /* ignore */ }
-  if (sys.isPackaged() && !sys.getShell()) await sys.showError(`${t('startFailed')}\n\n${e.message}`);
+  if (sys.isPackaged()) await sys.showError(`${t('startFailed')}\n\n${e.message}`);
   else console.error(e);
   process.exit(1);
 });

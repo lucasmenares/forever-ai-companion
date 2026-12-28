@@ -1,15 +1,23 @@
-// Files the app needs at runtime. In development they are read from disk;
-// scripts/build.js replaces this whole module with embedded copies so the
-// packaged ForeverAICompanion.exe is self-contained.
+// Files the app needs at runtime. Works identically in development and inside
+// the packaged Electron app (app.asar + extraResources for the WoW addon).
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADDON_SRC, ROOT } from './config.js';
+import { ADDON_NAME, ADDON_SRC, ROOT } from './config.js';
+
+function addonSourceDir() {
+  if (process.resourcesPath) {
+    const packaged = path.join(process.resourcesPath, 'addon', ADDON_NAME);
+    if (fs.existsSync(packaged)) return packaged;
+  }
+  return ADDON_SRC;
+}
 
 // { "ForeverAICompanion.toc": "...", "Core.lua": "...", ... }
 export function addonFiles() {
+  const dir = addonSourceDir();
   const out = {};
-  for (const name of fs.readdirSync(ADDON_SRC)) {
-    const file = path.join(ADDON_SRC, name);
+  for (const name of fs.readdirSync(dir)) {
+    const file = path.join(dir, name);
     if (fs.statSync(file).isFile()) out[name] = fs.readFileSync(file, 'utf8');
   }
   return out;
@@ -33,18 +41,14 @@ export function knowledgeReadme() {
   return fs.readFileSync(path.join(ROOT, 'knowledge', 'README.md'), 'utf8');
 }
 
-// Icon shown in the app window (tab / taskbar) and its header.
+// Icon shown in the app window (tab / taskbar / menu bar) and its header.
 export function appIconPng() {
   return fs.readFileSync(path.join(ROOT, 'assets', 'icon-256.png'));
 }
 
-// Icon file for the program next to the clock (tray/Tray.cs).
+// Windows icon file (.ico) for the Electron window and system tray.
 export function appIconIco() {
   return fs.readFileSync(path.join(ROOT, 'assets', 'app.ico'));
-}
-
-export function trayCsSource() {
-  return fs.readFileSync(path.join(ROOT, 'tray', 'Tray.cs'), 'utf8');
 }
 
 // Built-in guides about WoW Forever for the AI (knowledge-builtin/): the base

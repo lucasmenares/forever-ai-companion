@@ -370,8 +370,8 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       return updater.check();
     },
 
-    // Downloads and verifies the new version, then runs it: it closes this
-    // app, replaces it and starts again in the background (the window reloads).
+    // Downloads and verifies the new version, then runs it: closes this app,
+    // replaces it and starts again in the background (the window reloads).
     async installUpdate() {
       if (!updater) throw err('updateUnsupported');
       const exe = await updater.download();
@@ -382,7 +382,8 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
         setTimeout(() => onQuit(), 300);
         return { restarting: true };
       }
-      sys.relaunch(exe, ['--background']);
+      sys.launchWindowsUpdate(exe, { targetDir: sys.installDir(), background: true });
+      setTimeout(() => onQuit(), 300);
       return { restarting: true };
     },
 
@@ -692,6 +693,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     // Removes everything this app created. The caller then exits.
     async uninstall() {
       this.stop();
+      sys.closeWindow();
       if (wowDirValid()) uninstallAddon(cfg, cfg.wowDir);
       if (sys.isWindows) await uninstallVoiceMachineWide(env.dataDir).catch((e) => log(e.message));
       if (sys.isMac) {
@@ -700,14 +702,15 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       }
       if (sys.isPackaged()) {
         await sys.setAutostart(false).catch(() => {});
-        await sys.removeShortcuts().catch(() => {});
       }
-      fs.rmSync(env.dataDir, { recursive: true, force: true });
+      try { fs.rmSync(env.dataDir, { recursive: true, force: true }); } catch { /* retried after exit */ }
       if (sys.isPackaged()) {
         // Leftovers of the project's previous name, if any.
         removeLegacyInstallDir(sys.legacyInstallDir());
         try { fs.rmSync(sys.legacyAppDataDir(), { recursive: true, force: true }); } catch { /* in use */ }
-        sys.scheduleSelfDelete(sys.installDir());
+        const extraDirs = [env.dataDir];
+        if (!sys.isSandbox()) extraDirs.push(sys.localDataDir());
+        sys.scheduleSelfDelete(sys.installDir(), { extraDirs });
       }
       return {};
     },
