@@ -22,9 +22,9 @@ try {
     throw new Error('The addon is not installed. Run first: npm run install-addon');
   }
   const knowledge = loadKnowledge();
-  log(`Forever AI Companion lista. Proveedor: ${cfg.provider}. WoW: ${wowDir}`);
-  if (knowledge) log(`Conocimiento cargado: ${knowledge.length} caracteres.`);
-  log('Esperando preguntas desde el juego... (Ctrl+C para salir)');
+  log(`Forever AI Companion ready. Provider: ${cfg.provider}. WoW: ${wowDir}`);
+  if (knowledge) log(`Knowledge loaded: ${knowledge.length} characters.`);
+  log('Waiting for questions from the game... (Ctrl+C to quit)');
   startWatcher({ cfg, wowDir, log });
 } catch (e) {
   console.error(`Error: ${e.message}`);

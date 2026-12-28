@@ -123,5 +123,5 @@ export function decodeTGA(buf) {
 export function decodeImage(buf, filename = '') {
   if (buf.subarray(0, 8).equals(PNG_SIG)) return decodePNG(buf);
   if (/\.tga$/i.test(filename)) return decodeTGA(buf);
-  throw new Error('Formato de captura no soportado (usa PNG o TGA)');
+  throw new Error('Unsupported image format (use PNG or TGA)');
 }

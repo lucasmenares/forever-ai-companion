@@ -21,7 +21,7 @@ const dataPlane = gated
 if (gated) console.log(`(context tools + Warcraft Wiki + glossary${clientWeb ? ' + web search' : ''} are on)\n`);
 else if (lookupOnly) console.log(`(Warcraft Wiki + glossary${clientWeb ? ' + web search' : ''} tools are on; character data stays inline)\n`);
 
-console.log(`Proveedor: ${cfg.provider}\nPregunta: ${question}\n`);
+console.log(`Provider: ${cfg.provider}\nQuestion: ${question}\n`);
 try {
   const { text, model } = await ask(
     cfg,
