@@ -97,6 +97,23 @@ export async function findWowDirs() {
   return [...found];
 }
 
+// The folder a caller outside the app (the CLI) should use: the configured
+// one when set, otherwise the best findWowDirs() result.
+export async function findWowDir(cfg) {
+  if (cfg.wowDir) {
+    if (!fs.existsSync(cfg.wowDir)) throw new Error(`The configured WoW folder does not exist: ${cfg.wowDir}`);
+    return cfg.wowDir;
+  }
+  const [dir] = await findWowDirs();
+  if (!dir) {
+    throw new Error(
+      'WoW Forever folder not found. Set "wowDir" in config.json ' +
+      '(the _forever_ folder that contains Interface and Screenshots).',
+    );
+  }
+  return dir;
+}
+
 const WOW_PROCESS = /^"wow[^"]*\.exe"/im;
 // macOS: the game's executable inside its app bundle.
 export const MAC_WOW_PROCESS = /World of Warcraft[^/\n]*\.app\/Contents\/MacOS\//i;
