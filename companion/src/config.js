@@ -239,36 +239,6 @@ export function saveConfig(patch, file = configFile()) {
   return loadConfig(file);
 }
 
-function candidateDirs() {
-  const out = [];
-  if (process.platform === 'win32') {
-    for (const drive of ['C', 'D', 'E', 'F']) {
-      for (const base of ['Program Files (x86)', 'Program Files', '', 'Games', 'Juegos']) {
-        out.push(path.join(`${drive}:\\`, base, 'World of Warcraft', '_forever_'));
-      }
-    }
-  } else if (process.platform === 'darwin') {
-    out.push('/Applications/World of Warcraft/_forever_');
-    out.push(path.join(os.homedir(), 'Applications', 'World of Warcraft', '_forever_'));
-  }
-  return out;
-}
-
-export function resolveWowDir(cfg) {
-  if (cfg.wowDir) {
-    if (!fs.existsSync(cfg.wowDir)) throw new Error(`The configured WoW folder does not exist: ${cfg.wowDir}`);
-    return cfg.wowDir;
-  }
-  const found = candidateDirs().find((d) => fs.existsSync(d));
-  if (!found) {
-    throw new Error(
-      'WoW Forever folder not found. Set "wowDir" in config.json ' +
-      '(the _forever_ folder that contains Interface and Screenshots).',
-    );
-  }
-  return found;
-}
-
 // `name`: the addon's folder name. legacy() gives the same paths for the addon
 // under the project's previous name (see install.js / inbox.js).
 export function wowPaths(wowDir, name = ADDON_NAME) {

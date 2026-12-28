@@ -1,6 +1,6 @@
 // Developer mode: npm run install-addon [-- --wow "C:\...\_forever_"]
-import { loadConfig, resolveWowDir, saveConfig } from '../src/config.js';
-import { normalizeWowDir } from '../src/detect.js';
+import { loadConfig, saveConfig } from '../src/config.js';
+import { findWowDir, normalizeWowDir } from '../src/detect.js';
 import { install } from '../src/install.js';
 
 try {
@@ -12,7 +12,7 @@ try {
     if (!dir) throw new Error(`WoW Forever not found in ${args[i + 1]}`);
     cfg = saveConfig({ wowDir: dir }); // remember it for `npm start`
   }
-  install(cfg, { wowDir: resolveWowDir(cfg) });
+  install(cfg, { wowDir: await findWowDir(cfg) });
   console.log('IMPORTANT: fully close WoW and reopen it (a /reload is not enough).');
 } catch (e) {
   console.error(`Error: ${e.message}`);
