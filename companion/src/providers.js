@@ -635,6 +635,7 @@ async function codex(cfg, system, messages, req, dataPlane = null) {
   const text = answer || parsed.text;
   if (!text.trim()) {
     if (parsed.error) {
+      if (isCodexSignedOut(parsed.error)) codexLogin = { ok: false, at: 0 };
       const f = codexFailure(parsed.error);
       throw err(f.key, f.vars);
     }

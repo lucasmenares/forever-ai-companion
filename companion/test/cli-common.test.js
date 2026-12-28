@@ -57,6 +57,9 @@ test('forEachJsonLine skips logs and broken lines in the stream', () => {
   const seen = [];
   forEachJsonLine(['  {"a":1}', 'WARNING: not json', '{broken', ' ', '{"b":2}'].join('\r\n'), (ev) => seen.push(ev));
   assert.deepEqual(seen, [{ a: 1 }, { b: 2 }]);
+  // Spinner output: a bare \r ends a line too (raw \r cannot sit inside a JSON string).
+  forEachJsonLine('Fetching models...\r{"c":3}\r', (ev) => seen.push(ev));
+  assert.deepEqual(seen.at(-1), { c: 3 });
   forEachJsonLine(null, () => assert.fail('nothing to see'));
 });
 
@@ -71,6 +74,21 @@ test('runCli reports code/stdout/stderr and never rejects', async () => {
 
   const slow = await runCli(process.execPath, ['-e', 'setTimeout(() => {}, 5000)'], { timeout: 300 });
   assert.notEqual(slow.code, 0, 'a timeout is a non-zero code');
+});
+
+test('runCli quotes arguments through a .cmd shim (the shell path)', { skip: !isWin }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-runcli-'));
+  try {
+    // %~2 hands back the second argument with its shell quotes removed.
+    const shim = path.join(dir, 'tool.cmd');
+    fs.writeFileSync(shim, '@echo %~2\r\n');
+    const spaced = 'C:\\Users\\John Smith\\system-1-2.txt';
+    const r = await runCli(shim, ['--file', spaced]);
+    assert.equal(r.code, 0);
+    assert.equal(String(r.stdout).trim(), spaced, 'cmd.exe does not split it at the space');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('pathDirs returns non-empty, deduplicated PATH entries', () => {

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { classify, firstExisting, forEachJsonLine, openLoginConsole, pathDirs, runCli } from './cli-common.js';
+import { classify, firstExisting, forEachJsonLine, openCliConsole, pathDirs, runCli } from './cli-common.js';
 import { MCP_SERVER_NAME } from './mcp.js';
 import { t } from './i18n.js';
 import { env } from './config.js';
@@ -468,7 +468,7 @@ export async function codexAuthStatus(bin) {
 }
 
 export function openCodexLogin(bin) {
-  openLoginConsole(t('consoleSignInChatGPT'), bin, 'login');
+  openCliConsole(t('consoleSignInChatGPT'), bin, 'login');
 }
 
 // Codex features that only matter to a coding agent. Unknown names are an

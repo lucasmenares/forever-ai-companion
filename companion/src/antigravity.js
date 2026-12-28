@@ -125,8 +125,7 @@ export function parseAntigravityAuthStatus(code, stdout, stderr) {
   const parsed = parseAntigravityModels(stdout);
   const models = parsed.length ? parsed : parseAntigravityModels(stderr);
   if (code === 0 && models.length > 0) return { loggedIn: true, models };
-  const text = `${stdout || ''}\n${stderr || ''}`;
-  if (/please sign in|authentication required|not (?:signed|logged) in|unauthori[sz]ed/i.test(text)) {
+  if (isAntigravitySignedOut(`${stdout || ''}\n${stderr || ''}`)) {
     return { loggedIn: false, models: [] };
   }
   return { loggedIn: false, models: [], error: t('antigravityStatusFailed') };
@@ -871,10 +870,8 @@ export function antigravityUsage(u) {
 }
 
 // Arms are Antigravity's own error phrases; the friendly text lives in i18n.
-const SIGNED_OUT = /authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i;
-
 const ANTIGRAVITY_FAILURE_ARMS = [
-  [SIGNED_OUT, 'antigravitySignedOut'],
+  [/authentication required|please sign in|not (?:signed|logged) in|log ?in required|\b401\b|unauthori[sz]ed/i, 'antigravitySignedOut'],
   [/usage limit|rate limit|weekly.*limit|\b429\b|quota|out of credits|exhausted|spend[- ]?cap/i, 'antigravityLimit'],
   [/invalid model|not recognized as a known model|model.*(?:not (?:supported|available|found|recognized)|does not exist)|access to model|not included in your plan/i, 'antigravityModel'],
 ];

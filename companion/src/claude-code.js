@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { firstExisting, openInstallerConsole, openLoginConsole, runCli } from './cli-common.js';
+import { firstExisting, openCliConsole, openInstallerConsole, runCli } from './cli-common.js';
 import { t } from './i18n.js';
 
 const isWin = process.platform === 'win32';
@@ -97,7 +97,7 @@ export async function authStatus(bin) {
 }
 
 export function openLogin(bin) {
-  openLoginConsole(t('consoleSignInClaude'), bin, 'auth login --claudeai');
+  openCliConsole(t('consoleSignInClaude'), bin, 'auth login --claudeai');
 }
 
 // Installs the official native build. If the desktop app's copy exists it can
@@ -105,7 +105,7 @@ export function openLogin(bin) {
 export function openInstall() {
   const bundled = desktopAppCopies()[0];
   if (bundled) {
-    openLoginConsole(t('consoleInstallClaude'), bundled, 'install');
+    openCliConsole(t('consoleInstallClaude'), bundled, 'install');
     return;
   }
   openInstallerConsole(t('consoleInstallClaude'), 'https://claude.ai');

@@ -32,7 +32,7 @@ export function shellQuote(args) {
 export function runCli(bin, args, { timeout = 20000, env = undefined } = {}) {
   return new Promise((resolve) => {
     const { file, shell } = spawnArgs(bin);
-    execFile(file, args, { shell, windowsHide: true, timeout, encoding: 'utf8', ...(env ? { env } : {}) },
+    execFile(file, shell ? shellQuote(args) : args, { shell, windowsHide: true, timeout, encoding: 'utf8', ...(env ? { env } : {}) },
       (err, stdout, stderr) => {
         const code = err ? (typeof err.code === 'number' ? err.code : 1) : 0;
         resolve({ code, stdout, stderr });
@@ -41,9 +41,11 @@ export function runCli(bin, args, { timeout = 20000, env = undefined } = {}) {
 }
 
 // Calls fn(parsedEvent) for each NDJSON line of `stdout`; non-JSON lines are
-// skipped (CLIs mix logs into the stream).
+// skipped (CLIs mix logs into the stream). A raw \r is illegal inside JSON
+// strings (RFC 8259), so every \r ends a line: spinner output like
+// "Fetching...\r{...}" still yields the event.
 export function forEachJsonLine(stdout, fn) {
-  for (const line of String(stdout || '').split(/\r?\n/)) {
+  for (const line of String(stdout || '').split(/[\r\n]+/)) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{')) continue;
     let ev;
@@ -105,7 +107,7 @@ export function firstExisting(candidates) {
 // macOS: a Terminal window running `script` (bash), so the player sees the
 // progress and can answer prompts. A .command file opened with Terminal needs
 // no extra permission (unlike scripting Terminal).
-export function macTerminal(title, script) {
+function macTerminal(title, script) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-'));
   const file = path.join(dir, `${title.replace(/[^\w .-]+/g, '').trim() || 'Forever AI Companion'}.command`);
   fs.writeFileSync(file, [
@@ -125,7 +127,7 @@ export function macTerminal(title, script) {
 
 // Opens a visible console window running `command` so the player sees progress
 // (the sign-in also opens the browser).
-export function visibleConsole(title, commandLine) {
+function visibleConsole(title, commandLine) {
   if (!isWin) throw new Error('Windows only.');
   const child = spawn('cmd.exe', [`/d /c start "${title}" ${commandLine}`], {
     detached: true, stdio: 'ignore', windowsVerbatimArguments: true,
@@ -136,7 +138,7 @@ export function visibleConsole(title, commandLine) {
 
 // Opens a visible console running `<bin> <args>` (a sign-in, or the bundled
 // copy's own installer), so the player sees the progress and can answer prompts.
-export function openLoginConsole(title, bin, args) {
+export function openCliConsole(title, bin, args) {
   if (isMac) {
     macTerminal(title, `${shQuote(bin)} ${args}`);
     return;

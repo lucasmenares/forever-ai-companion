@@ -192,6 +192,10 @@ test('events, usage, models and auth status parsing match Antigravity CLI format
     parseAntigravityAuthStatus(1, 'Fetching available models...\n', 'Error: Please sign in to view available models.'),
     { loggedIn: false, models: [] },
   );
+  // A status answer matching the failure ladder's signed-out arm is a clean
+  // sign-out, not a status failure (one shared check, no narrower copy).
+  assert.deepEqual(parseAntigravityAuthStatus(1, '', 'Log in required'), { loggedIn: false, models: [] });
+  assert.deepEqual(parseAntigravityAuthStatus(1, '', 'unexpected status 401 Unauthorized'), { loggedIn: false, models: [] });
   const failedStatus = parseAntigravityAuthStatus(1, '', 'connection reset');
   assert.equal(failedStatus.loggedIn, false);
   assert.ok(failedStatus.error);
