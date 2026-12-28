@@ -9,7 +9,7 @@ import path from 'node:path';
 import {
   ANTIGRAVITY_CODE_REDIRECT_URI, ANTIGRAVITY_NOTE, antigravityArgs, antigravityAuthStatus, antigravityInput,
   antigravityLoginState, antigravitySettings, antigravityUsage, cancelAntigravityLogin, fallbackAntigravityEffort,
-  findAntigravity, friendlyAntigravityError, friendlyAntigravityLoginError, parseAntigravityAuthStatus,
+  findAntigravity, friendlyAntigravityError, friendlyAntigravityLoginError, isAntigravitySignedOut, parseAntigravityAuthStatus,
   parseAntigravityAuthUrl, parseAntigravityEvents, parseAntigravityLoginCode, parseAntigravityModels,
   prettyAntigravityModel, resolveAntigravityModel, startAntigravityLogin, stopAntigravityLogin,
   submitAntigravityLoginCode,
@@ -192,6 +192,10 @@ test('events, usage, models and auth status parsing match Antigravity CLI format
     parseAntigravityAuthStatus(1, 'Fetching available models...\n', 'Error: Please sign in to view available models.'),
     { loggedIn: false, models: [] },
   );
+  // A status answer matching the failure ladder's signed-out arm is a clean
+  // sign-out, not a status failure (one shared check, no narrower copy).
+  assert.deepEqual(parseAntigravityAuthStatus(1, '', 'Log in required'), { loggedIn: false, models: [] });
+  assert.deepEqual(parseAntigravityAuthStatus(1, '', 'unexpected status 401 Unauthorized'), { loggedIn: false, models: [] });
   const failedStatus = parseAntigravityAuthStatus(1, '', 'connection reset');
   assert.equal(failedStatus.loggedIn, false);
   assert.ok(failedStatus.error);
@@ -206,6 +210,13 @@ test('events, usage, models and auth status parsing match Antigravity CLI format
   // Numbers and words that only contain the codes or "login" are not mistaken for them.
   assert.match(runInLang('en', () => friendlyAntigravityError('the answer used 1429 tokens and stopped')), /^Antigravity CLI: the answer/);
   assert.match(runInLang('en', () => friendlyAntigravityError('bad loginHint value')), /^Antigravity CLI: bad loginHint/);
+});
+
+test('signed-out detection matches the failure ladder (login cache reset)', () => {
+  for (const msg of ['Authentication required', 'Please sign in', 'unexpected status 401 Unauthorized', 'not signed in']) {
+    assert.ok(isAntigravitySignedOut(msg), msg);
+  }
+  assert.ok(!isAntigravitySignedOut('weekly rate limit reached'));
 });
 
 test('preset, config and web search capability work for Antigravity', () => {

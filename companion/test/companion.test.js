@@ -9,9 +9,8 @@ import { loadConfig, wowPaths, applyPreset, DEFAULTS, merge, normalizeBaseUrl } 
 import { install } from '../src/install.js';
 import { handleRequest, readRequest } from '../src/watcher.js';
 import { buildMessages, buildSystem, cleanAnswer, flattenPrompt, LENGTH_REMINDER, MAX_PROMPT_TURNS } from '../src/prompt.js';
-import { anthropicWebTools, ask, canSearch, openaiUsage, sweepSandbox } from '../src/providers.js';
-import { claudeCodeArgs } from '../src/providers.js';
-import { shellQuote } from '../src/codex.js';
+import { anthropicWebTools, ask, canSearch, claudeCodeArgs, openaiUsage, sweepSandbox } from '../src/providers.js';
+import { shellQuote } from '../src/cli-common.js';
 import { t } from '../src/i18n.js';
 import { luaString as toLuaString } from '../src/inbox.js';
 import { encodePNG, renderGrid, runLua } from './helpers.js';

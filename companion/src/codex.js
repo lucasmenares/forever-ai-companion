@@ -5,8 +5,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile, execFileSync } from 'node:child_process';
-import { macTerminal, shQuote, spawnArgs, visibleConsole } from './claude-code.js';
+import { execFile } from 'node:child_process';
+import { classify, firstExisting, forEachJsonLine, openCliConsole, pathDirs, runCli } from './cli-common.js';
 import { MCP_SERVER_NAME } from './mcp.js';
 import { t } from './i18n.js';
 import { env } from './config.js';
@@ -24,41 +24,13 @@ export const CODEX_MODELS = {
 
 // --- Finding Codex ----------------------------------------------------------
 // Codex can be installed many ways (OpenAI's installer, winget, npm, Scoop,
-// this app...). Windows only gives a running program the PATH it had when it
-// started, so the current PATH is also read from the registry: a Codex
-// installed after the app was opened is found without restarting it.
+// this app...). The current PATH comes from cli-common.js (pathDirs), which
+// also reads the Windows registry.
 
 // Where this app installs Codex itself (see installCodex). macOS: the app's
 // data folder (the install folder is Applications).
 export const ownCodexDir = () => (isMac ? path.join(env.dataDir, 'codex') : path.join(installDir(), 'codex'));
 export const ownCodexExe = () => path.join(ownCodexDir(), isMac ? 'codex' : 'codex.exe');
-
-function registryPath() {
-  if (!isWin) return [];
-  const read = (key) => {
-    try {
-      const out = execFileSync('reg.exe', ['query', key, '/v', 'Path'], { encoding: 'utf8', windowsHide: true, timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] });
-      const m = /\sPath\s+REG_(?:EXPAND_)?SZ\s+(.*)$/mi.exec(out);
-      return m ? m[1].trim() : '';
-    } catch {
-      return '';
-    }
-  };
-  const expand = (s) => s.replace(/%([^%]+)%/g, (all, name) => process.env[name] ?? all);
-  return [read('HKCU\\Environment'), read('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment')]
-    .flatMap((v) => expand(v).split(';'));
-}
-
-let pathCache = { at: 0, dirs: [] };
-export function pathDirs() {
-  if (Date.now() - pathCache.at > 15000) {
-    const dirs = [...String(process.env.PATH || '').split(path.delimiter), ...registryPath()]
-      .map((d) => d.trim().replace(/^"|"$/g, ''))
-      .filter(Boolean);
-    pathCache = { at: Date.now(), dirs: [...new Set(dirs.map((d) => d.toLowerCase()))].map((l) => dirs.find((d) => d.toLowerCase() === l)) };
-  }
-  return pathCache.dirs;
-}
 
 // Executables named like Codex inside `dir`, down to `depth` folders.
 function findExe(dir, depth, names) {
@@ -138,19 +110,14 @@ function findExeMatching(dir, depth, re) {
 
 // Returns { path, source } or null.
 export function findCodex(configured) {
-  const hit = codexCandidates(configured).find(([p]) => p && fs.existsSync(p));
-  return hit ? { path: hit[0], source: hit[1] } : null;
+  return firstExisting(codexCandidates(configured));
 }
 
 // `codex --version` -> "0.169.0", or null if that file doesn't run as Codex.
-export function codexVersion(bin, timeout = 20000) {
-  return new Promise((resolve) => {
-    const { file, shell } = spawnArgs(bin);
-    execFile(file, ['--version'], { shell, windowsHide: true, timeout, encoding: 'utf8' }, (err, stdout) => {
-      const m = /codex[-\w]*\s+v?(\d+\.\d+\.\d+)/i.exec(String(stdout || ''));
-      resolve(!err && m ? m[1] : null);
-    });
-  });
+export async function codexVersion(bin, timeout = 20000) {
+  const { code, stdout } = await runCli(bin, ['--version'], { timeout });
+  const m = /codex[-\w]*\s+v?(\d+\.\d+\.\d+)/i.exec(String(stdout || ''));
+  return code === 0 && m ? m[1] : null;
 }
 
 // --- Installing Codex -------------------------------------------------------
@@ -491,26 +458,17 @@ export function parseLoginStatus(text) {
   return { loggedIn: true, method: /chatgpt/i.test(s) ? 'chatgpt' : /api key/i.test(s) ? 'api-key' : 'other' };
 }
 
-export function codexAuthStatus(bin) {
-  return new Promise((resolve) => {
-    const { file, shell } = spawnArgs(bin);
-    execFile(file, ['login', 'status'], { shell, windowsHide: true, timeout: 20000, encoding: 'utf8' }, (err, stdout, stderr) => {
-      const text = `${stdout || ''}\n${stderr || ''}`;
-      if (err && !/logged in/i.test(text)) {
-        resolve({ loggedIn: false, method: null, error: t('codexStatusFailed') });
-      } else {
-        resolve(parseLoginStatus(text));
-      }
-    });
-  });
+export async function codexAuthStatus(bin) {
+  const { code, stdout, stderr } = await runCli(bin, ['login', 'status']);
+  const text = `${stdout || ''}\n${stderr || ''}`;
+  if (code !== 0 && !/logged in/i.test(text)) {
+    return { loggedIn: false, method: null, error: t('codexStatusFailed') };
+  }
+  return parseLoginStatus(text);
 }
 
 export function openCodexLogin(bin) {
-  if (isMac) {
-    macTerminal(t('consoleSignInChatGPT'), `${shQuote(bin)} login`);
-    return;
-  }
-  visibleConsole(t('consoleSignInChatGPT'), `cmd /k ""${bin}" login && echo. && echo ${t('consoleDone')}"`);
+  openCliConsole(t('consoleSignInChatGPT'), bin, 'login');
 }
 
 // Codex features that only matter to a coding agent. Unknown names are an
@@ -570,41 +528,34 @@ export function codexArgs(c, { instructionsFile, outFile, workDir, webSearch = f
   return args;
 }
 
-// cmd.exe (for codex.cmd) splits on spaces: quote what needs it.
-export function shellQuote(args) {
-  return args.map((a) => (/[\s&|<>^()]/.test(a) ? `"${a}"` : a));
-}
-
 // Reads the --json event stream: the answer and, if the turn failed, why.
 export function parseCodexEvents(stdout) {
   let text = '';
   let error = null;
   let usage = null;
-  for (const line of String(stdout || '').split(/\r?\n/)) {
-    if (!line.startsWith('{')) continue;
-    let ev;
-    try { ev = JSON.parse(line); } catch { continue; }
+  forEachJsonLine(stdout, (ev) => {
     if (ev.type === 'item.completed' && ev.item?.type === 'agent_message' && ev.item.text) text = ev.item.text;
     else if (ev.type === 'turn.failed') error = ev.error?.message || 'error';
     else if (ev.type === 'turn.completed') usage = ev.usage || null;
     else if (ev.type === 'error' && !/^Reconnecting/i.test(ev.message || '')) error = error || ev.message;
-  }
+  });
   return { text, error, usage };
 }
 
+// Arms are Codex's own error phrases; the friendly text lives in i18n.
+const CODEX_FAILURE_ARMS = [
+  [/401|unauthori[sz]ed|not logged in|login/i, 'codexSignedOut'],
+  [/usage limit|rate limit|429|quota/i, 'codexLimit'],
+  [/model.*(not (supported|available|found))|does not exist|access to model/i, 'codexModel'],
+];
+
 export function codexFailure(message) {
-  const m = String(message || '');
-  if (/401|unauthori[sz]ed|not logged in|login/i.test(m)) {
-    return { key: 'codexSignedOut' };
-  }
-  if (/usage limit|rate limit|429|quota/i.test(m)) {
-    return { key: 'codexLimit' };
-  }
-  if (/model.*(not (supported|available|found))|does not exist|access to model/i.test(m)) {
-    return { key: 'codexModel' };
-  }
-  return { key: 'codexError', vars: { error: m.slice(0, 300) } };
+  return classify(message, CODEX_FAILURE_ARMS, 'codexError');
 }
+
+// Whether a message classifies as signed out: callers use this (never their
+// own regex) so the login cache resets exactly when a turn reports signing out.
+export const isCodexSignedOut = (message) => codexFailure(message).key === 'codexSignedOut';
 
 // Turns Codex's English errors into something a player can act on.
 export function friendlyCodexError(message) {
