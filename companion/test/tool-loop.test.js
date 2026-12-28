@@ -476,7 +476,7 @@ test('openai-compatible: every request of a tool loop gets its own timeout', asy
 // --- The whole question, through the watcher ---------------------------------
 
 test('end to end: a request with the data tools on forks the context and the model pulls the rest', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: true, timeoutMs: 5000 };
   cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };
@@ -548,7 +548,7 @@ test('end to end: a request with the data tools on forks the context and the mod
 });
 
 test('end to end: the session log replays earlier turns, harness-style', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: true, timeoutMs: 5000 };
   cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };
@@ -612,7 +612,7 @@ test('end to end: the session log replays earlier turns, harness-style', async (
 // A question whose provider fails once still reaches the player: the app
 // retries transient failures on its own instead of surfacing the error.
 test('a transient provider failure is retried without bothering the player', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: false, timeoutMs: 5000, providerRetries: [10] };
   cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };
@@ -655,7 +655,7 @@ test('a transient provider failure is retried without bothering the player', asy
 });
 
 test('a fatal provider failure is not retried: the error shows at once', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: dir, slots: 2, signals: 3, provider: 'openai', contextTools: false, timeoutMs: 5000, providerRetries: [10] };
   cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };

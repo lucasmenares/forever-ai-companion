@@ -22,16 +22,16 @@ test('the terminal PATH is merged with the usual folders, without repeats', () =
 
 test('pluginkit\'s list of the silent voice is read, with the player\'s choice', () => {
   const out = [
-    '+    io.github.lucasmenares.ForeverAICompanion.Voice(1.11.0)\t8152BD7F-6E3D-4A00-B531-5598B2D0E45B\t2026-11-16 14:02:59 +0000\t/Users/me/Applications/Forever AI Companion.app/Contents/PlugIns/ForeverAICompanionVoice.appex',
-    '-    io.github.lucasmenares.ForeverAICompanion.Voice(1.10.0)\t11111111-6E3D-4A00-B531-5598B2D0E45B\t2026-11-10 10:00:00 +0000\t/Users/me/Downloads/Forever AI Companion.app/Contents/PlugIns/ForeverAICompanionVoice.appex',
+    '+    io.github.mistereman22.WoWCopilot.Voice(1.11.0)\t8152BD7F-6E3D-4A00-B531-5598B2D0E45B\t2026-11-16 14:02:59 +0000\t/Users/me/Applications/WoW Copilot.app/Contents/PlugIns/WoWCopilotVoice.appex',
+    '-    io.github.mistereman22.WoWCopilot.Voice(1.10.0)\t11111111-6E3D-4A00-B531-5598B2D0E45B\t2026-11-10 10:00:00 +0000\t/Users/me/Downloads/WoW Copilot.app/Contents/PlugIns/WoWCopilotVoice.appex',
     '     com.other.Thing(2.0)\t22222222-6E3D-4A00-B531-5598B2D0E45B\t2026-11-10 10:00:00 +0000\t/Applications/Other.app/Contents/PlugIns/X.appex',
     ' (3 plug-ins)',
   ].join('\n');
   const list = parsePluginkit(out);
   assert.equal(list.length, 3);
   assert.deepEqual(list[0], {
-    election: '+', id: 'io.github.lucasmenares.ForeverAICompanion.Voice', version: '1.11.0',
-    path: '/Users/me/Applications/Forever AI Companion.app/Contents/PlugIns/ForeverAICompanionVoice.appex',
+    election: '+', id: 'io.github.mistereman22.WoWCopilot.Voice', version: '1.11.0',
+    path: '/Users/me/Applications/WoW Copilot.app/Contents/PlugIns/WoWCopilotVoice.appex',
   });
   assert.equal(list[1].election, '-');
   assert.equal(list[2].election, '');
@@ -64,7 +64,7 @@ test('macOS: API keys are sealed with the Keychain key (AES-256-GCM)', (t) => {
 test('macOS: the game is found in its app folder, and seen running', () => {
   assert.ok(MAC_WOW_PROCESS.test('/Applications/World of Warcraft/_forever_/World of Warcraft.app/Contents/MacOS/World of Warcraft'));
   assert.ok(!MAC_WOW_PROCESS.test('/Applications/Battle.net.app/Contents/MacOS/Battle.net'));
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-macwow-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-macwow-'));
   try {
     const forever = path.join(root, 'World of Warcraft', '_forever_');
     fs.mkdirSync(path.join(forever, 'World of Warcraft.app'), { recursive: true });
@@ -76,8 +76,8 @@ test('macOS: the game is found in its app folder, and seen running', () => {
 });
 
 test('the app knows the macOS bundle it runs from', () => {
-  assert.equal(bundlePath('/Users/me/Applications/Forever AI Companion.app/Contents/MacOS/Forever AI Companion'),
-    '/Users/me/Applications/Forever AI Companion.app');
+  assert.equal(bundlePath('/Users/me/Applications/WoW Copilot.app/Contents/MacOS/WoW Copilot'),
+    '/Users/me/Applications/WoW Copilot.app');
   assert.equal(bundlePath('/usr/local/bin/node'), null);
 });
 
@@ -91,12 +91,12 @@ test('every macOS text of the app window replaces an existing one', () => {
 });
 
 test('the macOS native sources compile', { skip: process.platform !== 'darwin' || !hasSwift() }, () => {
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-swift-'));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-swift-'));
   try {
     const src = path.join(ROOT, 'macos');
     execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', path.join(src, 'App.swift')], { stdio: 'pipe' });
     execFileSync('swiftc', ['-typecheck', '-target', 'arm64-apple-macos13.0', '-parse-as-library', '-application-extension',
-      '-module-name', 'ForeverAICompanionVoice', path.join(src, 'Voice.swift')], { stdio: 'pipe' });
+      '-module-name', 'WoWCopilotVoice', path.join(src, 'Voice.swift')], { stdio: 'pipe' });
   } finally {
     fs.rmSync(out, { recursive: true, force: true });
   }

@@ -1,5 +1,5 @@
 -- Proactive tips in the game's own settings: Esc → Options → AddOns →
--- Forever AI Companion. The switches live in the addon's saved variables
+-- WoW Copilot. The switches live in the addon's saved variables
 -- (ns.db.proactive). The companion app answers whatever the game sends.
 --
 -- The native settings checkbox is 280px wide and does not wrap, so a sentence

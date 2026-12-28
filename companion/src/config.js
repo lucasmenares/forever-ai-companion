@@ -7,13 +7,13 @@ import { revealSecrets, sealSecrets, secretsProtected } from './secrets.js';
 // Folder of the companion source (dev mode). In the packaged app this is unused.
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Internal id: data and install folders, the in-game addon, the silent voice.
-export const APP_ID = 'ForeverAICompanion';
+export const APP_ID = 'WoWCopilot';
 export const ADDON_NAME = APP_ID;
 export const ADDON_SRC = path.resolve(ROOT, '..', 'addon', ADDON_NAME);
 
 // Where config.json, state.json, knowledge/, the guide and logs live.
-// Dev: companion/.data. Packaged app: %APPDATA%\ForeverAICompanion on Windows,
-// ~/Library/Application Support/ForeverAICompanion on macOS (see app/main.js).
+// Dev: companion/.data. Packaged app: %APPDATA%\WoWCopilot on Windows,
+// ~/Library/Application Support/WoWCopilot on macOS (see app/main.js).
 export const DEV_DATA_DIR = path.join(ROOT, '.data');
 export const env = { dataDir: DEV_DATA_DIR };
 
@@ -23,16 +23,16 @@ export const roamingDir = () => (process.platform === 'darwin'
   ? path.join(os.homedir(), 'Library', 'Application Support')
   : process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'));
 
-// Settings from environment variables (FAIC_*).
-export const envVar = (name) => process.env[`FAIC_${name}`] || '';
+// Settings from environment variables (WWCP_*).
+export const envVar = (name) => process.env[`WWCP_${name}`] || '';
 
 // Published guide: the same file as knowledge-builtin/wow-forever.md, read from
 // the project's public repository. Editing it there updates every player.
-export const GUIDE_URL = 'https://raw.githubusercontent.com/lucasmenares/forever-ai-companion/main/companion/knowledge-builtin/wow-forever.md';
+export const GUIDE_URL = 'https://raw.githubusercontent.com/mistereman22/wow-copilot/main/companion/knowledge-builtin/wow-forever.md';
 
 export const DEFAULTS = {
   // WoW Forever folder (the one that contains Interface/ and Screenshots/).
-  // null = detect it. The FAIC_WOW_DIR variable also works.
+  // null = detect it. The WWCP_WOW_DIR variable also works.
   wowDir: null,
 
   // "anthropic" | "openai" | "claude-code" | "codex" | "antigravity" | "echo"

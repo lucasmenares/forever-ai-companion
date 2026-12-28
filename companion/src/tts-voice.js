@@ -1,5 +1,5 @@
-// Installs / removes the silent "ForeverAICompanion" Windows voice (see
-// tts/ForeverAICompanionTts.cs).
+// Installs / removes the silent "WoWCopilot" Windows voice (see
+// tts/WoWCopilotTts.cs).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,13 +7,13 @@ import { execFile } from 'node:child_process';
 import { APP_ID } from './config.js';
 import { err, err as i18nErr } from './i18n.js';
 
-export const VOICE_NAME = 'ForeverAICompanion';
-const VENDOR = 'Forever AI Companion';
-export const ENGINE_CLSID = '{DE6988DD-75DB-43E9-9021-43C884474FEE}';
-// Must match tts/ForeverAICompanionTts.cs (namespace + class) and the DLL's file name.
-export const ENGINE_CLASS = 'ForeverAICompanion.Tts.Engine';
-const ENGINE_ASSEMBLY = 'ForeverAICompanionTts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null';
-export const ENGINE_DLL = 'ForeverAICompanionTts.dll';
+export const VOICE_NAME = 'WoWCopilot';
+const VENDOR = 'WoW Copilot';
+export const ENGINE_CLSID = '{587752A7-4C3A-4B69-9F57-105D1458CDBB}';
+// Must match tts/WoWCopilotTts.cs (namespace + class) and the DLL's file name.
+export const ENGINE_CLASS = 'WoWCopilot.Tts.Engine';
+const ENGINE_ASSEMBLY = 'WoWCopilotTts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null';
+export const ENGINE_DLL = 'WoWCopilotTts.dll';
 const TOKEN_KEY = `HKCU\\Software\\Microsoft\\Speech\\Voices\\Tokens\\${VOICE_NAME}`;
 const CLSID_KEY = `HKCU\\Software\\Classes\\CLSID\\${ENGINE_CLSID}`;
 const CLSID_KEY_32 = `HKCU\\Software\\Classes\\WOW6432Node\\CLSID\\${ENGINE_CLSID}`;
@@ -116,7 +116,7 @@ export async function uninstallVoice() {
 const HKLM_TOKEN = `HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\${VOICE_NAME}`;
 const HKLM_CLSID = `HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}`;
 
-// %ProgramFiles%\ForeverAICompanion: only administrators and SYSTEM can change it.
+// %ProgramFiles%\WoWCopilot: only administrators and SYSTEM can change it.
 export const machineDir = () => path.win32.join(process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files', APP_ID);
 export const machineDll = () => path.win32.join(machineDir(), ENGINE_DLL);
 // Hash of the engine source the admin-only copy was built from.
@@ -239,20 +239,20 @@ export function elevatedBootstrap(scriptFile, scriptSha256) {
 // Runs elevatedScript as administrator (shows the Windows UAC prompt).
 async function runElevated(script, tmpDir) {
   fs.mkdirSync(tmpDir, { recursive: true });
-  const file = path.join(tmpDir, `forever-ai-companion-voice-${Date.now()}.ps1`);
+  const file = path.join(tmpDir, `wow-copilot-voice-${Date.now()}.ps1`);
   const bytes = Buffer.from(script, 'utf8');
   fs.writeFileSync(file, bytes);
   const encoded = elevatedBootstrap(file, crypto.createHash('sha256').update(bytes).digest('hex'));
   const outer = `
 try {
   $ps = Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'
-  $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $env:FAIC_ELEVATED) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
+  $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $env:WWCP_ELEVATED) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
   exit $p.ExitCode
 } catch { exit 1223 }`;
   try {
     await new Promise((resolve, reject) => {
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', outer],
-        { windowsHide: true, timeout: 300000, env: { ...process.env, FAIC_ELEVATED: encoded } }, (e) => {
+        { windowsHide: true, timeout: 300000, env: { ...process.env, WWCP_ELEVATED: encoded } }, (e) => {
           if (!e) return resolve();
           if (e.code === 1223) reject(i18nErr('adminCancelled'));
           else {

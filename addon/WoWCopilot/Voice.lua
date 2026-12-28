@@ -1,10 +1,10 @@
 -- Invisible channel: the game's text-to-speech API with the silent
--- "ForeverAICompanion" voice installed by the companion app (a SAPI voice on
+-- "WoWCopilot" voice installed by the companion app (a SAPI voice on
 -- Windows, a speech synthesis extension inside the app on macOS). The system
 -- hands the "spoken" text to that voice, which passes it to the app: nothing
 -- is drawn and nothing is heard. Used whenever the voice exists; otherwise the strip.
 --
--- Messages: "FAIC:<request id>:<part>/<parts>:<base64 chunk of the frame>".
+-- Messages: "WWCP:<request id>:<part>/<parts>:<base64 chunk of the frame>".
 local _, ns = ...
 
 local Voice = {}
@@ -47,7 +47,7 @@ function Voice:Find()
   self.foundAt = now
   local ok, list = pcall(get)
   for _, v in ipairs(ok and type(list) == "table" and list or {}) do
-    if type(v.name) == "string" and v.name:find("^ForeverAICompanion") then
+    if type(v.name) == "string" and v.name:find("^WoWCopilot") then
       self.found = v.voiceID
       return self.found
     end
@@ -98,7 +98,7 @@ function Voice:Diagnose()
     say(L.VOICE_NOT_FOUND)
     return
   end
-  local spoken = self:Speak("FAIC-VOICE-TEST volume100 " .. time(), 100)
+  local spoken = self:Speak("WWCP-VOICE-TEST volume100 " .. time(), 100)
   if not spoken then
     say(L.VOICE_SPEAK_FAILED)
     return
@@ -106,9 +106,9 @@ function Voice:Diagnose()
   say(string.format(L.VOICE_TESTING, tostring(self.signature)))
   -- Does the voice still get the text at volume 0? How long can one phrase be?
   local tests = {
-    function() self:Speak("FAIC-VOICE-TEST volume0 " .. time(), 0) end,
-    function() self:Speak("FAIC-VOICE-LONG " .. self.CHUNK .. " " .. string.rep("x", self.CHUNK), 0) end,
-    function() self:Speak("FAIC-VOICE-LONG 64000 " .. string.rep("x", 64000), 0) end,
+    function() self:Speak("WWCP-VOICE-TEST volume0 " .. time(), 0) end,
+    function() self:Speak("WWCP-VOICE-LONG " .. self.CHUNK .. " " .. string.rep("x", self.CHUNK), 0) end,
+    function() self:Speak("WWCP-VOICE-LONG 64000 " .. string.rep("x", 64000), 0) end,
   }
   for i, fn in ipairs(tests) do
     C_Timer.After(i * 1.5, function()
@@ -124,7 +124,7 @@ function Voice:Send(frame, id, step)
   local parts = ceil(#data / self.CHUNK)
   for i = 1, parts do
     local chunk = data:sub((i - 1) * self.CHUNK + 1, i * self.CHUNK)
-    if not self:Speak(string.format("FAIC:%s:%d/%d:%s", id, i, parts, chunk)) then
+    if not self:Speak(string.format("WWCP:%s:%d/%d:%s", id, i, parts, chunk)) then
       self.broken = true
       return false
     end

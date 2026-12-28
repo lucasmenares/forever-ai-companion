@@ -1,6 +1,6 @@
 -- Macros the assistant writes. Answers can carry fenced blocks:
 --
---   ```macro name="FAIC Burst" icon=Spell_Holy_HolySmite
+--   ```macro name="WWCP Burst" icon=Spell_Holy_HolySmite
 --   #showtooltip
 --   /cast Trueshot Aura
 --   ```
@@ -97,7 +97,7 @@ local function bodyTargets(body)
 end
 
 -- Clamps a macro name to the game's 16-byte limit instead of rejecting an
--- otherwise valid macro. Strips a leading "FAIC " prefix when overlong and
+-- otherwise valid macro. Strips a leading "WWCP " prefix when overlong and
 -- snaps to a word boundary when possible. Falls back to the first target in
 -- `body` (or "Macro") when the name is omitted on a non-empty macro.
 local function normalizeName(raw, body)
@@ -107,7 +107,7 @@ local function normalizeName(raw, body)
     name = (targets[1] and not targets[1]:match("^%d+$")) and targets[1] or "Macro"
   end
   if #name > Macros.MAX_NAME then
-    local stripped = name:match("^[Ff][Aa][Ii][Cc]%s+(.+)$")
+    local stripped = name:match("^[Ww][Ww][Cc][Pp]%s+(.+)$")
     if stripped and trim(stripped) ~= "" then name = trim(stripped) end
   end
   if #name > Macros.MAX_NAME then
@@ -515,7 +515,7 @@ local function say(msg)
   if ns.UI and ns.UI.SetStatus then
     pcall(ns.UI.SetStatus, ns.UI, msg)
   elseif print then
-    pcall(print, "|cff66ccffForever AI:|r " .. msg)
+    pcall(print, "|cff66ccffWoW Copilot:|r " .. msg)
   end
 end
 Macros.Say = say
@@ -801,8 +801,8 @@ function Macros.ShowDialog(decision, block)
     -- The plugin's own window style, shared with the copy window (UI.lua):
     -- the same frame recipe, the same gold dialog border, the same inset.
     local chrome = ns.UI
-    d = (chrome.NewFrame and chrome.NewFrame("Frame", "ForeverAICompanionMacroDialog", UIParent))
-      or CreateFrame("Frame", "ForeverAICompanionMacroDialog", UIParent,
+    d = (chrome.NewFrame and chrome.NewFrame("Frame", "WoWCopilotMacroDialog", UIParent))
+      or CreateFrame("Frame", "WoWCopilotMacroDialog", UIParent,
         BackdropTemplate and "BackdropTemplate" or nil)
     -- Frames are born visible: hide the dialog until it is fully painted.
     -- Its caller wraps this in a pcall, so an error halfway through the build
@@ -828,7 +828,7 @@ function Macros.ShowDialog(decision, block)
     base:SetAllPoints(d)
     base:SetColorTexture(0.06, 0.055, 0.05, 0.97)
     if chrome.Dialog then pcall(chrome.Dialog, d) end
-    if UISpecialFrames and tinsert then tinsert(UISpecialFrames, "ForeverAICompanionMacroDialog") end
+    if UISpecialFrames and tinsert then tinsert(UISpecialFrames, "WoWCopilotMacroDialog") end
 
     -- The banner and its title, as in the copy window.
     local banner, title
@@ -906,7 +906,7 @@ end
 -- /ai macros: renders a test card from a hardcoded block, exercising the whole
 -- render path (same as a real answer, history replay included).
 Macros.TEST_ANSWER = "Sure — click it and drop it on your bar.\n\n"
-  .. '```macro name="FAIC Test" icon=Spell_Holy_HolySmite\n#showtooltip\n/startattack\n/cast Holy Smite\n```'
+  .. '```macro name="WWCP Test" icon=Spell_Holy_HolySmite\n#showtooltip\n/startattack\n/cast Holy Smite\n```'
 
 local testSeq = 0
 

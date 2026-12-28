@@ -11,8 +11,8 @@ import { APP_ID, envVar, roamingDir } from '../config.js';
 import { err, t } from '../i18n.js';
 
 // Name players see (window, shortcuts, messages, start with Windows).
-export const DISPLAY_NAME = 'Forever AI Companion';
-export const EXE_NAME = 'ForeverAICompanion.exe';
+export const DISPLAY_NAME = 'WoW Copilot';
+export const EXE_NAME = 'WoWCopilot.exe';
 // Internal id: the data and install folders.
 export const APP_NAME = APP_ID;
 
@@ -20,7 +20,7 @@ export const isElectron = () => Boolean(process.versions?.electron);
 export const isWindows = process.platform === 'win32';
 export const isMac = process.platform === 'darwin';
 export const APP_BUNDLE = `${DISPLAY_NAME}.app`;
-export const BUNDLE_ID = 'io.github.lucasmenares.ForeverAICompanion';
+export const BUNDLE_ID = 'io.github.mistereman22.WoWCopilot';
 
 let electronApi = null;
 let electronShell = null;
@@ -40,7 +40,7 @@ const userApplications = () => path.join(os.homedir(), 'Applications');
 
 export const appDataDir = () => path.join(roamingDir(), APP_NAME);
 export const localDataDir = () => path.join(localBaseDir(), APP_NAME);
-// FAIC_INSTALL_DIR: a test install somewhere else; then nothing machine-wide
+// WWCP_INSTALL_DIR: a test install somewhere else; then nothing machine-wide
 // is touched (start with Windows, the previous name's folders).
 export const isSandbox = () => Boolean(envVar('INSTALL_DIR'));
 export const installDir = () => {
@@ -52,7 +52,7 @@ export const installDir = () => {
 export const installedExe = () => path.join(installDir(), EXE_NAME);
 
 // --- macOS app bundle & native CLI helper -----------------------------------
-// The bundle this program runs from (…/Forever AI Companion.app), or null
+// The bundle this program runs from (…/WoW Copilot.app), or null
 // (development).
 export function bundlePath(exe = process.execPath) {
   const m = /^(.*?\.app)\/Contents\/MacOS\/[^/]+$/.exec(exe);
@@ -71,15 +71,15 @@ export function isInstalledBundle(bundle = bundlePath()) {
 export function nativeHelper() {
   if (!isMac) return null;
   const candidates = [];
-  if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'ForeverAICompanionHelper'));
+  if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'WoWCopilotHelper'));
   const bundle = bundlePath();
   if (bundle) {
-    candidates.push(path.join(bundle, 'Contents', 'Resources', 'ForeverAICompanionHelper'));
-    candidates.push(path.join(bundle, 'Contents', 'MacOS', 'ForeverAICompanionHelper'));
+    candidates.push(path.join(bundle, 'Contents', 'Resources', 'WoWCopilotHelper'));
+    candidates.push(path.join(bundle, 'Contents', 'MacOS', 'WoWCopilotHelper'));
   }
   const devRoot = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), '..');
-  candidates.push(path.join(devRoot, 'dist', 'mac', 'ForeverAICompanionHelper'));
-  candidates.push(path.join(devRoot, 'dist', 'mac', APP_BUNDLE, 'Contents', 'Resources', 'ForeverAICompanionHelper'));
+  candidates.push(path.join(devRoot, 'dist', 'mac', 'WoWCopilotHelper'));
+  candidates.push(path.join(devRoot, 'dist', 'mac', APP_BUNDLE, 'Contents', 'Resources', 'WoWCopilotHelper'));
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
 
@@ -113,7 +113,7 @@ export function powershell(script, { vars = {}, sta = false, timeout = 120000 } 
   if (sta) args.push('-STA');
   args.push('-Command', `[Console]::OutputEncoding = [Text.Encoding]::UTF8; ${script}`);
   const envVars = { ...process.env };
-  for (const [k, v] of Object.entries(vars)) envVars[`FAIC_${k}`] = String(v);
+  for (const [k, v] of Object.entries(vars)) envVars[`WWCP_${k}`] = String(v);
   return new Promise((resolve, reject) => {
     execFile('powershell.exe', args, { env: envVars, windowsHide: true, timeout, encoding: 'utf8' }, (err, stdout, stderr) => {
       if (err) reject(new Error((stderr || err.message).trim()));
@@ -252,5 +252,5 @@ export function relaunch(exe, args = []) {
 // macOS: runs a shell snippet once this process has exited. Values go in as $1, $2…
 export function afterShellQuits(script, args = []) {
   const wait = `pid=${Number(process.pid)}; i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.2; i=$((i+1)); done; sleep 0.3; `;
-  spawn('/bin/bash', ['-c', wait + script, 'faic', ...args], { detached: true, stdio: 'ignore' }).unref();
+  spawn('/bin/bash', ['-c', wait + script, 'wwcp', ...args], { detached: true, stdio: 'ignore' }).unref();
 }

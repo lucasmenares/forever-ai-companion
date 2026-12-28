@@ -25,7 +25,7 @@ test('a request spoken in chunks by the addon is reassembled by the app', () => 
     SPOKEN = {}
     C_VoiceChat = {
       GetTtsVoices = function() return { { voiceID = 0, name = "Microsoft Zira Desktop - English (United States)" },
-                                         { voiceID = 3, name = "ForeverAICompanion - English (United States)" } } end,
+                                         { voiceID = 3, name = "WoWCopilot - English (United States)" } } end,
       SpeakText = function(id, text, rate, volume, overlap)
         assert(id == 3, "wrong voice"); assert(overlap == true, "must queue"); assert(volume == 0, "must be silent")
         SPOKEN[#SPOKEN + 1] = text
@@ -48,8 +48,8 @@ test('a request spoken in chunks by the addon is reassembled by the app', () => 
   const [json, ...spoken] = out.split('\0');
   assert.ok(spoken.length > 1, 'should be split in several messages');
   for (const s of spoken) assert.ok(s.length <= 1000 + 20);
-  for (const s of spoken) assert.match(s, /^FAIC:v1:\d+\/\d+:/);
-  assert.equal(Buffer.from(spoken[0].split(':')[3], 'base64').toString('latin1', 0, 4), 'FAIC', 'frame mark');
+  for (const s of spoken) assert.match(s, /^WWCP:v1:\d+\/\d+:/);
+  assert.equal(Buffer.from(spoken[0].split(':')[3], 'base64').toString('latin1', 0, 4), 'WWCP', 'frame mark');
   const asm = createAssembler();
   // Arrival order does not matter; foreign texts are ignored.
   assert.equal(asm.add('Hola, esto lo lee el chat'), null);
@@ -66,7 +66,7 @@ test('a real-sized question is one phrase, and no phrase reaches the game\'s cut
   const out = runLua(`
     SPOKEN = {}
     C_VoiceChat = {
-      GetTtsVoices = function() return { { voiceID = 3, name = "ForeverAICompanion" } } end,
+      GetTtsVoices = function() return { { voiceID = 3, name = "WoWCopilot" } } end,
       SpeakText = function(id, text) SPOKEN[#SPOKEN + 1] = #text end,
     }
     assert(ns.Voice:Available())
@@ -92,7 +92,7 @@ test('messages wrapped in the game\'s "Start"/"End" bookmarks still reassemble',
   const out = runLua(`
     SPOKEN = {}
     C_VoiceChat = {
-      GetTtsVoices = function() return { { voiceID = 3, name = "ForeverAICompanion - English (United States)" } } end,
+      GetTtsVoices = function() return { { voiceID = 3, name = "WoWCopilot - English (United States)" } } end,
       SpeakText = function(id, text) SPOKEN[#SPOKEN + 1] = text end,
     }
     assert(ns.Voice:Available())
@@ -117,45 +117,45 @@ test('without the silent voice the addon falls back to the strip', () => {
   assert.equal(out, 'false');
 });
 
-test('the voice is called ForeverAICompanion and registers the protected engine', () => {
-  assert.equal(VOICE_NAME, 'ForeverAICompanion');
+test('the voice is called WoWCopilot and registers the protected engine', () => {
+  assert.equal(VOICE_NAME, 'WoWCopilot');
   const reg = machineRegFile();
-  assert.match(reg, /\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\ForeverAICompanion\]/);
-  assert.match(reg, /"Name"="ForeverAICompanion"/);
+  assert.match(reg, /\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\WoWCopilot\]/);
+  assert.match(reg, /"Name"="WoWCopilot"/);
   const clsid = ENGINE_CLSID.replace(/[{}]/g, '\\$&');
   assert.ok(reg.indexOf(`[-HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`) <
     reg.indexOf(`[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`), 'cleared before registering');
-  assert.match(reg, new RegExp(`CLSID\\\\${clsid}\\]\\r\\n@="ForeverAICompanion\\.Tts\\.Engine"`));
-  assert.match(reg, /"Class"="ForeverAICompanion\.Tts\.Engine"/);
-  assert.match(reg, /"Assembly"="ForeverAICompanionTts, Version=1\.0\.0\.0/);
+  assert.match(reg, new RegExp(`CLSID\\\\${clsid}\\]\\r\\n@="WoWCopilot\\.Tts\\.Engine"`));
+  assert.match(reg, /"Class"="WoWCopilot\.Tts\.Engine"/);
+  assert.match(reg, /"Assembly"="WoWCopilotTts, Version=1\.0\.0\.0/);
   // Elevated programs load this copy: it lives in the admin-only folder, never the user's.
-  assert.match(reg, /"CodeBase"="file:\/\/\/C:\/Program Files\/ForeverAICompanion\/ForeverAICompanionTts\.dll"/);
+  assert.match(reg, /"CodeBase"="file:\/\/\/C:\/Program Files\/WoWCopilot\/WoWCopilotTts\.dll"/);
   assert.doesNotMatch(reg, /AppData/i);
   const unreg = machineUnregFile();
-  assert.match(unreg, /Tokens\\ForeverAICompanion\]/);
+  assert.match(unreg, /Tokens\\WoWCopilot\]/);
 
   // The C# engine's names match what gets registered, with the same class id.
   const cs = ttsEngineSource();
-  assert.match(cs, /namespace ForeverAICompanion\.Tts/);
+  assert.match(cs, /namespace WoWCopilot\.Tts/);
   assert.match(cs, /public class Engine\b/);
   assert.ok(cs.includes(`Guid("${ENGINE_CLSID.replace(/[{}]/g, '')}")`));
-  assert.equal(ENGINE_CLASS, 'ForeverAICompanion.Tts.Engine');
-  assert.equal(ENGINE_DLL, 'ForeverAICompanionTts.dll');
+  assert.equal(ENGINE_CLASS, 'WoWCopilot.Tts.Engine');
+  assert.equal(ENGINE_DLL, 'WoWCopilotTts.dll');
 
-  // The addon picks the ForeverAICompanion voice.
+  // The addon picks the WoWCopilot voice.
   const pick = (names) => runLua(`
     C_VoiceChat = { GetTtsVoices = function() local l = {} for i, n in ipairs(NAMES) do l[i] = { voiceID = i, name = n } end return l end }
     RESULT = tostring(ns.Voice:Find())`, {}, ['Voice.lua'], `NAMES = { ${names.map((n) => JSON.stringify(n)).join(', ')} }`);
-  assert.equal(pick(['Microsoft Zira', 'ForeverAICompanion - English']), '2');
+  assert.equal(pick(['Microsoft Zira', 'WoWCopilot - English']), '2');
   assert.equal(pick(['Microsoft Zira']), 'nil');
 });
 
 test('the app reads the voice inbox and deletes processed messages', async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-voice-'));
-  const dir = path.join(root, 'ForeverAICompanion', 'tts-inbox');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-voice-'));
+  const dir = path.join(root, 'WoWCopilot', 'tts-inbox');
   const frameText = (id, json) => {
     const b64 = runLua('RESULT = ns.Voice.Base64(ns.Uplink.Frame(J))', { J: json }, ['Json.lua', 'Uplink.lua', 'Voice.lua']);
-    return `FAIC:${id}:1/1:${b64}`;
+    return `WWCP:${id}:1/1:${b64}`;
   };
   const got = [];
   const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: (p) => got.push(p.toString('utf8')) });
@@ -171,22 +171,22 @@ test('the app reads the voice inbox and deletes processed messages', async () =>
   }
 });
 test('the machine-wide engine is an admin-only, hash-checked copy', () => {
-  const script = elevatedScript({ mode: 'install', sourceDll: 'C:\\Users\\O’Brien\\AppData\\Local\\Programs\\ForeverAICompanion\\ForeverAICompanionTts.dll', dllSha256: 'AB'.repeat(32), sourceHash: 'cd'.repeat(32) });
+  const script = elevatedScript({ mode: 'install', sourceDll: 'C:\\Users\\O’Brien\\AppData\\Local\\Programs\\WoWCopilot\\WoWCopilotTts.dll', dllSha256: 'AB'.repeat(32), sourceHash: 'cd'.repeat(32) });
   assert.match(script, /icacls\.exe'\) \$dir \/inheritance:r \/grant:r '\*S-1-5-32-544:\(OI\)\(CI\)F' '\*S-1-5-18:\(OI\)\(CI\)F' '\*S-1-5-32-545:\(OI\)\(CI\)RX'/, 'users can only read and run it');
   assert.match(script, /Get-FileHash -LiteralPath \$new -Algorithm SHA256\)\.Hash -ne '(AB){32}'\) \{[^}]*exit 22 \}/, 'the copy is checked before it is used');
   assert.ok(script.indexOf('exit 22') < script.indexOf("reg.exe') import"), 'registered only after the check');
   assert.match(script, /if \(IsLink \$dir\) \{ exit 21 \}/, 'never through a link');
   assert.ok(script.includes("'C:\\Users\\O’’Brien\\"), 'typographic quotes cannot end the literal');
-  assert.ok(script.includes('ForeverAICompanionTts.dll.source-sha256') || script.includes('$dll.source-sha256'));
-  assert.match(script, /"CodeBase"="file:\/\/\/C:\/Program Files\/ForeverAICompanion\/ForeverAICompanionTts\.dll"/);
+  assert.ok(script.includes('WoWCopilotTts.dll.source-sha256') || script.includes('$dll.source-sha256'));
+  assert.match(script, /"CodeBase"="file:\/\/\/C:\/Program Files\/WoWCopilot\/WoWCopilotTts\.dll"/);
   assert.equal(psQuote("a'b‘c"), "'a''b‘‘c'");
 
   const un = elevatedScript({ mode: 'uninstall' });
-  assert.match(un, /delete 'HKLM\\SOFTWARE\\Classes\\CLSID\\\{DE6988DD/);
+  assert.match(un, /delete 'HKLM\\SOFTWARE\\Classes\\CLSID\\\{587752A7/);
   assert.match(un, /Remove-Item -LiteralPath \$dir -Recurse/);
 
   // The UAC launch stays under ShellExecuteEx's ~2048 character limit and runs only the bytes it hashed.
-  const boot = elevatedBootstrap('C:\\Users\\Ana Pérez Rodríguez\\AppData\\Roaming\\ForeverAICompanion\\forever-ai-companion-voice-1731700000000.ps1', 'f'.repeat(64));
+  const boot = elevatedBootstrap('C:\\Users\\Ana Pérez Rodríguez\\AppData\\Roaming\\WoWCopilot\\wow-copilot-voice-1731700000000.ps1', 'f'.repeat(64));
   assert.ok(boot.length < 1800, `bootstrap is ${boot.length} characters`);
   const decoded = Buffer.from(boot, 'base64').toString('utf16le');
   assert.match(decoded, /ReadAllBytes/);
@@ -198,7 +198,7 @@ test('installs that registered the user-folder DLL machine-wide are offered the 
   const marker = (v) => () => v;
   const none = () => { throw new Error('missing'); };
   const prot = `file:///${machineDll().replace(/\\/g, '/')}`;
-  const userCopy = 'file:///C:/Users/x/AppData/Local/Programs/ForeverAICompanion/ForeverAICompanionTts.dll';
+  const userCopy = 'file:///C:/Users/x/AppData/Local/Programs/WoWCopilot/WoWCopilotTts.dll';
   assert.equal(machineEngineVerdict({ codeBase: userCopy }, { sourceHash: 'h1', readMarker: marker('h1') }), 'outside');
   assert.equal(machineEngineVerdict({ codeBase: prot }, { sourceHash: 'h1', readMarker: marker('h1\n') }), 'ok');
   assert.equal(machineEngineVerdict({ codeBase: prot.toUpperCase().replace('FILE:', 'file:') }, { sourceHash: 'h1', readMarker: marker('h1') }), 'ok', 'paths compare case-insensitively');
@@ -213,13 +213,13 @@ test('the voice only keeps the app\'s own messages and never logs what others sp
   assert.doesNotMatch(cs, /Substring\(0, 24\)/, 'no spoken text in the engine log');
   assert.match(cs, /FileAttributes\.ReparsePoint/, 'no writes through planted links');
 
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-voice-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-voice-'));
   const dir = path.join(root, 'tts-inbox');
   const logs = [];
   const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: () => {}, log: (m) => logs.push(m) });
   try {
     fs.writeFileSync(path.join(dir, '1.txt'), 'Your bank PIN is 4321, reading it aloud');
-    fs.writeFileSync(path.join(dir, '2.txt'), 'FAIC-VOICE-TEST volume0 1731700000');
+    fs.writeFileSync(path.join(dir, '2.txt'), 'WWCP-VOICE-TEST volume0 1731700000');
     inbox.poll();
     assert.ok(!logs.some((l) => /PIN|4321|aloud/.test(l)), logs.join('\n'));
     assert.ok(logs.some((l) => /Voice test received/.test(l)), 'the addon\'s own voice test still shows up');

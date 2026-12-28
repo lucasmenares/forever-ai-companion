@@ -25,7 +25,7 @@ test('the prompt asks for a short tip and leaves out the player\'s chat history'
 });
 
 function setup() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-pro-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-pro-'));
   const paths = wowPaths(dir);
   fs.mkdirSync(paths.sigDir, { recursive: true });
   for (let i = 1; i <= 2; i++) fs.mkdirSync(paths.slotDir(i), { recursive: true });
@@ -336,7 +336,7 @@ test('/ai proactive reports, and on/off is the same switch as the options page',
     RESULT = table.concat({ none, on, off, after, blocked, ticked, back }, "|")
   `);
   const [none, on, off, after, blocked, ticked, back] = out.split('|');
-  assert.match(none, /Options → AddOns → Forever AI Companion/);
+  assert.match(none, /Options → AddOns → WoW Copilot/);
   assert.match(on, /on\. Waiting to be sent: 1\. Moments: level, dungeon, profession, talents\./);
   assert.match(off, /^Proactive tips are off\. \/ai proactive on/);
   assert.match(after, /: off\..*\/0\/false$/);

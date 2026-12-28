@@ -1,5 +1,5 @@
-// Forever AI Companion for macOS: small native CLI helper bundled inside the
-// Electron app (Contents/Resources/ForeverAICompanionHelper) for macOS-only
+// WoW Copilot for macOS: small native CLI helper bundled inside the
+// Electron app (Contents/Resources/WoWCopilotHelper) for macOS-only
 // APIs that Electron does not expose directly:
 //   --capture <height> [--whole-screen] [--no-prompt]  reads the addon's strip via ScreenCaptureKit
 //   --voices                       lists AVSpeechSynthesizer voices (JSON)
@@ -38,7 +38,7 @@ final class SayDelegate: NSObject, AVSpeechSynthesizerDelegate {
 }
 
 func say(_ text: String) -> Never {
-    guard let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name.hasPrefix("ForeverAICompanion") }) else {
+    guard let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name.hasPrefix("WoWCopilot") }) else {
         out("no-voice")
         exit(2)
     }
@@ -69,8 +69,8 @@ final class StripReader: NSObject, SCStreamOutput, SCStreamDelegate {
     var seq = 0
     var tries = 0
     var visible = false
-    let queue = DispatchQueue(label: "faic.capture")
-    let outQueue = DispatchQueue(label: "faic.out")
+    let queue = DispatchQueue(label: "wwcp.capture")
+    let outQueue = DispatchQueue(label: "wwcp.out")
 
     init(captureHeight: Int, wholeScreen: Bool) {
         self.captureHeight = captureHeight
@@ -269,6 +269,6 @@ case "--screen-access": screenAccess(args.count > 1 ? args[1] : "check")
 case "--say": say(args.dropFirst().joined(separator: " "))
 case "--capture": capture(Array(args.dropFirst()))
 default:
-    FileHandle.standardError.write(Data("usage: ForeverAICompanionHelper --capture|--voices|--refresh-voices|--screen-access|--say\n".utf8))
+    FileHandle.standardError.write(Data("usage: WoWCopilotHelper --capture|--voices|--refresh-voices|--screen-access|--say\n".utf8))
     exit(2)
 }

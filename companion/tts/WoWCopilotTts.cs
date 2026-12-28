@@ -1,9 +1,9 @@
-// Forever AI Companion silent "voice": a SAPI 5 text-to-speech engine that
+// WoW Copilot silent "voice": a SAPI 5 text-to-speech engine that
 // produces no sound. When the game asks Windows to read text aloud with this
 // voice, the text is handed to the app instead (as a file in its data folder).
 //
 // Built with the C# compiler included in Windows (.NET Framework 4):
-//   csc /target:library /out:ForeverAICompanionTts.dll ForeverAICompanionTts.cs
+//   csc /target:library /out:WoWCopilotTts.dll WoWCopilotTts.cs
 // and registered as a COM class + a SAPI voice token (see src/tts-voice.js).
 // The class GUID never changes, so re-registering just updates the voice.
 //
@@ -22,7 +22,7 @@ using System.Threading;
 
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 
-namespace ForeverAICompanion.Tts
+namespace WoWCopilot.Tts
 {
     [ComImport, Guid("5B559F40-E952-11D2-BB91-00C04F8EE6C0"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     public interface ISpObjectWithToken
@@ -38,20 +38,20 @@ namespace ForeverAICompanion.Tts
         [PreserveSig] int GetOutputFormat(IntPtr pTargetFmtId, IntPtr pTargetWaveFormatEx, out Guid pOutputFormatId, out IntPtr ppCoMemOutputWaveFormatEx);
     }
 
-    [ComVisible(true), Guid("DE6988DD-75DB-43E9-9021-43C884474FEE"), ClassInterface(ClassInterfaceType.None)]
+    [ComVisible(true), Guid("587752A7-4C3A-4B69-9F57-105D1458CDBB"), ClassInterface(ClassInterfaceType.None)]
     public class Engine : ISpTTSEngine, ISpObjectWithToken
     {
         static readonly Guid WaveFormatEx = new Guid("C31ADBAE-527F-4ff5-A230-F62BB61FF70C");
         static int counter;
         IntPtr token = IntPtr.Zero;
 
-        // Requests: "FAIC:<id>:<part>/<parts>:<base64>".
+        // Requests: "WWCP:<id>:<part>/<parts>:<base64>".
         static readonly Regex Request = new Regex(
-            @"^\s*(?:Start)?\s*FAIC:[^:\s]{1,64}:\d{1,4}/\d{1,4}:[A-Za-z0-9+/=\s]*$",
+            @"^\s*(?:Start)?\s*WWCP:[^:\s]{1,64}:\d{1,4}/\d{1,4}:[A-Za-z0-9+/=\s]*$",
             RegexOptions.CultureInvariant);
-        // The addon's voice test (/ia test-voice): "FAIC-VOICE-TEST ..." / "FAIC-VOICE-LONG ...".
+        // The addon's voice test (/ia test-voice): "WWCP-VOICE-TEST ..." / "WWCP-VOICE-LONG ...".
         static readonly Regex VoiceTest = new Regex(
-            @"^\s*FAIC-VOICE-(?:TEST|LONG) [A-Za-z0-9 ]*$",
+            @"^\s*WWCP-VOICE-(?:TEST|LONG) [A-Za-z0-9 ]*$",
             RegexOptions.CultureInvariant);
         const int MaxText = 200000; // the game cuts one phrase at ~30 000 characters
 
@@ -62,7 +62,7 @@ namespace ForeverAICompanion.Tts
 
         static string DataDir()
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ForeverAICompanion");
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WoWCopilot");
         }
 
         // A junction or symlink (or something that can't be checked).
@@ -85,7 +85,7 @@ namespace ForeverAICompanion.Tts
             return dir;
         }
 
-        // Diagnostics: %APPDATA%\ForeverAICompanion\tts-engine.log (small, rotated).
+        // Diagnostics: %APPDATA%\WoWCopilot\tts-engine.log (small, rotated).
         // Never the spoken text itself.
         static void Log(string msg)
         {

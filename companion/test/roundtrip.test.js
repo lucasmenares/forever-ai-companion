@@ -9,7 +9,7 @@ import { decodeImage } from '../src/image.js';
 import { GridUnreadableError, decodeGrid } from '../src/grid.js';
 
 // Optional: a real in-game screenshot to check against (not committed).
-const REAL_SHOT = process.env.FAIC_REAL_SHOT || '';
+const REAL_SHOT = process.env.WWCP_REAL_SHOT || '';
 import { encodePNG, encodeTGA, luaSyntaxError, renderGrid, runLua } from './helpers.js';
 
 const REQUEST_LUA = `

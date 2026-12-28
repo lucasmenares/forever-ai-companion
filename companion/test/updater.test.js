@@ -59,9 +59,9 @@ test('only a published release from this project, with the exe, is trusted', () 
 });
 
 test('a newer version is offered once, downloaded and verified', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-upd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-upd-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  fs.writeFileSync(path.join(dir, 'ForeverAICompanion-1.5.0.exe'), 'old download'); // cleaned at start
+  fs.writeFileSync(path.join(dir, 'WoWCopilot-1.5.0.exe'), 'old download'); // cleaned at start
   let latest = release('1.6.0');
   const gh = fakeGitHub({ latest: () => latest });
   const announced = [];
@@ -85,7 +85,7 @@ test('a newer version is offered once, downloaded and verified', async (t) => {
 });
 
 test('a download that does not match what GitHub published is thrown away', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-upd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-upd-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [file, why] of [
     [Buffer.concat([Buffer.from('MZ'), crypto.randomBytes(5000)]), /SHA-256/],
@@ -111,7 +111,7 @@ test('a download that does not match what GitHub published is thrown away', asyn
 });
 
 test('no internet: it says so and keeps working', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-upd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-upd-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const u = createUpdater({ platform: 'win32', currentVersion: '1.6.0', dir, intervalMs: 1e9, fetchImpl: async () => { throw new Error('offline'); } });
   const s = await u.check();
@@ -121,7 +121,7 @@ test('no internet: it says so and keeps working', async (t) => {
 });
 
 test('macOS: the app updates from the zip of the same release, checked the same way', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-upd-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-upd-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const zip = Buffer.concat([Buffer.from('PK\x03\x04'), crypto.randomBytes(5000)]);
   const both = (version) => ({

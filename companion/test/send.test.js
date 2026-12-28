@@ -100,7 +100,7 @@ const PRELUDE_DRIVE = `
   function START()
     for _, f in ipairs(FRAMES) do
       if f.scripts.OnEvent then
-        f.scripts.OnEvent(f, "ADDON_LOADED", "ForeverAICompanion")
+        f.scripts.OnEvent(f, "ADDON_LOADED", "WoWCopilot")
         f.scripts.OnEvent(f, "PLAYER_LOGIN")
       end
     end
@@ -271,7 +271,7 @@ test('/ia probar-canales runs every probe, undoes it and reports through the str
   assert.match(start.probeStart, /^\d+$/);
   assert.equal(start.probe, undefined);
   assert.equal(callsBeforeAnswer, '0', 'nothing is probed before the app is recording');
-  for (const c of ['SetCVar:faicProbe=FAIC-PROBE-', 'DisableAddOn', 'SaveAddOns', 'CreateMacro', 'SendAddonMessage', 'SpeakText', 'EnableAddOn', 'SetCVar:faicProbe=']) {
+  for (const c of ['SetCVar:wwcpProbe=WWCP-PROBE-', 'DisableAddOn', 'SaveAddOns', 'CreateMacro', 'SendAddonMessage', 'SpeakText', 'EnableAddOn', 'SetCVar:wwcpProbe=']) {
     assert.ok(calls.includes(c), `missing ${c} in ${calls}`);
   }
   assert.equal(loggingAfter, 'false', 'chat logging restored');
@@ -348,7 +348,7 @@ test('no strip ever asks the game to draw over its limit of 16384 textures', () 
 
 test('chats: each chat keeps its own history, answers land in the right chat', () => {
   const out = runLua(`
-    ForeverAICompanion_DB = {}
+    WoWCopilot_DB = {}
     START()
     local a = ns.Chats:New()
     local dumpA1 = ASK("¿Qué mazmorra hago?")
@@ -407,7 +407,7 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
     Minimap.GetFrameLevel = function() return 2 end
     GetCursorPosition = function() return 1000, 900 end
     START()
-    local b = ForeverAICompanionFloatingButton
+    local b = WoWCopilotFloatingButton
     b.SetPoint = function(self, p, rel, rp, x, y) self.anchorX, self.anchorY = math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) end
     assert(b, "button not created")
     b.dragging = false -- the fake UI answers unknown fields with a function
@@ -591,7 +591,7 @@ test('Byte: the no-character assistant, picked in the chooser or by slash, never
     local chosen = ns.Personas:Current().id
     local hello = ui.welcome.hello.textValue or ""
     -- And with the slash command, both directions.
-    local slash = SlashCmdList.FOREVERAICOMPANION
+    local slash = SlashCmdList.WOWCOPILOT
     slash("assistant rizzik")
     local afterRizzik = ns.Personas:Current().id
     slash("assistant byte")
@@ -742,7 +742,7 @@ for (const { locale, code, title, hello, hint, chip, chooserTitle, pick, role, f
     assert.equal(gotHint, hint);
     assert.equal(gotChip, chip);
     assert.match(placeholder, code === 'en' ? /^Ask Fizzi/ : /^Pregúntale algo a Fizzi/);
-    assert.equal(windowTitle, 'Forever AI Companion');
+    assert.equal(windowTitle, 'WoW Copilot');
   });
 }
 
@@ -752,7 +752,7 @@ test('slash commands accept English and Spanish words in any game language', () 
       START()
       PRINTED = {}
       print = function(...) PRINTED[#PRINTED + 1] = table.concat({ ... }, " ") end
-      local slash = SlashCmdList.FOREVERAICOMPANION
+      local slash = SlashCmdList.WOWCOPILOT
       slash("assistant rizzik")
       local en = ns.Personas:Current().id .. "|" .. PRINTED[#PRINTED]
       slash("asistente fizzi")
@@ -775,14 +775,14 @@ test('slash commands accept English and Spanish words in any game language', () 
       slash("data about my quests")
       local asked = ns.Chats:Current().messages[1].question
       RESULT = table.concat({ en, es, help, ayuda, reset, afterNew, afterNuevo, asked,
-        SLASH_FOREVERAICOMPANION1, SLASH_FOREVERAICOMPANION2 }, "#")
+        SLASH_WOWCOPILOT1, SLASH_WOWCOPILOT2 }, "#")
     `, {}, ALL_FILES, inLocale(locale));
     const [en, es, help, ayuda, reset, afterNew, afterNuevo, asked, s1, s2] = out.split('#');
     const spanish = locale === 'esES';
-    assert.equal(en, spanish ? 'rizzik||cff66ccffForever AI:|r Rizzik es ahora tu asistente.'
-      : 'rizzik||cff66ccffForever AI:|r Rizzik is now your assistant.');
-    assert.equal(es, spanish ? 'fizzi||cff66ccffForever AI:|r Fizzi es ahora tu asistente.'
-      : 'fizzi||cff66ccffForever AI:|r Fizzi is now your assistant.');
+    assert.equal(en, spanish ? 'rizzik||cff66ccffWoW Copilot:|r Rizzik es ahora tu asistente.'
+      : 'rizzik||cff66ccffWoW Copilot:|r Rizzik is now your assistant.');
+    assert.equal(es, spanish ? 'fizzi||cff66ccffWoW Copilot:|r Fizzi es ahora tu asistente.'
+      : 'fizzi||cff66ccffWoW Copilot:|r Fizzi is now your assistant.');
     assert.equal(help, ayuda, 'help and ayuda are the same command');
     assert.match(help, spanish ? /\/ia nuevo crea un chat/ : /\/ai new creates a chat/);
     // /ai (English) and /ia (Spanish) are the same command, and the help says so.
@@ -886,7 +886,7 @@ test('chat header shows whether the app is open, ready, and why not', () => {
     'ready', 'ready', 'ready', 'ready', 'ready', 'ready', 'ready', 'stuck', 'ready',
     'gap:ready', 'restart', 'nosound', 'ready', 'ready', 'ready', 'unknown',
   ].join(','));
-  assert.match(closedText, /\|cffff6060Forever AI Companion is closed/);
+  assert.match(closedText, /\|cffff6060WoW Copilot is closed/);
   assert.match(readyText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
   assert.match(loginText, /sign in/);
   assert.match(unknownText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
@@ -1006,7 +1006,7 @@ test('Windows that accepts empty files: a mailbox only when the app really rings
 const VOICE_ON = RECORD_TEXT + PRELUDE_DRIVE + `
   SPOKEN = {}
   C_VoiceChat = {
-    GetTtsVoices = function() return { { voiceID = 7, name = "ForeverAICompanion" } } end,
+    GetTtsVoices = function() return { { voiceID = 7, name = "WoWCopilot" } } end,
     SpeakText = function(_, text) SPOKEN[#SPOKEN + 1] = text; return true end,
   }
   C_Timer.After = function(_, fn) fn() end
@@ -1502,7 +1502,7 @@ test('a proactive tip goes out silently by the voice to its own chat, and a tip 
     RESULT = RESULT .. "#" .. TIPS_AFTER .. "#" .. tostring(tips.unread)
   `, {}, files, VOICE_ON + `
     HAS_VOICE = true
-    C_VoiceChat.GetTtsVoices = function() return HAS_VOICE and { { voiceID = 7, name = "ForeverAICompanion" } } or {} end
+    C_VoiceChat.GetTtsVoices = function() return HAS_VOICE and { { voiceID = 7, name = "WoWCopilot" } } or {} end
   `);
   const [settings, shown, current, tipCount, title, kind, myCount, spoken, , proactiveCount, afterSecond, waited, strip, after, unread] = out.split('#');
   assert.match(waited, /^0\/1\/(nil|false)$/, 'no voice: the tip waits in the queue and the strip stays hidden');
@@ -1533,7 +1533,7 @@ test('a proactive tip goes out silently by the voice to its own chat, and a tip 
 // rendered by the real UI: the block becomes a card under the bubble, one click
 // on it makes the macro in the game's own book and puts it on the cursor, and
 // replaying the chat re-checks the live game instead of trusting the card.
-const MACRO_BLOCK = '```macro name="FAIC Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
+const MACRO_BLOCK = '```macro name="WWCP Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
 const MACRO_ANSWER = `Here is your burst macro:\n\n${MACRO_BLOCK}\n\nClick it and drop it on your bar.`;
 
 // A live macro book with the create/edit/pickup APIs, recording every call.
@@ -1594,9 +1594,9 @@ test('an answer with a macro block renders a card that makes the macro on one cl
     -- One click: the macro is the game's now, on the cursor, and the card says how to use it.
     card.scripts.OnClick(card)
     local made = table.concat({ tostring(#PICKED), PICKED[1] or "none",
-      tostring(BOOK["FAIC Burst"] ~= nil),
-      BOOK["FAIC Burst"] and (BOOK["FAIC Burst"].body:find("Trueshot", 1, true) and "body" or "wrong") or "gone",
-      BOOK["FAIC Burst"] and BOOK["FAIC Burst"].icon or "-",
+      tostring(BOOK["WWCP Burst"] ~= nil),
+      BOOK["WWCP Burst"] and (BOOK["WWCP Burst"].body:find("Trueshot", 1, true) and "body" or "wrong") or "gone",
+      BOOK["WWCP Burst"] and BOOK["WWCP Burst"].icon or "-",
       card.sub.textValue }, "~")
 
     -- Clicking it again (the macro is on the cursor already, dropped or not) re-picks it up.
@@ -1621,13 +1621,13 @@ test('an answer with a macro block renders a card that makes the macro on one cl
   assert.equal(shown, 'true', 'the answer carries a card');
   assert.equal(visible, 'true');
   assert.equal(bubbleText, 'clean', 'the bubble shows the prose without the raw block');
-  assert.equal(name, 'FAIC Burst');
+  assert.equal(name, 'WWCP Burst');
   assert.equal(body, '#showtooltip\n/cast Trueshot Aura', 'the card shows the macro itself');
   assert.equal(label, 'Click to create this macro', 'the name was free');
 
   const [pickCount, picked, exists, macroBody, icon, gotLabel] = made.split('~');
   assert.equal(pickCount, '1');
-  assert.equal(picked, 'FAIC Burst', 'and it went on the cursor');
+  assert.equal(picked, 'WWCP Burst', 'and it went on the cursor');
   assert.equal(exists, 'true');
   assert.equal(macroBody, 'body');
   assert.equal(icon, 'Spell_Holy_HolySmite');
@@ -1641,7 +1641,7 @@ test('an answer with a macro block renders a card that makes the macro on one cl
   assert.equal(macros, '1', 'and no second copy was created');
 
   assert.equal(plainClean, 'clean');
-  assert.match(plain, /\[macro: FAIC Burst\]/);
+  assert.match(plain, /\[macro: WWCP Burst\]/);
 });
 
 test('a macro card whose name is taken asks first, with its three ways out', () => {
@@ -1649,7 +1649,7 @@ test('a macro card whose name is taken asks first, with its three ways out', () 
     UnitFactionGroup = function() return "Alliance" end
     START()
     ns.UI:Show()
-    DEFINE("FAIC Burst", "Spell_Old", "/cast Something else")   -- the player has this macro, saying something else
+    DEFINE("WWCP Burst", "Spell_Old", "/cast Something else")   -- the player has this macro, saying something else
     ASK_ANSWERED(ANSWER)
 
     local _, pool, card = CARD()
@@ -1665,13 +1665,13 @@ test('a macro card whose name is taken asks first, with its three ways out', () 
 
     card.scripts.OnClick(card)
     d.copy.scripts.OnClick(d.copy)                              -- keep both: a copy under a new name
-    local copied = table.concat({ tostring(BOOK["FAIC Burst 2"] ~= nil), tostring(#PICKED),
+    local copied = table.concat({ tostring(BOOK["WWCP Burst 2"] ~= nil), tostring(#PICKED),
       PICKED[#PICKED], tostring(NEXT - 1), tostring(#EDITS) }, "~")
 
     card.scripts.OnClick(card)
     d.over.scripts.OnClick(d.over)                              -- or overwrite it, now that the player saw the macro
     local overwritten = table.concat({ tostring(d.shown), tostring(#EDITS), EDITS[1] or "none",
-      BOOK["FAIC Burst"].body:find("Trueshot", 1, true) and "yes" or "no", tostring(#PICKED) }, "~")
+      BOOK["WWCP Burst"].body:find("Trueshot", 1, true) and "yes" or "no", tostring(#PICKED) }, "~")
     RESULT = table.concat({ label, opened, cancelled, copied, overwritten }, "##")
   `, { ANSWER: MACRO_ANSWER }, ALL_FILES, RECORD_TEXT + LUA_BOOK + PRELUDE_DRIVE);
 
@@ -1682,10 +1682,10 @@ test('a macro card whose name is taken asks first, with its three ways out', () 
   assert.equal(hasDialog, 'true', 'the game asks before touching a macro the player already has');
   assert.equal(shown, 'true');
   assert.equal(title, 'That macro already exists');
-  assert.equal(existing, 'A macro named "FAIC Burst" already exists. Here is the new macro:');
+  assert.equal(existing, 'A macro named "WWCP Burst" already exists. Here is the new macro:');
   assert.match(body, /#showtooltip/);
   assert.equal(over, 'Overwrite');
-  assert.equal(copy, 'Create as "FAIC Burst 2"');
+  assert.equal(copy, 'Create as "WWCP Burst 2"');
   assert.equal(picks, '0', 'the click alone wrote and picked up nothing');
   assert.equal(edits, '0');
 
@@ -1697,14 +1697,14 @@ test('a macro card whose name is taken asks first, with its three ways out', () 
   const [copyExists, picks2, lastName, count2, edits2] = copied.split('~');
   assert.equal(copyExists, 'true', 'the second way out keeps both macros');
   assert.equal(picks2, '1');
-  assert.equal(lastName, 'FAIC Burst 2');
+  assert.equal(lastName, 'WWCP Burst 2');
   assert.equal(count2, '2');
   assert.equal(edits2, '0', 'copying never overwrote the original');
 
   const [closed, edits3, edited, bodyNow, picks3] = overwritten.split('~');
   assert.equal(closed, 'false');
   assert.equal(edits3, '1');
-  assert.equal(edited, 'FAIC Burst');
+  assert.equal(edited, 'WWCP Burst');
   assert.equal(bodyNow, 'yes', 'its text is the one the player just read');
   assert.equal(picks3, '2');
 });

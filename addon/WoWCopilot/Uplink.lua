@@ -14,15 +14,15 @@
 -- Each cell holds one 6-bit symbol: 2 bits per R/G/B channel, 4 dark levels
 -- (LEVELS below). "White" in the rulers is the brightest level.
 -- Data bytes (all lengths big endian):
---   v1: "FAIC" | 1 | length(3) | payload | adler32(payload)(4)
---   v2: "FAIC" | 2 | compressedLength(3) | payloadLength(3) | LZW(payload) | adler32(payload)(4)
+--   v1: "WWCP" | 1 | length(3) | payload | adler32(payload)(4)
+--   v2: "WWCP" | 2 | compressedLength(3) | payloadLength(3) | LZW(payload) | adler32(payload)(4)
 -- LZW: codes start at 9 bits and grow to 16; the dictionary stops at 65536 entries.
 local _, ns = ...
 
 local Uplink = {}
 ns.Uplink = Uplink
 
-Uplink.MAGIC = "FAIC"
+Uplink.MAGIC = "WWCP"
 Uplink.CELL_PX = 3      -- cell size in physical screen pixels
 Uplink.MAX_COLS = 4095  -- limit of the 12-bit width field
 Uplink.MAX_SCREEN_FRACTION = 0.25

@@ -203,7 +203,7 @@ const PAGE_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
 async function api(path, body) {
   const opts = body === undefined && path === 'status'
     ? {}
-    : { method: 'POST', headers: { 'content-type': 'application/json', 'x-forever-ai-companion': '1' }, body: JSON.stringify(body || {}) };
+    : { method: 'POST', headers: { 'content-type': 'application/json', 'x-wow-copilot': '1' }, body: JSON.stringify(body || {}) };
   const res = await fetch(path === 'status' ? `/api/status?page=${PAGE_ID}` : `/api/${path}`, opts);
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
@@ -1144,7 +1144,7 @@ function renderSettings(ci = channelInfo()) {
   } else {
     const plat = isMacUI ? 'macOS' : 'Windows';
     panel = `<div class="rows">
-        <div class="about-card"><img src="/icon.png" alt=""><div><b>Forever AI Companion</b><span>v${esc(s.version)} · ${plat}</span></div></div>
+        <div class="about-card"><img src="/icon.png" alt=""><div><b>WoW Copilot</b><span>v${esc(s.version)} · ${plat}</span></div></div>
       </div>
       <div class="section-title">${t('sec.more')}</div>
       <div class="rows">
@@ -1473,8 +1473,8 @@ async function refresh(force = false) {
 window.addEventListener('pagehide', () => {
   // Native windows (the Mac app, the Windows WebView2 host) tell the app
   // themselves when they close.
-  if (stopped || window.__faicNative) return;
-  try { fetch('/api/window-closed', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-forever-ai-companion': '1' }, body: JSON.stringify({ page: PAGE_ID }) }); } catch { /* closing */ }
+  if (stopped || window.__wwcpNative) return;
+  try { fetch('/api/window-closed', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-wow-copilot': '1' }, body: JSON.stringify({ page: PAGE_ID }) }); } catch { /* closing */ }
 });
 
 (async () => {

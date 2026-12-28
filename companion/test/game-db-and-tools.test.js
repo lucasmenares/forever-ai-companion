@@ -299,7 +299,7 @@ test('Lua collects completedQuests (delta), bag quest info, window npcId/questId
 // --- End-to-end SQLite + QuestieDB + Notes + Hydrator + Joined Tools + MCP ---
 
 function createSeededFixtureDir() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-gamedb-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-gamedb-test-'));
   const wowDir = path.join(dir, 'wow');
   const qdir = path.join(wowDir, 'Interface', 'AddOns', 'QuestieDB');
   fs.mkdirSync(path.join(qdir, 'support', 'Forever', 'QuestXP'), { recursive: true });

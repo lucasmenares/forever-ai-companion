@@ -12,7 +12,7 @@ import { loadState } from '../src/state.js';
 import { startWatcher } from '../src/watcher.js';
 import { encodePNG, renderGrid, runLua } from './helpers.js';
 
-env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-restart-data-'));
+env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-restart-data-'));
 // Keeps the silent voice's inbox out of the real one.
 process.env.APPDATA = path.join(env.dataDir, 'roaming');
 
@@ -39,7 +39,7 @@ function shot(dir, id, marker) {
 }
 
 test('an answer in flight survives the restart a settings save does', async () => {
-  const wowDir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-restart-wow-'));
+  const wowDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-restart-wow-'));
   fs.mkdirSync(path.join(wowDir, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir, slots: 2, signals: 3, provider: 'openai', timeoutMs: 5000, pollMs: 40 };
   cfg.openai = { baseUrl: 'REPLACED', model: 'scripted' };

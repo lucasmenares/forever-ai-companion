@@ -1,4 +1,4 @@
-// Entry point of the Forever AI Companion Electron app (and child helper modes).
+// Entry point of the WoW Copilot Electron app (and child helper modes).
 //
 // Child modes (--context-mcp-server, --refresh-game-db) run before importing
 // Electron so `ELECTRON_RUN_AS_NODE=1` executes them as pure Node with zero
@@ -26,7 +26,7 @@ const args = process.argv.slice(2);
 // --background: started with Windows/macOS login, no window. --no-window: for testing.
 const background = args.includes('--background') || args.includes('--no-window');
 
-const LOG_FILE = 'forever-ai-companion.log';
+const LOG_FILE = 'wow-copilot.log';
 
 function makeLogger() {
   const file = path.join(env.dataDir, LOG_FILE);
@@ -49,8 +49,8 @@ async function main() {
   const { app } = electron;
   sys.setElectron(electron);
 
-  // Keep Chromium's cache/profile in LocalAppData (or under FAIC_DATA_DIR for
-  // isolated tests) instead of roaming %APPDATA%\ForeverAICompanion.
+  // Keep Chromium's cache/profile in LocalAppData (or under WWCP_DATA_DIR for
+  // isolated tests) instead of roaming %APPDATA%\WoWCopilot.
   const dataOverride = envVar('DATA_DIR');
   const chromiumDir = dataOverride
     ? path.join(dataOverride, 'electron')
@@ -58,7 +58,7 @@ async function main() {
   fs.mkdirSync(chromiumDir, { recursive: true });
   app.setPath('userData', chromiumDir);
 
-  if (sys.isWindows) app.setAppUserModelId('io.github.lucasmenares.ForeverAICompanion');
+  if (sys.isWindows) app.setAppUserModelId('io.github.mistereman22.WoWCopilot');
 
   // Single instance lock: a second launch focuses the running window instead.
   if (!app.requestSingleInstanceLock()) {
@@ -99,7 +99,7 @@ async function main() {
     quitting = true;
     controller.stop();
     shell?.stop();
-    log('Forever AI Companion closed.');
+    log('WoW Copilot closed.');
     setTimeout(() => app.exit(0), 150);
   };
 
@@ -168,7 +168,7 @@ async function main() {
   });
   const port = await listen(server);
   serverUrl = `http://127.0.0.1:${port}/`;
-  log(`Forever AI Companion ${background ? 'running in the background' : 'open'}: ${serverUrl}`);
+  log(`WoW Copilot ${background ? 'running in the background' : 'open'}: ${serverUrl}`);
 
   if (!args.includes('--no-tray')) {
     const tray = shell.startTray();

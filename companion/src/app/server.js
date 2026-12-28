@@ -1,17 +1,17 @@
 // Local web server for the app window. Listens on 127.0.0.1 only.
 // Protection against other websites poking at it:
 //  - the Host header must be our own address (blocks DNS rebinding);
-//  - every POST needs the X-Forever-AI-Companion header, which a cross-site
+//  - every POST needs the X-WoW-Copilot header, which a cross-site
 //    page can only send after a CORS preflight that we never approve.
 import http from 'node:http';
 import { appIconPng, uiAssets, uiHtml } from '../assets.js';
 import { APP_ID, envVar } from '../config.js';
 
-// FAIC_PORT moves the server for development copies that must not join the
+// WWCP_PORT moves the server for development copies that must not join the
 // installed app's instance.
-export const BASE_PORT = Number(envVar('PORT')) || 47365;
+export const BASE_PORT = Number(envVar('PORT')) || 47375;
 export const PORT_RANGE = 10;
-const HEADER = 'x-forever-ai-companion';
+const HEADER = 'x-wow-copilot';
 
 export function createServer(controller, {
   onQuit = () => {}, onWindowClosed = () => {}, onShowWindow = () => {}, closeDelayMs = 1000, log = () => {},

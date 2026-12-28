@@ -221,7 +221,7 @@ const KEYWORDS = `
   end
   local macroBodies = {}
   for i = 1, 20 do
-    macroBodies[i] = { name = "FAIC Macro " .. i, icon = "INV_Misc_QuestionMark",
+    macroBodies[i] = { name = "WWCP Macro " .. i, icon = "INV_Misc_QuestionMark",
       body = "#showtooltip\\n/cast Swing Strike\\n" .. string.rep("x", 150), scope = "account" }
   end
   local snap = {
@@ -258,7 +258,7 @@ const KEYWORDS = `
   end
   RESULT = table.concat({
     staleOf(1, "what should I do now?"),
-    staleOf(2, "can you fix my FAIC Burst macro?"),
+    staleOf(2, "can you fix my WWCP Burst macro?"),
     staleOf(3, "what do you think of this one?",
       { { itemId = 2001, name = "Mystery Blade", slots = { "mainHand" } } }),
     staleOf(4, "¿cuál recompensa de la misión elijo?"),

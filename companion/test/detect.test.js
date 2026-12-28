@@ -26,7 +26,7 @@ test('isWowRunningAsync answers true/false without blocking', async () => {
 });
 
 test('detect-wow and install-addon are answered through the server', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-detect-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-detect-'));
   const prevDataDir = env.dataDir;
   const prevWowDir = process.env.WOW_DIR;
   env.dataDir = path.join(dir, 'data');
@@ -54,7 +54,7 @@ test('detect-wow and install-addon are answered through the server', async (t) =
 
   const base = `http://127.0.0.1:${server.address().port}`;
   const post = (p) => fetch(`${base}/api/${p}`, {
-    method: 'POST', headers: { 'x-forever-ai-companion': '1' },
+    method: 'POST', headers: { 'x-wow-copilot': '1' },
   }).then(async (r) => ({ status: r.status, body: await r.json() }));
 
   const found = await post('detect-wow');

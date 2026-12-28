@@ -446,7 +446,7 @@ function run(bin, args, input, timeoutMs, cwd, shell = process.platform === 'win
 
 // An empty working folder so CLI agents have nothing local to read or edit.
 export function sandboxDir() {
-  const dir = path.join(os.tmpdir(), 'forever-ai-companion-cli');
+  const dir = path.join(os.tmpdir(), 'wow-copilot-cli');
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }

@@ -1,4 +1,4 @@
-// macOS: installs a downloaded update (ForeverAICompanion-mac.zip, already
+// macOS: installs a downloaded update (WoWCopilot-mac.zip, already
 // checked against the SHA-256 GitHub publishes, see updater.js). The zip is
 // unpacked, the app inside is checked (our bundle id, an intact signature),
 // and once this app has quit it takes the place of this one and starts again
@@ -12,7 +12,7 @@ const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks
 
 export async function checkBundle(app) {
   const id = await exec('/usr/bin/plutil', ['-extract', 'CFBundleIdentifier', 'raw', path.join(app, 'Contents', 'Info.plist')]);
-  if (!id.ok || id.stdout.trim() !== BUNDLE_ID) throw new Error('the update is not Forever AI Companion');
+  if (!id.ok || id.stdout.trim() !== BUNDLE_ID) throw new Error('the update is not WoW Copilot');
   const sig = await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { timeout: 120000 });
   if (!sig.ok) throw new Error(`the update's signature is not intact: ${sig.stderr.trim()}`);
 }

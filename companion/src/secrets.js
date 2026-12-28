@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 
 // Extra secret mixed into the encryption, so other programs' DPAPI calls
 // can't read the keys by accident (it is not a password).
-const ENTROPY = 'ForeverAICompanion API keys v1';
+const ENTROPY = 'WoWCopilot API keys v1';
 
 const DPAPI_PS = `
 $ErrorActionPreference = 'Stop'
@@ -58,7 +58,7 @@ export const windowsDpapi = {
 };
 
 // --- macOS Keychain ----------------------------------------------------------
-const KEYCHAIN_SERVICE = 'Forever AI Companion';
+const KEYCHAIN_SERVICE = 'WoW Copilot';
 const KEYCHAIN_ACCOUNT = 'api-keys-v1';
 const SECURITY = '/usr/bin/security';
 
@@ -78,7 +78,7 @@ function keychainKey({ create }) {
   const q = (s) => `"${s}"`;
   execFileSync(SECURITY, ['-i'], {
     input: ['add-generic-password', '-U', '-s', q(KEYCHAIN_SERVICE), '-a', q(KEYCHAIN_ACCOUNT),
-      '-l', q(`${KEYCHAIN_SERVICE} (API keys)`), '-j', q('Encrypts the API keys saved by Forever AI Companion.'),
+      '-l', q(`${KEYCHAIN_SERVICE} (API keys)`), '-j', q('Encrypts the API keys saved by WoW Copilot.'),
       '-w', q(hex)].join(' ') + '\n',
     timeout: 30000, encoding: 'utf8',
   });

@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleDisplayName</key><string>ForeverAICompanion Voice</string>
-	<key>CFBundleExecutable</key><string>ForeverAICompanionVoice</string>
-	<key>CFBundleIdentifier</key><string>io.github.lucasmenares.ForeverAICompanion.Voice</string>
+	<key>CFBundleDisplayName</key><string>WoWCopilot Voice</string>
+	<key>CFBundleExecutable</key><string>WoWCopilotVoice</string>
+	<key>CFBundleIdentifier</key><string>io.github.mistereman22.WoWCopilot.Voice</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>ForeverAICompanionVoice</string>
+	<key>CFBundleName</key><string>WoWCopilotVoice</string>
 	<key>CFBundlePackageType</key><string>XPC!</string>
 	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
 	<key>CFBundleVersion</key><string>__VERSION__</string>
@@ -19,12 +19,12 @@
 			<key>AudioComponents</key>
 			<array>
 				<dict>
-					<key>description</key><string>Forever AI Companion silent voice</string>
-					<key>factoryFunction</key><string>ForeverAICompanionVoiceFactory</string>
-					<key>manufacturer</key><string>FAIC</string>
-					<key>name</key><string>Forever AI Companion: ForeverAICompanion</string>
+					<key>description</key><string>WoW Copilot silent voice</string>
+					<key>factoryFunction</key><string>WoWCopilotVoiceFactory</string>
+					<key>manufacturer</key><string>WWCP</string>
+					<key>name</key><string>WoW Copilot: WoWCopilot</string>
 					<key>sandboxSafe</key><true/>
-					<key>subtype</key><string>faic</string>
+					<key>subtype</key><string>wwcp</string>
 					<key>tags</key><array><string>Speech Synthesizer</string></array>
 					<key>type</key><string>ausp</string>
 					<key>version</key><integer>__AUVERSION__</integer>
@@ -32,7 +32,7 @@
 			</array>
 		</dict>
 		<key>NSExtensionPointIdentifier</key><string>com.apple.AudioUnit</string>
-		<key>NSExtensionPrincipalClass</key><string>ForeverAICompanionVoiceFactory</string>
+		<key>NSExtensionPrincipalClass</key><string>WoWCopilotVoiceFactory</string>
 	</dict>
 </dict>
 </plist>

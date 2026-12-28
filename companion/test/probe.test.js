@@ -9,8 +9,8 @@ import { probeReport, startProbeMonitor } from '../src/probe.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test('probe monitor sees which files the game wrote, and how fast', async () => {
-  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-probe-'));
-  env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-data-'));
+  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-probe-'));
+  env.dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-data-'));
   const charDir = path.join(wow, 'WTF', 'Account', 'ACC', 'Forever', 'Sharp');
   fs.mkdirSync(charDir, { recursive: true });
   fs.mkdirSync(path.join(wow, 'Logs'), { recursive: true });
@@ -18,7 +18,7 @@ test('probe monitor sees which files the game wrote, and how fast', async () => 
   const addons = path.join(charDir, 'AddOns.txt');
   const macros = path.join(wow, 'WTF', 'Account', 'ACC', 'macros-cache.txt');
   fs.writeFileSync(config, 'SET gxMaximize "1"\n');
-  fs.writeFileSync(addons, 'ForeverAICompanion: enabled\nForeverAICompanion_S50: enabled\n');
+  fs.writeFileSync(addons, 'WoWCopilot: enabled\nWoWCopilot_S50: enabled\n');
   fs.writeFileSync(macros, 'VER 3 0000 "OTRA" "INV"\nEND\n');
 
   const monitor = startProbeMonitor({ wowDir: wow, intervalMs: 50 });
@@ -26,8 +26,8 @@ test('probe monitor sees which files the game wrote, and how fast', async () => 
   try {
     const t = Math.floor(Date.now() / 1000);
     // The "game" writes two of the channels right away; the macro never.
-    fs.writeFileSync(config, 'SET gxMaximize "1"\nSET faicProbe "FAIC-PROBE-1234"\n');
-    fs.writeFileSync(addons, 'ForeverAICompanion: enabled\nForeverAICompanion_S50: disabled\n');
+    fs.writeFileSync(config, 'SET gxMaximize "1"\nSET wwcpProbe "WWCP-PROBE-1234"\n');
+    fs.writeFileSync(addons, 'WoWCopilot: enabled\nWoWCopilot_S50: disabled\n');
     await sleep(300);
     const probe = {
       token: '1234',
@@ -59,7 +59,7 @@ test('probe monitor sees which files the game wrote, and how fast', async () => 
 });
 
 test('the probe monitor is idle until a test starts, and stops by itself afterwards', async () => {
-  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-probe-'));
+  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-probe-'));
   fs.mkdirSync(path.join(wow, 'Logs'), { recursive: true });
   fs.mkdirSync(path.join(wow, 'WTF'), { recursive: true });
   const chat = path.join(wow, 'Logs', 'WoWChatLog.txt');
@@ -72,7 +72,7 @@ test('the probe monitor is idle until a test starts, and stops by itself afterwa
   const monitor = startProbeMonitor({ wowDir: wow, intervalMs: 20, activeMs: 300 });
   try {
     // No test running: the game's files are not even opened.
-    fs.appendFileSync(chat, 'FAIC-PROBE-1 private chat\n');
+    fs.appendFileSync(chat, 'WWCP-PROBE-1 private chat\n');
     await sleep(120);
     assert.equal(monitor.active(), false);
     assert.deepEqual(reads, []);
@@ -81,7 +81,7 @@ test('the probe monitor is idle until a test starts, and stops by itself afterwa
     monitor.activate();
     assert.equal(monitor.active(), true);
     await sleep(40);
-    const line = 'You whisper: FAIC-PROBE-42\n';
+    const line = 'You whisper: WWCP-PROBE-42\n';
     fs.appendFileSync(chat, line);
     await sleep(120);
     assert.deepEqual(monitor.events.map((e) => e.tokens), [['42']]);
@@ -90,7 +90,7 @@ test('the probe monitor is idle until a test starts, and stops by itself afterwa
     await sleep(400);
     assert.equal(monitor.active(), false, 'stopped after activeMs');
     const before = reads.length;
-    fs.appendFileSync(chat, 'FAIC-PROBE-43\n');
+    fs.appendFileSync(chat, 'WWCP-PROBE-43\n');
     await sleep(100);
     assert.equal(reads.length, before);
   } finally {
@@ -104,7 +104,7 @@ test('the addon\'s "start recording" request turns the monitor on and is answere
   const { loadConfig, wowPaths } = await import('../src/config.js');
   const { install } = await import('../src/install.js');
   const { handleRequest } = await import('../src/watcher.js');
-  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(wow, 'Interface', 'AddOns'), { recursive: true });
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: wow, slots: 2, signals: 3, provider: 'nope' };
   install(cfg, { log: () => {}, resetState: false });

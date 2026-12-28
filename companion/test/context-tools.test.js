@@ -38,7 +38,7 @@ const fixtureReq = (over = {}) => ({
     actionBars: [{ bar: 1, slots: ['Growl'] }],
     spellsNotOnBars: [],
     macros: [
-      { name: 'FAIC Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast Growl', scope: 'account', keybinding: '1' },
+      { name: 'WWCP Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast Growl', scope: 'account', keybinding: '1' },
       { name: 'Pet Attack', icon: 'Ability_Hunter_Pet_Bite', body: '/petattack', scope: 'char' },
     ],
     beastTraining: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 1), abilities: [{ name: 'Bite' }] },
@@ -212,11 +212,11 @@ test('get_macros: the full macro book, narrowable by name', async () => {
   const all = await server().call('get_macros');
   assert.match(all, /^macros: read at question time\n/);
   const body = JSON.parse(all.split('\n')[1]);
-  assert.deepEqual(body.macros.map((m) => m.name), ['FAIC Burst', 'Pet Attack']);
+  assert.deepEqual(body.macros.map((m) => m.name), ['WWCP Burst', 'Pet Attack']);
 
   const one = await server().call('get_macros', { filter: 'burst' });
   assert.match(one, /^macros: read at question time · 1 of 2 match "burst"\n/);
-  assert.deepEqual(JSON.parse(one.split('\n')[1]).macros.map((m) => m.name), ['FAIC Burst']);
+  assert.deepEqual(JSON.parse(one.split('\n')[1]).macros.map((m) => m.name), ['WWCP Burst']);
 
   const none = await server().call('get_macros', { filter: 'zzz' });
   assert.match(none, / · nothing matches "zzz"$/);

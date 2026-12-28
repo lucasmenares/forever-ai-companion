@@ -1,4 +1,4 @@
-// Receives Forever AI Companion requests from the game, asks the AI, and delivers the
+// Receives WoW Copilot requests from the game, asks the AI, and delivers the
 // answer back to the addon.
 //
 // Requests arrive as a strip of cells drawn by the addon. They are read

@@ -30,7 +30,7 @@ function parseToolJson(text) {
 }
 
 function makeTempDb(setupFn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-dps-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-dps-test-'));
   const wdb = openWritableGameDb(dir);
   setupFn(wdb);
   wdb.close();

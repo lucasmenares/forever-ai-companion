@@ -1,6 +1,6 @@
 -- Conversations, like the Claude / Codex apps: several chats, each with its
 -- own messages. Only the current chat's earlier turns are sent to the AI.
--- Stored in ForeverAICompanion_DB.chats (account-wide).
+-- Stored in WoWCopilot_DB.chats (account-wide).
 local _, ns = ...
 local L = ns.L
 

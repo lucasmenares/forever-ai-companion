@@ -30,7 +30,7 @@ test('quoting: POSIX literals and cmd.exe arguments', () => {
 });
 
 test('firstExisting picks the first candidate on disk', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-clicommon-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-clicommon-'));
   try {
     const real = path.join(dir, 'agy.exe');
     fs.writeFileSync(real, 'x');
@@ -77,7 +77,7 @@ test('runCli reports code/stdout/stderr and never rejects', async () => {
 });
 
 test('runCli quotes arguments through a .cmd shim (the shell path)', { skip: !isWin }, async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-runcli-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-runcli-'));
   try {
     // %~2 hands back the second argument with its shell quotes removed.
     const shim = path.join(dir, 'tool.cmd');

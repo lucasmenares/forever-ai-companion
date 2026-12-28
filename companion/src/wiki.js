@@ -8,8 +8,8 @@
 
 const WIKI_API = 'https://warcraft.wiki.gg/api.php';
 const WIKI_HOST = 'warcraft.wiki.gg';
-const REPO_URL = 'https://github.com/lucasmenares/forever-ai-companion';
-const WIKI_USER_AGENT = `forever-ai-companion (${WIKI_HOST}; +${REPO_URL})`;
+const REPO_URL = 'https://github.com/mistereman22/wow-copilot';
+const WIKI_USER_AGENT = `wow-copilot (${WIKI_HOST}; +${REPO_URL})`;
 
 const TIMEOUT_MS = 12000;
 export const MAX_WIKI_CHARS = 8000;

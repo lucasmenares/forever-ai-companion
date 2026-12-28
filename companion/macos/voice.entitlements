@@ -6,6 +6,6 @@
 	     is the app's data folder (its inbox and its small log). -->
 	<key>com.apple.security.app-sandbox</key><true/>
 	<key>com.apple.security.temporary-exception.files.home-relative-path.read-write</key>
-	<array><string>/Library/Application Support/ForeverAICompanion/</string></array>
+	<array><string>/Library/Application Support/WoWCopilot/</string></array>
 </dict>
 </plist>

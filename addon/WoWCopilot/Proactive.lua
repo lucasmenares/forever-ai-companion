@@ -2,8 +2,8 @@
 -- level, a new zone, a dungeon, a profession milestone, unspent talent points)
 -- with a short, actionable tip.
 --
--- The switches live in the game (Esc → Options → AddOns → Forever AI
--- Companion) and are saved in ns.db.proactive. Nothing is sent while they
+-- The switches live in the game (Esc → Options → AddOns → WoW Copilot)
+-- and are saved in ns.db.proactive. Nothing is sent while they
 -- say "off". The game detects the moment, builds a question and sends it
 -- like any other one (Core:Ask with silent = true): each tip starts its own
 -- chat and shows as a notification card.

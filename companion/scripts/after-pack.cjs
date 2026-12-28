@@ -2,8 +2,8 @@
 //
 // Windows: no-op (electron-builder handles packaging directly).
 // macOS: compiles the two Swift helpers that Electron cannot replace
-//   - macos/App.swift   -> Contents/Resources/ForeverAICompanionHelper (ScreenCaptureKit + voices)
-//   - macos/Voice.swift -> Contents/PlugIns/ForeverAICompanionVoice.appex (silent TTS extension)
+//   - macos/App.swift   -> Contents/Resources/WoWCopilotHelper (ScreenCaptureKit + voices)
+//   - macos/Voice.swift -> Contents/PlugIns/WoWCopilotVoice.appex (silent TTS extension)
 // and embeds + signs them inside the .app bundle before electron-builder zips it.
 'use strict';
 
@@ -38,9 +38,9 @@ module.exports = async function afterPack(context) {
   const src = path.join(root, 'macos');
   const work = path.join(root, 'dist', '.mac-native-work');
   const version = context.packager.appInfo.version;
-  const archs = (process.env.FAIC_MAC_ARCHS || archList(context.arch).join(','))
+  const archs = (process.env.WWCP_MAC_ARCHS || archList(context.arch).join(','))
     .split(',').map((s) => s.trim()).filter(Boolean);
-  const identity = process.env.FAIC_SIGN_IDENTITY || '-';
+  const identity = process.env.WWCP_SIGN_IDENTITY || '-';
   const signArgs = identity === '-' ? ['-f', '-s', '-'] : ['-f', '-s', identity, '--timestamp', '-o', 'runtime'];
 
   const appBundle = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
@@ -62,7 +62,7 @@ module.exports = async function afterPack(context) {
 
       const voice = path.join(work, `voice-${arch}`);
       run('swiftc', [
-        '-O', '-target', target, '-module-name', 'ForeverAICompanionVoice',
+        '-O', '-target', target, '-module-name', 'WoWCopilotVoice',
         '-application-extension', '-parse-as-library',
         '-Xlinker', '-e', '-Xlinker', '_NSExtensionMain',
         '-o', voice, path.join(src, 'Voice.swift'),
@@ -70,14 +70,14 @@ module.exports = async function afterPack(context) {
       voices.push(voice);
     }
 
-    const helperOut = path.join(resourcesDir, 'ForeverAICompanionHelper');
+    const helperOut = path.join(resourcesDir, 'WoWCopilotHelper');
     lipo(helpers, helperOut);
     run('/usr/bin/codesign', [...signArgs, helperOut]);
 
-    const appex = path.join(plugInsDir, 'ForeverAICompanionVoice.appex');
+    const appex = path.join(plugInsDir, 'WoWCopilotVoice.appex');
     fs.rmSync(appex, { recursive: true, force: true });
     fs.mkdirSync(path.join(appex, 'Contents', 'MacOS'), { recursive: true });
-    lipo(voices, path.join(appex, 'Contents', 'MacOS', 'ForeverAICompanionVoice'));
+    lipo(voices, path.join(appex, 'Contents', 'MacOS', 'WoWCopilotVoice'));
 
     const [maj, min, fix] = version.split('.').map(Number);
     const voicePlist = fs.readFileSync(path.join(src, 'VoiceInfo.plist'), 'utf8')

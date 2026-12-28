@@ -104,7 +104,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
 
   function addEvent(e) {
     if (e.type === 'problem') {
-      events.push({ id: `p${Date.now()}`, who: 'Forever AI Companion', question: t('unreadableQuestion'), ok: false, answer: e.message, pending: false, time: new Date().toISOString() });
+      events.push({ id: `p${Date.now()}`, who: 'WoW Copilot', question: t('unreadableQuestion'), ok: false, answer: e.message, pending: false, time: new Date().toISOString() });
       while (events.length > 60) events.shift();
       return;
     }

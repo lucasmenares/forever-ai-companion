@@ -563,7 +563,7 @@ async function startAcpFlow(bin, workDir, opts = {}) {
       params: {
         protocolVersion: 1,
         clientCapabilities: {},
-        clientInfo: { name: 'forever-ai-companion', version: opts.clientVersion || 'unknown' },
+        clientInfo: { name: 'wow-copilot', version: opts.clientVersion || 'unknown' },
       },
     })}\n`);
   } catch {

@@ -1,7 +1,7 @@
-// Receives requests through the silent "ForeverAICompanion" voice: the voice
-// engine (tts/ForeverAICompanionTts.cs) drops every text the game "speaks"
-// with it as a file in %APPDATA%\ForeverAICompanion\tts-inbox. Messages are
-//   FAIC:<request id>:<part>/<parts>:<base64 chunk>
+// Receives requests through the silent "WoWCopilot" voice: the voice
+// engine (tts/WoWCopilotTts.cs) drops every text the game "speaks"
+// with it as a file in %APPDATA%\WoWCopilot\tts-inbox. Messages are
+//   WWCP:<request id>:<part>/<parts>:<base64 chunk>
 // and the joined chunks are a frame (see grid.parseFrame).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,9 +12,9 @@ export const voiceInboxDir = () => path.join(roamingDir(), APP_ID, 'tts-inbox');
 
 // The game wraps what it speaks in bookmarks named "Start" and "End"; older
 // versions of the voice passed them through, so they may surround the message.
-const MESSAGE = /FAIC:([^:\s]+):(\d+)\/(\d+):([A-Za-z0-9+/=\s]*)/;
+const MESSAGE = /WWCP:([^:\s]+):(\d+)\/(\d+):([A-Za-z0-9+/=\s]*)/;
 // The addon's voice test (/ia test-voice): logged so the player can see it arrived.
-const VOICE_TEST = /^\s*FAIC-VOICE-(?:TEST|LONG) /;
+const VOICE_TEST = /^\s*WWCP-VOICE-(?:TEST|LONG) /;
 
 function decodeParts(parts) {
   try {

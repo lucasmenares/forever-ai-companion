@@ -1,4 +1,4 @@
--- Forever AI Companion window, home of the player's assistant (Fizzi the gnome or Rizzik
+-- WoW Copilot window, home of the player's assistant (Fizzi the gnome or Rizzik
 -- the goblin, see Personas.lua). Built from the game's own art so it looks
 -- like part of the real UI: gold dialog border over dark rock, the classic
 -- title banner, a round portrait with a gold ring in the corner, the red close
@@ -241,7 +241,7 @@ function UI.SetWaypointFromLink(link)
   local tomtom = rawget(_G, "TomTom")
   if type(tomtom) == "table" and type(tomtom.AddWaypoint) == "function" then
     local ok, uid = pcall(tomtom.AddWaypoint, tomtom, mapID, x / 100, y / 100,
-      { title = title, from = "ForeverAICompanion", crazy = true, persistent = false })
+      { title = title, from = "WoWCopilot", crazy = true, persistent = false })
     -- TomTom keeps an existing waypoint at the same spot and doesn't point the
     -- arrow at it again: point it there, so a route planner follows it too.
     if ok and uid and type(tomtom.SetCrazyArrow) == "function" then
@@ -259,7 +259,7 @@ function UI.SetWaypointFromLink(link)
     end
   end
   local where = string.format("%s (%s, %s)", title or "", coord(x), coord(y)):gsub("^ ", "")
-  print("|cff66ccffForever AI:|r " .. (done and string.format(L.WAYPOINT_SET, where) or L.WAYPOINT_FAILED))
+  print("|cff66ccffWoW Copilot:|r " .. (done and string.format(L.WAYPOINT_SET, where) or L.WAYPOINT_FAILED))
   return done
 end
 
@@ -617,7 +617,7 @@ end
 local function makeFonts(size)
   UI.fonts = UI.fonts or {}
   local function font(name, base, delta)
-    local f = UI.fonts[name] or CreateFont("ForeverAICompanionFont" .. name)
+    local f = UI.fonts[name] or CreateFont("WoWCopilotFont" .. name)
     UI.fonts[name] = f
     if base and base.GetFont then
       local file, _, flags = base:GetFont()
@@ -638,7 +638,7 @@ function UI:Build()
   makeFonts(s.fontSize)
   loadPalette(persona())
 
-  local f = newFrame("Frame", "ForeverAICompanionFrame", UIParent)
+  local f = newFrame("Frame", "WoWCopilotFrame", UIParent)
   f:SetSize(s.width, s.height)
   if s.point then
     f:SetPoint(s.point, UIParent, s.relPoint or s.point, s.x or 0, s.y or 0)
@@ -655,7 +655,7 @@ function UI:Build()
   f:RegisterForDrag("LeftButton")
   f:Hide()
   dialog(f)
-  tinsert(UISpecialFrames, "ForeverAICompanionFrame")
+  tinsert(UISpecialFrames, "WoWCopilotFrame")
 
   local function savePosition()
     local point, _, relPoint, x, y = f:GetPoint(1)
@@ -728,7 +728,7 @@ function UI:Build()
     UI.input:SetFocus()
   end)
 
-  local listScroll = CreateFrame("ScrollFrame", "ForeverAICompanionChatList", side, "UIPanelScrollFrameTemplate")
+  local listScroll = CreateFrame("ScrollFrame", "WoWCopilotChatList", side, "UIPanelScrollFrameTemplate")
   listScroll:SetPoint("TOPLEFT", 6, -44)
   listScroll:SetPoint("BOTTOMRIGHT", -26, 36)
   local list = CreateFrame("Frame", nil, listScroll)
@@ -841,7 +841,7 @@ function UI:Build()
   headerLine:SetColorTexture(EDGE_GOLD[1], EDGE_GOLD[2], EDGE_GOLD[3], 0.3)
 
   -- Messages.
-  local scroll = CreateFrame("ScrollFrame", "ForeverAICompanionScroll", main, "UIPanelScrollFrameTemplate")
+  local scroll = CreateFrame("ScrollFrame", "WoWCopilotScroll", main, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 8, -60)
   scroll:SetPoint("BOTTOMRIGHT", -28, 66)
   self.scrollRight = 28
@@ -870,7 +870,7 @@ function UI:Build()
   send:SetPoint("LEFT", composer, "RIGHT", 6, 0)
   send:SetScript("OnClick", function() UI:Submit() end)
 
-  local input = CreateFrame("EditBox", "ForeverAICompanionInput", composer)
+  local input = CreateFrame("EditBox", "WoWCopilotInput", composer)
   input:SetPoint("LEFT", 10, 0)
   input:SetPoint("RIGHT", -8, 0)
   input:SetHeight(28)
@@ -1811,7 +1811,7 @@ end
 -- Copyable text window (answers, character data), same dialog look.
 function UI:ShowCopy(text, heading)
   if not self.copyFrame then
-    local f = newFrame("Frame", "ForeverAICompanionCopyFrame", UIParent)
+    local f = newFrame("Frame", "WoWCopilotCopyFrame", UIParent)
     f:SetSize(580, 420)
     f:SetPoint("CENTER", 40, -30)
     f:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1822,7 +1822,7 @@ function UI:ShowCopy(text, heading)
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:SetClampedToScreen(true)
     dialog(f)
-    tinsert(UISpecialFrames, "ForeverAICompanionCopyFrame")
+    tinsert(UISpecialFrames, "WoWCopilotCopyFrame")
     local banner = f:CreateTexture(nil, "ARTWORK")
     banner:SetTexture(ART.banner)
     banner:SetSize(360, 64)
@@ -1840,7 +1840,7 @@ function UI:ShowCopy(text, heading)
     inset:SetPoint("TOPLEFT", 12, -48)
     inset:SetPoint("BOTTOMRIGHT", -12, 12)
     panel(inset)
-    local scroll = CreateFrame("ScrollFrame", "ForeverAICompanionCopyScroll", inset, "UIPanelScrollFrameTemplate")
+    local scroll = CreateFrame("ScrollFrame", "WoWCopilotCopyScroll", inset, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 10, -10)
     scroll:SetPoint("BOTTOMRIGHT", -30, 10)
     local edit = CreateFrame("EditBox", nil, scroll)

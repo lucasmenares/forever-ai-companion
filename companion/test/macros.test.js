@@ -10,7 +10,7 @@ import { buildSystem, cleanAnswer, MAX_ANSWER_CHARS, plainAnswer } from '../src/
 
 // ---------------------------------------------------------------------------
 // The answer text, as the model would write it.
-const BLOCK = '```macro name="FAIC Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
+const BLOCK = '```macro name="WWCP Burst" icon=Spell_Holy_HolySmite\n#showtooltip\n/cast Trueshot Aura\n```';
 const ANSWER = `Here is your burst macro:\n\n${BLOCK}\n\nClick it and drop it on your bar.`;
 
 // A fake macro book and the create/edit/pickup APIs, recording every call.
@@ -65,7 +65,7 @@ test('macro blocks are parsed out of the answer: name, icon, body; the text lose
   const [n, clean, name, icon, body, reason] = out.split('|');
   assert.equal(n, '1');
   assert.equal(clean, 'true', 'the fences are gone from the bubble text');
-  assert.equal(name, 'FAIC Burst');
+  assert.equal(name, 'WWCP Burst');
   assert.equal(icon, 'Spell_Holy_HolySmite');
   assert.equal(body, '#showtooltip\n/cast Trueshot Aura');
   assert.equal(reason, 'nil');
@@ -126,7 +126,7 @@ test('a half-open fence with no body at all is still a dead card, not text', () 
 test('over-long names are trimmed cleanly instead of producing dead cards; bad body still fails', () => {
   const names = [
     `\`\`\`macro name="${'X'.repeat(20)}"\n/a\n\`\`\``,
-    `\`\`\`macro name="FAIC Eranikus Trinket"\n/use Chained Essence of Eranikus\n\`\`\``,
+    `\`\`\`macro name="WWCP Eranikus Trinket"\n/use Chained Essence of Eranikus\n\`\`\``,
     `\`\`\`macro name="Eranikus Trinket Swap"\n/use 13\n\`\`\``,
   ];
   const bad = [
@@ -266,8 +266,8 @@ test('name free: one click creates it with the exact args and puts it on the cur
   `, { ANSWER });
   const [res, write, pickups, writes] = out.split('~');
   assert.equal(res, 'created');
-  assert.equal(write, 'create:FAIC Burst:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
-  assert.equal(pickups, 'FAIC Burst', 'PickupMacro by name');
+  assert.equal(write, 'create:WWCP Burst:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
+  assert.equal(pickups, 'WWCP Burst', 'PickupMacro by name');
   assert.equal(writes, '1');
 });
 
@@ -290,7 +290,7 @@ test('a name taken with the identical body and icon: just pick it up, never rewr
   const [res, writes, pickup] = out.split('#');
   assert.equal(res, 'picked');
   assert.equal(writes, '0', 'not a single write');
-  assert.equal(pickup, 'FAIC Burst');
+  assert.equal(pickup, 'WWCP Burst');
 });
 
 test('an icon-only change is a change: the dialog opens, and Overwrite writes the icon', () => {
@@ -308,7 +308,7 @@ test('an icon-only change is a change: the dialog opens, and Overwrite writes th
   `, { ANSWER });
   const [res, captured, made, icon, pickups] = out.split('#');
   assert.equal(res, 'dialog', 'the identical body does not paper over a new icon');
-  assert.equal(captured, 'FAIC Burst@1');
+  assert.equal(captured, 'WWCP Burst@1');
   assert.equal(made, 'overwritten');
   assert.equal(icon, 'Spell_Holy_HolySmite', 'the asked-for icon is what the game got');
   assert.equal(pickups, '1');
@@ -347,7 +347,7 @@ test('name taken with a different body: the dialog opens, nothing is written', (
   `, { ANSWER });
   const [res, captured, writes, pickups] = out.split('#');
   assert.equal(res, 'dialog');
-  assert.equal(captured, 'FAIC Burst@1');
+  assert.equal(captured, 'WWCP Burst@1');
   assert.equal(writes, '0');
   assert.equal(pickups, '0');
 });
@@ -366,19 +366,19 @@ test('the dialog buttons: Cancel does nothing, Overwrite edits and picks up, "X 
   assert.equal(r1, 'cancelled');
   assert.equal(r2, 'overwritten');
   assert.equal(r3, 'created-as');
-  assert.equal(made, 'FAIC Burst 2');
-  assert.equal(edit, `edit:1:FAIC Burst:Spell_Holy_HolySmite:${'#showtooltip\n/cast Trueshot Aura'}`);
-  assert.equal(copy, 'create:FAIC Burst 2:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
-  assert.deepEqual([p1, p2, p3], ['FAIC Burst', 'FAIC Burst 2', 'nil'], 'cancel never picked up');
+  assert.equal(made, 'WWCP Burst 2');
+  assert.equal(edit, `edit:1:WWCP Burst:Spell_Holy_HolySmite:${'#showtooltip\n/cast Trueshot Aura'}`);
+  assert.equal(copy, 'create:WWCP Burst 2:Spell_Holy_HolySmite:#showtooltip\n/cast Trueshot Aura');
+  assert.deepEqual([p1, p2, p3], ['WWCP Burst', 'WWCP Burst 2', 'nil'], 'cancel never picked up');
 });
 
 test('suffix generation skips the names already taken', () => {
   const out = runMacros(`
-    DEFINE("FAIC Burst", "x", "a")
-    DEFINE("FAIC Burst 2", "x", "a")
-    RESULT = ns.Macros.Suffix("FAIC Burst")
+    DEFINE("WWCP Burst", "x", "a")
+    DEFINE("WWCP Burst 2", "x", "a")
+    RESULT = ns.Macros.Suffix("WWCP Burst")
   `);
-  assert.equal(out, 'FAIC Burst 3');
+  assert.equal(out, 'WWCP Burst 3');
 });
 
 test('a 16-character name is trimmed so the suffix still fits', () => {
@@ -459,7 +459,7 @@ test('an invalid block clicked does nothing at all', () => {
 test('plain answers carry "[macro: Name]" instead of the block (copy window)', () => {
   const out = runMacros('RESULT = ns.Macros.Plain(ANSWER)', { ANSWER });
   assert.match(out, /Here is your burst macro:/);
-  assert.match(out, /\[macro: FAIC Burst\]/);
+  assert.match(out, /\[macro: WWCP Burst\]/);
   assert.ok(!out.includes('```'), 'no raw block survives into the copy');
 });
 
@@ -564,9 +564,9 @@ test('the length breaker lands on a line and keeps macro blocks whole', () => {
 });
 
 test('plainAnswer (what the voice reads) says "[macro: Name]", in the player\'s language', () => {
-  assert.equal(plainAnswer(ANSWER), 'Here is your burst macro:\n\n[macro: FAIC Burst]\n\nClick it and drop it on your bar.');
+  assert.equal(plainAnswer(ANSWER), 'Here is your burst macro:\n\n[macro: WWCP Burst]\n\nClick it and drop it on your bar.');
   assert.equal(plainAnswer(ANSWER, 'es'), plainAnswer(ANSWER, 'en'));
-  assert.ok(plainAnswer(ANSWER, 'de').includes('[Makro: FAIC Burst]'));
+  assert.ok(plainAnswer(ANSWER, 'de').includes('[Makro: WWCP Burst]'));
   // A truncated block has no name worth speaking: it disappears entirely.
   assert.equal(plainAnswer('Look:\n```macro name="A"\n/cast foo'), 'Look:\n');
   // Items keep working unchanged.
@@ -577,7 +577,7 @@ test('plainAnswer (what the voice reads) says "[macro: Name]", in the player\'s 
 
 const FAKE_MACRO_BOOK = `
   MAC_BOOK = {
-    { name = "FAIC Burst", icon = "Spell_Holy_HolySmite", body = "#showtooltip\\n/cast x" },
+    { name = "WWCP Burst", icon = "Spell_Holy_HolySmite", body = "#showtooltip\\n/cast x" },
     { name = "Run", icon = 132300, body = "/run" },
     { name = "Pet Attack", icon = "Ability_Hunter_Pet_Bite", body = "/petattack" },
   }
@@ -600,7 +600,7 @@ const FAKE_MACRO_BOOK = `
 test('the macros section: name, icon, body, scope and keybinding per macro', () => {
   const snap = JSON.parse(runLua('RESULT = ns.Json.Encode(ns.Collect:Snapshot())', {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
   assert.deepEqual(snap.macros, [
-    { name: 'FAIC Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast x', scope: 'char' },
+    { name: 'WWCP Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast x', scope: 'char' },
     { name: 'Run', icon: 132300, body: '/run', scope: 'char', keybinding: '3' },
     { name: 'Pet Attack', icon: 'Ability_Hunter_Pet_Bite', body: '/petattack', scope: 'account', keybinding: 'SHIFT-3' },
   ]);
@@ -611,7 +611,7 @@ test('GetNumMacros missing or silent: the slots are probed anyway, scope left ou
     GetNumMacros = nil
     RESULT = ns.Json.Encode(ns.Collect:Snapshot())
   `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
-  assert.deepEqual(snap.macros.map((m) => m.name), ['FAIC Burst', 'Run', 'Pet Attack'],
+  assert.deepEqual(snap.macros.map((m) => m.name), ['WWCP Burst', 'Run', 'Pet Attack'],
     'GetMacroInfo alone is enough to see the book');
   assert.ok(snap.macros.every((m) => m.scope === undefined), 'no counts, no guessed scope');
 });
@@ -634,7 +634,7 @@ test('GetNumMacros answering 0, 0 does not hide a book GetMacroInfo can read', (
     GetNumMacros = function() return 0, 0 end
     RESULT = ns.Json.Encode(ns.Collect:Snapshot())
   `, {}, ['Json.lua', 'Collect.lua'], FAKE_MACRO_BOOK));
-  assert.deepEqual(snap.macros.map((m) => m.name), ['FAIC Burst', 'Run', 'Pet Attack']);
+  assert.deepEqual(snap.macros.map((m) => m.name), ['WWCP Burst', 'Run', 'Pet Attack']);
 });
 
 test('no macros (or no API): the section is simply absent', () => {

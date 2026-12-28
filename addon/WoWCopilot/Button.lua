@@ -104,7 +104,7 @@ end
 function Button:Init()
   if self.frame then return end
   local map = _G.Minimap
-  local b = CreateFrame("Button", "ForeverAICompanionFloatingButton", map or UIParent)
+  local b = CreateFrame("Button", "WoWCopilotFloatingButton", map or UIParent)
   b:SetSize(SIZE, SIZE)
   b:SetFrameStrata("MEDIUM")
   b:SetFrameLevel(map and ((map:GetFrameLevel() or 0) + 8) or 20)
@@ -191,7 +191,7 @@ function Button:Init()
     if mouse == "RightButton" then
       if IsShiftKeyDown and IsShiftKeyDown() then
         Button:SetShown(false)
-        print("|cff66ccffForever AI:|r " .. L.BUTTON_HIDDEN)
+        print("|cff66ccffWoW Copilot:|r " .. L.BUTTON_HIDDEN)
         return
       end
       ns.Chats:New()

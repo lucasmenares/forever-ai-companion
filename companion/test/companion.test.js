@@ -16,7 +16,7 @@ import { luaString as toLuaString } from '../src/inbox.js';
 import { encodePNG, renderGrid, runLua } from './helpers.js';
 
 function tempWow() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-wow-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-wow-'));
   fs.mkdirSync(path.join(dir, 'Interface', 'AddOns'), { recursive: true });
   return dir;
 }
@@ -24,10 +24,10 @@ function tempWow() {
 test('install creates addon, slots and empty signal files', () => {
   const cfg = { ...loadConfig(path.join(os.tmpdir(), 'no-config.json')), wowDir: tempWow(), slots: 3, signals: 5 };
   const p = install(cfg, { log: () => {}, resetState: false });
-  assert.ok(fs.existsSync(path.join(p.addonDir, 'ForeverAICompanion.toc')));
+  assert.ok(fs.existsSync(path.join(p.addonDir, 'WoWCopilot.toc')));
   assert.equal(fs.statSync(p.signal(1)).size, 0);
   assert.ok(fs.statSync(p.okSignal).size > 44);
-  const toc = fs.readFileSync(path.join(p.slotDir(3), 'ForeverAICompanion_S03.toc'), 'utf8');
+  const toc = fs.readFileSync(path.join(p.slotDir(3), 'WoWCopilot_S03.toc'), 'utf8');
   assert.match(toc, /## LoadOnDemand: 1/);
   assert.match(toc, /## Interface: 16001/);
 });
@@ -70,7 +70,7 @@ test('screenshot request -> answer in every slot + signal rung', async () => {
   const result = runLua(`
     local chunk = assert(load(INBOX))
     chunk()
-    local a = ForeverAICompanion_Inbox.answers[1]
+    local a = WoWCopilot_Inbox.answers[1]
     RESULT = a.id .. "|" .. tostring(a.ok) .. "|" .. a.answer`, { INBOX: inbox }, []);
   const [id, ok, text] = result.split('|');
   assert.equal(id, 'abc123');
@@ -83,8 +83,8 @@ test('inbox escaping survives quotes, backslashes, newlines and accents', () => 
   const out = runLua(`
     local chunk = assert(load(INBOX))
     chunk()
-    RESULT = ForeverAICompanion_Inbox.answers[1].answer`,
-  { INBOX: `ForeverAICompanion_Inbox = { answers = { { answer = ${toLuaString(tricky)} } } }` }, []);
+    RESULT = WoWCopilot_Inbox.answers[1].answer`,
+  { INBOX: `WoWCopilot_Inbox = { answers = { { answer = ${toLuaString(tricky)} } } }` }, []);
   assert.equal(out, tricky);
 });
 
@@ -116,8 +116,8 @@ test('subscription mode runs Claude Code as a plain chat model', () => {
 });
 
 test('Claude Code file paths with spaces survive the Windows shell', () => {
-  const sys = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\forever-ai-companion-cli\\system-1-2.txt';
-  const mcp = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\forever-ai-companion-cli\\mcp-1-2.json';
+  const sys = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\wow-copilot-cli\\system-1-2.txt';
+  const mcp = 'C:\\Users\\John Smith\\AppData\\Local\\Temp\\wow-copilot-cli\\mcp-1-2.json';
   const args = claudeCodeArgs({ model: 'sonnet', extraArgs: ['--tag', 'my tag'] }, sys, true, { mcpConfig: mcp });
   const quoted = shellQuote(args);
   const at = (flag) => quoted[quoted.indexOf(flag) + 1];
@@ -128,7 +128,7 @@ test('Claude Code file paths with spaces survive the Windows shell', () => {
 });
 
 test('the startup sweep empties the CLI sandbox, files and folders', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-sandbox-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-sandbox-'));
   fs.writeFileSync(path.join(dir, 'codex-answer-1-2.txt'), 'private answer');
   fs.mkdirSync(path.join(dir, 'nested'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'nested', 'context-1-2.json'), '{}');
@@ -231,7 +231,7 @@ test('the OpenAI-compatible preset: any server, editable address', () => {
   assert.equal(applyPreset(merge(DEFAULTS, { preset: 'openai', bases: { openai: null } })).openai.baseUrl, 'http://localhost:11434/v1');
 });
 test('contextTools is a boolean switch in the config', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-ct-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-ct-'));
   const file = path.join(dir, 'config.json');
   fs.writeFileSync(file, JSON.stringify({ contextTools: true }));
   assert.equal(loadConfig(file).contextTools, true);

@@ -1,7 +1,7 @@
 // English (default), Spanish and German messages for everything the player reads:
 // the app window's errors, the tray icon and errors shown in the game.
 //
-// Language: the player's system language (or FAIC_LANG / config "language").
+// Language: the player's system language (or WWCP_LANG / config "language").
 // Requests from the game carry the game's language (req.lang), and everything
 // said while answering one uses it: see runInLang().
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -34,7 +34,7 @@ export function macPreferredLanguage() {
 
 // The system's user locale as Node sees it (es-CL, en-US...).
 export function systemLang() {
-  const candidates = [process.env.FAIC_LANG, macPreferredLanguage()];
+  const candidates = [process.env.WWCP_LANG, macPreferredLanguage()];
   try { candidates.push(Intl.DateTimeFormat().resolvedOptions().locale); } catch { /* no ICU */ }
   candidates.push(process.env.LANG, process.env.LC_ALL);
   for (const c of candidates) {
@@ -53,7 +53,7 @@ const als = new AsyncLocalStorage();
 export const runInLang = (lang, fn) => als.run(normalizeLang(lang) || appLang, fn);
 export const currentLang = () => als.getStore() || appLang;
 
-const APP = 'Forever AI Companion';
+const APP = 'WoW Copilot';
 
 const MESSAGES = {
   en: {
@@ -103,7 +103,7 @@ const MESSAGES = {
     codexNoAnswer: 'Codex returned no answer.',
     codexError: 'Codex: {error}',
     probeRecording: 'Recording. The channel test runs now and takes about 25 seconds.',
-    codexUnsafe: 'This Codex version no longer accepts a safety setting the app relies on ({feature}), so it was not used. Update Forever AI Companion, or choose another AI.',
+    codexUnsafe: 'This Codex version no longer accepts a safety setting the app relies on ({feature}), so it was not used. Update WoW Copilot, or choose another AI.',
     codexStatusFailed: 'Could not check Codex.',
     pickCodex: 'Find codex.exe (the Codex program)',
     codexPickInvalid: 'That file is not Codex. Choose codex.exe (or codex.cmd if you installed it with npm).',
@@ -147,11 +147,11 @@ const MESSAGES = {
     consoleInstallAntigravity: 'Install Antigravity CLI',
 
     updateUnsupported: 'Updates are only available in the installed app.',
-    updateNoticeTitle: 'Forever AI Companion {version} is available',
+    updateNoticeTitle: 'WoW Copilot {version} is available',
     updateNoticeText: 'Click here to update it in one click.',
     voiceUpdateNoticeTitle: 'Update invisible sending',
     voiceUpdateNoticeText: 'It keeps working, but this version moves it to a protected folder. Click here and press "Update invisible sending".',
-    startFailed: 'Forever AI Companion could not start:',
+    startFailed: 'WoW Copilot could not start:',
 
     trayRunning: `${APP}: running`,
     trayOpen: `Open ${APP}`,
@@ -211,7 +211,7 @@ const MESSAGES = {
     codexNoAnswer: 'Codex no devolvió ninguna respuesta.',
     codexError: 'Codex: {error}',
     probeRecording: 'Registrando. La prueba de canales empieza ahora y tarda unos 25 segundos.',
-    codexUnsafe: 'Esta versión de Codex ya no acepta un ajuste de seguridad del que depende la app ({feature}), así que no se usó. Actualiza Forever AI Companion o elige otra IA.',
+    codexUnsafe: 'Esta versión de Codex ya no acepta un ajuste de seguridad del que depende la app ({feature}), así que no se usó. Actualiza WoW Copilot o elige otra IA.',
     codexStatusFailed: 'No se pudo consultar Codex.',
     pickCodex: 'Busca codex.exe (el programa Codex)',
     codexPickInvalid: 'Ese archivo no es Codex. Elige codex.exe (o codex.cmd si lo instalaste con npm).',
@@ -254,11 +254,11 @@ const MESSAGES = {
     consoleInstallAntigravity: 'Instalar Antigravity CLI',
 
     updateUnsupported: 'Las actualizaciones solo están disponibles en la app instalada.',
-    updateNoticeTitle: 'Hay una versión nueva: Forever AI Companion {version}',
+    updateNoticeTitle: 'Hay una versión nueva: WoW Copilot {version}',
     updateNoticeText: 'Haz clic aquí para actualizarla con un clic.',
     voiceUpdateNoticeTitle: 'Actualiza el envío invisible',
     voiceUpdateNoticeText: 'Sigue funcionando, pero esta versión lo mueve a una carpeta protegida. Haz clic aquí y pulsa «Actualizar envío invisible».',
-    startFailed: 'Forever AI Companion no pudo iniciarse:',
+    startFailed: 'WoW Copilot no pudo iniciarse:',
 
     trayRunning: `${APP}: funcionando`,
     trayOpen: `Abrir ${APP}`,
@@ -318,7 +318,7 @@ const MESSAGES = {
     codexNoAnswer: 'Codex hat keine Antwort zurückgegeben.',
     codexError: 'Codex: {error}',
     probeRecording: 'Aufnahme läuft. Der Kanaltest startet jetzt und dauert etwa 25 Sekunden.',
-    codexUnsafe: 'Diese Codex-Version akzeptiert eine Sicherheitseinstellung nicht mehr, auf die sich die App verlässt ({feature}), deshalb wurde sie nicht verwendet. Aktualisiere Forever AI Companion oder wähl eine andere KI.',
+    codexUnsafe: 'Diese Codex-Version akzeptiert eine Sicherheitseinstellung nicht mehr, auf die sich die App verlässt ({feature}), deshalb wurde sie nicht verwendet. Aktualisiere WoW Copilot oder wähl eine andere KI.',
     codexStatusFailed: 'Codex konnte nicht geprüft werden.',
     pickCodex: 'Such codex.exe (das Codex-Programm)',
     codexPickInvalid: 'Diese Datei ist nicht Codex. Wähl codex.exe (oder codex.cmd, wenn du es mit npm installiert hast).',
@@ -362,11 +362,11 @@ const MESSAGES = {
     consoleInstallAntigravity: 'Antigravity CLI installieren',
 
     updateUnsupported: 'Updates gibt es nur in der installierten App.',
-    updateNoticeTitle: 'Forever AI Companion {version} ist verfügbar',
+    updateNoticeTitle: 'WoW Copilot {version} ist verfügbar',
     updateNoticeText: 'Klick hier, um mit einem Klick zu aktualisieren.',
     voiceUpdateNoticeTitle: 'Unsichtbares Senden aktualisieren',
     voiceUpdateNoticeText: 'Es funktioniert weiter, aber diese Version verschiebt es in einen geschützten Ordner. Klick hier und dann auf „Unsichtbares Senden aktualisieren“.',
-    startFailed: 'Forever AI Companion konnte nicht starten:',
+    startFailed: 'WoW Copilot konnte nicht starten:',
 
     trayRunning: `${APP}: läuft`,
     trayOpen: `${APP} öffnen`,

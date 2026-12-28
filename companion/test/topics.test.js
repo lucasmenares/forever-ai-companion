@@ -117,7 +117,7 @@ test('the prompt includes only the picked topic sections', () => {
 });
 
 test('the topics file is downloaded and kept like the base guide, with its larger size limit', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-topics-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-topics-'));
   const big = [
     'date = "2099-01-01"',
     'gameVersion = "1.61.0"',

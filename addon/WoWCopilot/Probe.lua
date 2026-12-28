@@ -1,7 +1,7 @@
 -- /ia probe (probar-canales): tries every "invisible" way the game might have to hand
 -- data to the companion app, and lets the app measure which ones work here.
 --
--- Each probe writes a marker "FAIC-PROBE-<token>" somewhere the WoW client
+-- Each probe writes a marker "WWCP-PROBE-<token>" somewhere the WoW client
 -- may save to disk (a custom CVar, a macro, the addon list, the chat log) and
 -- reports what the text-to-speech API offers. The companion app watches those
 -- files; after WAIT seconds the addon undoes its changes and sends the results
@@ -16,9 +16,9 @@ ns.Probe = Probe
 
 local WAIT = 25
 local START_TIMEOUT = 60 -- seconds to wait for the app to start recording
-local MACRO = "FAICPROBE"
-local SLOT = "ForeverAICompanion_S50"
-local PREFIX = "FAICPROBE"
+local MACRO = "WWCPPROBE"
+local SLOT = "WoWCopilot_S50"
+local PREFIX = "WWCPPROBE"
 
 local function try(fn, ...)
   if type(fn) ~= "function" then return false, ns.L.PROBE_NO_API end
@@ -89,7 +89,7 @@ end
 function Probe:Start(token)
   local L = ns.L
   ns.UI:SetStatus(string.format(L.PROBE_STARTED, WAIT))
-  local marker = "FAIC-PROBE-" .. token
+  local marker = "WWCP-PROBE-" .. token
   local r = { token = token, actions = {}, results = {} }
   local function did(name, ok, err)
     r.actions[name] = time()
@@ -97,9 +97,9 @@ function Probe:Start(token)
   end
 
   -- 1. Custom CVar (Config.wtf).
-  try(RegisterCVar, "faicProbe", "")
+  try(RegisterCVar, "wwcpProbe", "")
   local setCVar = api("C_CVar.SetCVar") or SetCVar
-  did("cvar", try(setCVar, "faicProbe", marker))
+  did("cvar", try(setCVar, "wwcpProbe", marker))
 
   -- 2. Addon list (AddOns.txt): disable the last mailbox and save.
   did("addons", enableAddOn(SLOT, false))
@@ -136,8 +136,8 @@ function Probe:Start(token)
   local speak = api("C_VoiceChat.SpeakText")
   if speak and voices[1] then
     -- Volume 0: nothing is heard. Two known signatures across game versions.
-    local ok, err = try(speak, voices[1].id, "ForeverAICompanion", 0, 0, false)
-    if not ok then ok, err = try(speak, voices[1].id, "ForeverAICompanion", 1, 0, 0) end
+    local ok, err = try(speak, voices[1].id, "WoWCopilot", 0, 0, false)
+    if not ok then ok, err = try(speak, voices[1].id, "WoWCopilot", 1, 0, 0) end
     did("tts", ok, err)
   else
     did("tts", false, speak and L.PROBE_NO_VOICES or L.PROBE_NO_API)
@@ -151,7 +151,7 @@ function Probe:Start(token)
     enableAddOn(SLOT, true)
     local idx = GetMacroIndexByName and GetMacroIndexByName(MACRO) or 0
     if idx and idx > 0 then try(DeleteMacro, idx) end
-    try(setCVar, "faicProbe", "")
+    try(setCVar, "wwcpProbe", "")
     if LoggingChat and r.chatLoggingBefore ~= nil then try(LoggingChat, r.chatLoggingBefore) end
     Probe.running = false
     ns.Core:Ask(L.PROBE_QUESTION, { probe = r })

@@ -1,4 +1,4 @@
-# Builds ForeverAICompanion.exe (Electron + NSIS installer) on Windows, runs
+# Builds WoWCopilot.exe (Electron + NSIS installer) on Windows, runs
 # the test suite, verifies the built installer end to end (scripts/smoke-windows.mjs),
 # and attaches it to a release when a tag is supplied.
 #
@@ -44,7 +44,7 @@ jobs:
       # voice end to end, update, uninstall (scripts/smoke-windows.mjs). A
       # failing build is never attached to the release.
       - name: Smoke test of the exe
-        run: node scripts/smoke-windows.mjs dist/ForeverAICompanion.exe smoke-out
+        run: node scripts/smoke-windows.mjs dist/WoWCopilot.exe smoke-out
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -55,8 +55,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ForeverAICompanion.exe
-          path: companion/dist/ForeverAICompanion.exe
+          name: WoWCopilot.exe
+          path: companion/dist/WoWCopilot.exe
           if-no-files-found: error
 
       - name: Attach to the release
@@ -65,4 +65,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE: ${{ inputs.release }}
-        run: gh release upload "$RELEASE" dist/ForeverAICompanion.exe --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE" dist/WoWCopilot.exe --clobber --repo "$GITHUB_REPOSITORY"

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 
-const MARK = '__FAIC_PATH__';
+const MARK = '__WWCP_PATH__';
 
 export function defaultMacPath(home = os.homedir()) {
   return [
