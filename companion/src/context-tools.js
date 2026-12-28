@@ -18,8 +18,7 @@ import { WIKI_TOOL_DEFS, WIKI_TOOL_NAMES, serveWikiTool } from './wiki.js';
 // game-DB tools (`completedQuests`).
 export const TOOL_SECTIONS = {
   get_quests: ['quests', 'questRewards', 'recentlyCompletedQuests'],
-  // inventory: the section name old addons still send (bags in one list).
-  get_inventory: ['inventory', 'gearInBags', 'stacks'],
+  get_inventory: ['gearInBags', 'stacks'],
   get_bank: ['bank'],
   get_gear: ['gear', 'skills'],
   get_spells: ['spells', 'actionBars', 'spellsNotOnBars'],
@@ -48,7 +47,7 @@ export const TOOL_DEFS = [
   {
     name: 'get_inventory',
     summary: 'everything in the bags: the equippable items with their stats, and the stacks of everything else',
-    description: 'The bags: "gearInBags", what could be worn with slot, item level, stats and effects (compare with "gear" by "itemId"); "stacks", the materials, consumables and quest items with counts; old addons send both in one "inventory" list. A long list can be narrowed with "filter".',
+    description: 'The bags: "gearInBags", what could be worn with slot, item level, stats and effects (compare with "gear" by "itemId"); "stacks", the materials, consumables and quest items with counts. A long list can be narrowed with "filter".',
     parameters: {
       type: 'object',
       properties: {
@@ -395,7 +394,7 @@ const listJoin = (names) => names.length <= 1
 
 // Sections that accept the optional "filter": a normalized (accents and
 // punctuation stripped, case-insensitive) substring match on each entry's name.
-const FILTERABLE = new Set(['inventory', 'gearInBags', 'stacks', 'bank', 'macros']);
+const FILTERABLE = new Set(['gearInBags', 'stacks', 'bank', 'macros']);
 
 const nameMatches = (entry, q) => {
   const n = entry && typeof entry === 'object' ? entry.name : null;

@@ -10,16 +10,14 @@
 //   - opens the native Electron BrowserWindow (unless `--background` / `--no-window`).
 import fs from 'node:fs';
 import path from 'node:path';
-import { LEGACY_NAME, env, envVar } from '../config.js';
+import { env, envVar } from '../config.js';
 import { createController } from './controller.js';
-import { createServer, findRunning, listen, quitRunningInstance } from './server.js';
+import { createServer, findRunningInstance, listen, quitRunningInstance } from './server.js';
 import * as sys from './system.js';
 import { appIconIco, appIconPng } from '../assets.js';
 import { createElectronShell } from './electron-shell.js';
 import { fixMacPath } from '../mac-path.js';
 import { t } from '../i18n.js';
-import { migrateDataDir, removeLegacyInstallDir, tidyLegacyDataDir } from '../migrate.js';
-import { isLegacyEngineRegistered, isLegacyVoiceVisible } from '../tts-voice.js';
 import { maybeRunContextMcpServer } from '../mcp.js';
 import { maybeRunGameDbRefresh } from '../game-db.js';
 import { sweepSandbox } from '../providers.js';
@@ -40,36 +38,6 @@ function makeLogger() {
     try { fs.appendFileSync(file, line); } catch { /* ignore */ }
     if (!sys.isPackaged()) process.stdout.write(line);
   };
-}
-
-// Moves the data folder from before the rename (API keys, settings, chats
-// state) to the current one, before anything is written there.
-async function migrateDataFolder() {
-  const oldDir = sys.legacyAppDataDir();
-  if (!fs.existsSync(oldDir)) return 'none';
-  const running = await findRunning();
-  if (running?.legacy) await quitRunningInstance(running.url);
-  try {
-    return migrateDataDir(oldDir, env.dataDir);
-  } catch (e) {
-    return `failed (${e.message})`;
-  }
-}
-
-// Leftovers from before the rename (old install folder / old voice inbox).
-async function cleanUpPreviousName(log) {
-  const oldInstall = sys.legacyInstallDir();
-  const oldData = sys.legacyAppDataDir();
-  if (!fs.existsSync(oldInstall) && !fs.existsSync(oldData)) return false;
-  const voiceIsOld = await isLegacyEngineRegistered().catch(() => true);
-  if (fs.existsSync(oldInstall)) {
-    const removed = removeLegacyInstallDir(oldInstall, { keepVoiceDll: voiceIsOld });
-    log(removed ? `Removed the old install folder (${oldInstall}).`
-      : voiceIsOld ? 'Old install folder: its silent voice is kept until invisible sending is updated.'
-        : 'Old install folder: some files are in use; will retry.');
-  }
-  if (!voiceIsOld && !(await isLegacyVoiceVisible().catch(() => true))) tidyLegacyDataDir(oldData);
-  return true;
 }
 
 async function main() {
@@ -108,21 +76,15 @@ async function main() {
 
   if (sys.isPackaged()) env.dataDir = sys.appDataDir();
   if (dataOverride) env.dataDir = dataOverride;
-  const dataMigration = sys.isPackaged() && !dataOverride ? await migrateDataFolder() : 'none';
   fs.mkdirSync(env.dataDir, { recursive: true });
   const log = makeLogger();
-  if (dataMigration !== 'none') log(`Data folder of the previous name (${LEGACY_NAME}): ${dataMigration}.`);
 
   if (sys.isMac) await fixMacPath(log);
 
-  // If a pre-Electron / legacy instance is already running on our port, replace it.
-  const running = await findRunning();
-  if (running) {
-    await quitRunningInstance(running.url);
-  }
-
-  if (sys.isPackaged() && sys.isWindows && !sys.isSandbox()) {
-    await cleanUpPreviousName(log).catch((e) => log(`Cleaning up the previous name: ${e.message}`));
+  // If another instance is already listening on our port, replace it.
+  const runningUrl = await findRunningInstance();
+  if (runningUrl) {
+    await quitRunningInstance(runningUrl);
   }
 
   // After single-instance checks: a running copy's live files must survive.
@@ -214,7 +176,7 @@ async function main() {
     if (sys.isWindows && tray) {
       setTimeout(() => {
         controller.voiceStatus()
-          .then((v) => { if (v?.legacy) shell.notify(t('voiceUpdateNoticeTitle'), t('voiceUpdateNoticeText')); })
+          .then((v) => { if (v?.needsUpdate) shell.notify(t('voiceUpdateNoticeTitle'), t('voiceUpdateNoticeText')); })
           .catch(() => {});
       }, 8000);
     }

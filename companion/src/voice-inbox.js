@@ -3,24 +3,16 @@
 // with it as a file in %APPDATA%\ForeverAICompanion\tts-inbox. Messages are
 //   FAIC:<request id>:<part>/<parts>:<base64 chunk>
 // and the joined chunks are a frame (see grid.parseFrame).
-//
-// Until the player updates the invisible sending (one administrator prompt),
-// the voice registered by an install from before the rename keeps writing to
-// the inbox under the project's previous name, and an addon from before the
-// rename still loaded in a running game uses the previous prefix: both are
-// still accepted.
 import fs from 'node:fs';
 import path from 'node:path';
-import { APP_ID, LEGACY_NAME, roamingDir } from './config.js';
+import { APP_ID, roamingDir } from './config.js';
 import { parseFrame } from './grid.js';
 
 export const voiceInboxDir = () => path.join(roamingDir(), APP_ID, 'tts-inbox');
-export const legacyVoiceInboxDir = () => path.join(roamingDir(), LEGACY_NAME, 'tts-inbox');
 
 // The game wraps what it speaks in bookmarks named "Start" and "End"; older
 // versions of the voice passed them through, so they may surround the message.
-// "AZIA" is the prefix used before the rename.
-const MESSAGE = /(?:FAIC|AZIA):([^:\s]+):(\d+)\/(\d+):([A-Za-z0-9+/=\s]*)/;
+const MESSAGE = /FAIC:([^:\s]+):(\d+)\/(\d+):([A-Za-z0-9+/=\s]*)/;
 // The addon's voice test (/ia test-voice): logged so the player can see it arrived.
 const VOICE_TEST = /^\s*FAIC-VOICE-(?:TEST|LONG) /;
 
@@ -58,10 +50,9 @@ export function createAssembler() {
   };
 }
 
-// Polls the inbox folder (and the one from before the rename, when it
-// exists). onPayload(Buffer) for each complete request.
+// Polls the inbox folder. onPayload(Buffer) for each complete request.
 export function startVoiceInbox({
-  onPayload, log = () => {}, dir = voiceInboxDir(), legacyDirs = [legacyVoiceInboxDir()], intervalMs = 100,
+  onPayload, log = () => {}, dir = voiceInboxDir(), intervalMs = 100,
 }) {
   fs.mkdirSync(dir, { recursive: true });
   const assembler = createAssembler();
@@ -93,8 +84,6 @@ export function startVoiceInbox({
     try {
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); // someone deleted it
       readDir(dir);
-      // Never created here: it only exists while a voice from before the rename writes to it.
-      for (const d of legacyDirs) if (d && fs.existsSync(d)) readDir(d);
     } catch (e) {
       log(`Error reading the voice inbox: ${e.message}`);
     } finally {

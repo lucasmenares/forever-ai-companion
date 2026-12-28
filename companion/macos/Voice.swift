@@ -44,7 +44,7 @@ private let lock = NSLock()
 
 // Requests: "FAIC:<id>:<part>/<parts>:<base64>". The addon's voice test:
 // "FAIC-VOICE-TEST ..." / "FAIC-VOICE-LONG ...".
-private let request = try! NSRegularExpression(pattern: "^\\s*(?:FAIC|AZIA):[^:\\s]{1,64}:\\d{1,4}/\\d{1,4}:[A-Za-z0-9+/=\\s]*$")
+private let request = try! NSRegularExpression(pattern: "^\\s*FAIC:[^:\\s]{1,64}:\\d{1,4}/\\d{1,4}:[A-Za-z0-9+/=\\s]*$")
 private let voiceTest = try! NSRegularExpression(pattern: "^\\s*FAIC-VOICE-(?:TEST|LONG) [A-Za-z0-9 ]*$")
 
 private func matches(_ re: NSRegularExpression, _ s: String) -> Bool {

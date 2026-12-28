@@ -9,7 +9,6 @@
 //   gameVersion: 1.60.1        (game version it describes)
 //   build: 70938               (game build it describes)
 //   ---
-// (The first guides used Spanish keys "fecha" and "versionJuego": still accepted.)
 // The detailed topics ship next to it (knowledge-builtin/wow-forever-topics.toml,
 // read by parseTopics, picked per question by selectTopics).
 import fs from 'node:fs';
@@ -44,8 +43,6 @@ export function parseGuide(text) {
     const kv = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(line);
     if (kv) meta[kv[1]] = kv[2];
   }
-  meta.date = meta.date || meta.fecha;
-  meta.gameVersion = meta.gameVersion || meta.versionJuego;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || '')) return null;
   meta.build = meta.build ? Number(meta.build) || null : null;
   return { meta, body: m[2].trim() };

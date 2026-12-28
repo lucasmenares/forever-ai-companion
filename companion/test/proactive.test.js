@@ -333,15 +333,9 @@ test('/ai proactive reports, and on/off is the same switch as the options page',
     local ticked = tostring(ns.Proactive:Enabled("level"))
     ns.Proactive:Command("off")
     local back = ns.Proactive:Command("on") .. "/" .. tostring(ns.db.proactive.enabled)
-    -- A player who typed /ai proactive off in 1.13.0 keeps them off, and the
-    -- options' switch shows it (so ticking it turns them on again).
-    ns.db.proactive.enabled = true
-    ns.db.proactiveOff = true
-    ns.Proactive:EnsureSettings()
-    local migrated = tostring(ns.db.proactive.enabled) .. "/" .. tostring(ns.db.proactiveOff)
-    RESULT = table.concat({ none, on, off, after, blocked, ticked, back, migrated }, "|")
+    RESULT = table.concat({ none, on, off, after, blocked, ticked, back }, "|")
   `);
-  const [none, on, off, after, blocked, ticked, back, migrated] = out.split('|');
+  const [none, on, off, after, blocked, ticked, back] = out.split('|');
   assert.match(none, /Options → AddOns → Forever AI Companion/);
   assert.match(on, /on\. Waiting to be sent: 1\. Moments: level, dungeon, profession, talents\./);
   assert.match(off, /^Proactive tips are off\. \/ai proactive on/);
@@ -349,7 +343,6 @@ test('/ai proactive reports, and on/off is the same switch as the options page',
   assert.equal(blocked, '0');
   assert.equal(ticked, 'true');
   assert.match(back, /^Proactive tips are on\..*\/true$/);
-  assert.equal(migrated, 'false/nil');
 });
 
 test('a tip\'s new chat never pushes out the chat the player has open', () => {

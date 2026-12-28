@@ -10,10 +10,6 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const APP_ID = 'ForeverAICompanion';
 export const ADDON_NAME = APP_ID;
 export const ADDON_SRC = path.resolve(ROOT, '..', 'addon', ADDON_NAME);
-// The project's previous name, still found on PCs that had version 1.5.0 or
-// older (addon folders, saved variables, data and install folders). Only used
-// to migrate those installs.
-export const LEGACY_NAME = 'AzerothIA';
 
 // Where config.json, state.json, knowledge/, the guide and logs live.
 // Dev: companion/.data. Packaged app: %APPDATA%\ForeverAICompanion on Windows,
@@ -27,9 +23,8 @@ export const roamingDir = () => (process.platform === 'darwin'
   ? path.join(os.homedir(), 'Library', 'Application Support')
   : process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'));
 
-// Settings from environment variables (FAIC_*). The AZIA_* spelling from
-// before the rename still works.
-export const envVar = (name) => process.env[`FAIC_${name}`] || process.env[`AZIA_${name}`] || '';
+// Settings from environment variables (FAIC_*).
+export const envVar = (name) => process.env[`FAIC_${name}`] || '';
 
 // Published guide: the same file as knowledge-builtin/wow-forever.md, read from
 // the project's public repository. Editing it there updates every player.
@@ -212,12 +207,6 @@ function writeConfig(file, data) {
 export function loadConfig(file = configFile()) {
   const saved = readUserConfig(file);
   const { cfg: user, plainFound } = revealSecrets(saved);
-  // Transfer old configs to new `openai` spec on load
-  if (user.preset === 'ollama') {
-    user.preset = 'openai';
-    user.bases = { openai: 'http://localhost:11434/v1', ...user.bases };
-    if (user.models?.ollama) user.models = { openai: user.models.ollama, ...user.models };
-  }
   // Keys saved as plain text (earlier versions, or typed into config.json): encrypt them now.
   if (plainFound && secretsProtected()) {
     try { writeConfig(file, sealSecrets(saved)); } catch { /* left as is; retried on the next start */ }
@@ -239,24 +228,21 @@ export function saveConfig(patch, file = configFile()) {
   return loadConfig(file);
 }
 
-// `name`: the addon's folder name. legacy() gives the same paths for the addon
-// under the project's previous name (see install.js / inbox.js).
-export function wowPaths(wowDir, name = ADDON_NAME) {
+export function wowPaths(wowDir) {
   const addons = path.join(wowDir, 'Interface', 'AddOns');
-  const addonDir = path.join(addons, name);
+  const addonDir = path.join(addons, ADDON_NAME);
   const pad = (n, w) => String(n).padStart(w, '0');
   return {
     wowDir,
-    name,
+    name: ADDON_NAME,
     addons,
     addonDir,
-    inboxGlobal: `${name}_Inbox`,
+    inboxGlobal: `${ADDON_NAME}_Inbox`,
     screenshots: path.join(wowDir, 'Screenshots'),
     sigDir: path.join(addonDir, 'sig'),
     okSignal: path.join(addonDir, 'sig', 'ok.wav'),
     signal: (i) => path.join(addonDir, 'sig', `${pad(i, 3)}.wav`),
-    slotName: (i) => `${name}_S${pad(i, 2)}`,
-    slotDir: (i) => path.join(addons, `${name}_S${pad(i, 2)}`),
-    legacy: name === ADDON_NAME ? () => wowPaths(wowDir, LEGACY_NAME) : null,
+    slotName: (i) => `${ADDON_NAME}_S${pad(i, 2)}`,
+    slotDir: (i) => path.join(addons, `${ADDON_NAME}_S${pad(i, 2)}`),
   };
 }

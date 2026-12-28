@@ -348,9 +348,8 @@ test('no strip ever asks the game to draw over its limit of 16384 textures', () 
 
 test('chats: each chat keeps its own history, answers land in the right chat', () => {
   const out = runLua(`
-    ForeverAICompanion_DB = { history = { { id = "old1", question = "pregunta vieja", status = "done", answer = "respuesta vieja", t = 100 } } }
+    ForeverAICompanion_DB = {}
     START()
-    local migrated = ns.Chats:Current()
     local a = ns.Chats:New()
     local dumpA1 = ASK("¿Qué mazmorra hago?")
     RUN_FRAMES(40)
@@ -371,17 +370,15 @@ test('chats: each chat keeps its own history, answers land in the right chat', (
     RUN_FRAMES(40)
 
     ns.Chats:Rename(b.id, "Mi equipo")
-    ns.Chats:Delete(migrated.id)
     local titles = {}
     for _, c in ipairs(ns.Chats:All()) do titles[#titles + 1] = c.title end
 
-    RESULT = migrated.title .. "|" .. #migrated.messages .. "#" .. dumpA1 .. "#" .. dumpB1 .. "#" .. dumpA2
+    RESULT = dumpA1 .. "#" .. dumpB1 .. "#" .. dumpA2
       .. "#" .. a.title .. "|" .. tostring(a.messages[1].answer) .. "|" .. tostring(b.messages[1].answer) .. "|" .. bUnread
       .. "#" .. table.concat(titles, ",")
   `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
-  const [migrated, dA1, dB1, dA2, summary, titles] = out.split('#');
-  assert.equal(migrated, 'Previous conversation|1');
+  const [dA1, dB1, dA2, summary, titles] = out.split('#');
   const a1 = decodeDump(dA1).req;
   const b1 = decodeDump(dB1).req;
   const a2 = decodeDump(dA2).req;
@@ -778,9 +775,9 @@ test('slash commands accept English and Spanish words in any game language', () 
       slash("data about my quests")
       local asked = ns.Chats:Current().messages[1].question
       RESULT = table.concat({ en, es, help, ayuda, reset, afterNew, afterNuevo, asked,
-        SLASH_FOREVERAICOMPANION1, SLASH_FOREVERAICOMPANION2, SLASH_FOREVERAICOMPANION3 }, "#")
+        SLASH_FOREVERAICOMPANION1, SLASH_FOREVERAICOMPANION2 }, "#")
     `, {}, ALL_FILES, inLocale(locale));
-    const [en, es, help, ayuda, reset, afterNew, afterNuevo, asked, s1, s2, s3] = out.split('#');
+    const [en, es, help, ayuda, reset, afterNew, afterNuevo, asked, s1, s2] = out.split('#');
     const spanish = locale === 'esES';
     assert.equal(en, spanish ? 'rizzik||cff66ccffForever AI:|r Rizzik es ahora tu asistente.'
       : 'rizzik||cff66ccffForever AI:|r Rizzik is now your assistant.');
@@ -795,7 +792,7 @@ test('slash commands accept English and Spanish words in any game language', () 
     assert.equal(afterNew, '1');
     assert.equal(afterNuevo, '2');
     assert.equal(asked, 'data about my quests');
-    assert.deepEqual([s1, s2, s3], ['/ia', '/azia', '/ai']);
+    assert.deepEqual([s1, s2], ['/ia', '/ai']);
   }
 });
 

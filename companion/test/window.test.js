@@ -3,7 +3,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../src/app/server.js';
-import { LEGACY_NAME } from '../src/config.js';
 
 test('closing the window is detected quickly; a reload or another window is not', async () => {
   let closed = 0;
@@ -38,11 +37,6 @@ test('closing the window is detected quickly; a reload or another window is not'
   // Without the app's header, other websites cannot trigger it.
   const r = await fetch(base + '/api/window-closed', { method: 'POST' });
   assert.equal(r.status, 403);
-  // A window left open from before the rename still sends the previous header.
-  const old = await fetch(base + '/api/window-closed', {
-    method: 'POST', headers: { [`x-${LEGACY_NAME.toLowerCase()}`]: '1', 'content-type': 'application/json' }, body: JSON.stringify({ page: 'old' }),
-  });
-  assert.equal(old.status, 200);
   // Other copies of the app recognize this one by its id.
   assert.deepEqual(await (await fetch(base + '/api/ping')).json(), { app: 'ForeverAICompanion' });
   server.close();

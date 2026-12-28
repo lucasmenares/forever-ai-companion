@@ -500,9 +500,9 @@ const VIEWS = {
     let next = leave;
     if (choice === 'on' && !on) next = { label: spinner('voice', t('voice.activate'), t('voice.activating')), disabled: Boolean(busyAction), action: activateVoice };
     if (choice === 'off' && on) next = { label: spinner('voice', t('voice.deactivate'), t('voice.deactivating')), disabled: Boolean(busyAction), action: deactivateVoice };
-    // Set up under the app's previous name: one click (and one permission) updates it.
-    const legacy = choice === 'on' && voice?.legacy && !voiceMsg;
-    if (legacy) next = { label: spinner('voice', t('voice.update'), t('voice.updating')), disabled: Boolean(busyAction), action: activateVoice };
+    // Machine-wide voice DLL is stale or outside the protected folder: one click updates it.
+    const needsUpdate = choice === 'on' && voice?.needsUpdate && !voiceMsg;
+    if (needsUpdate) next = { label: spinner('voice', t('voice.update'), t('voice.updating')), disabled: Boolean(busyAction), action: activateVoice };
     return {
       html: `<div class="kicker">${t('kicker.stepOptional', { n: 5 })}</div><h1>${t('voice.title')}</h1>
         <p class="lead">${t('voice.lead')}</p>
@@ -525,10 +525,10 @@ const VIEWS = {
           ])}
         </div>
         <p class="small faint" style="margin-top:14px">${t('voice.fair')}</p>
-        ${legacy ? `<div style="margin-top:14px">${callout('warn', t('voice.legacyTitle'), voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText'))}</div>` : ''}
+        ${needsUpdate ? `<div style="margin-top:14px">${callout('warn', t('voice.updateTitle'), t('voice.protectText'))}</div>` : ''}
         ${voiceMsg ? `<div style="margin-top:14px">${voiceMsg}</div>` : ''}`,
       next,
-      hint: (choice === 'on' && !on) || legacy ? t('voice.hint') : '',
+      hint: (choice === 'on' && !on) || needsUpdate ? t('voice.hint') : '',
       after() {
         document.querySelectorAll('input[name=voice]').forEach((r) => { r.onchange = () => { voiceChoice = r.value; voiceMsg = null; render(); }; });
       },
@@ -764,7 +764,7 @@ function channelInfo() {
   const chDesc = stripChosen ? t('dash.chStripSub') : t('dash.chVoiceSub');
   let chMsg = null; // { sev: 'warn' | 'bad', text }
   let chMark;
-  if (voice && voice.legacy) { chMsg = { sev: 'warn', text: t('dash.voiceLegacy') }; chMark = 'warn'; }
+  if (voice && voice.needsUpdate) { chMsg = { sev: 'warn', text: t('dash.voiceNeedsUpdate') }; chMark = 'warn'; }
   else if (stripChosen && screenBlocked) { chMsg = { sev: 'bad', text: t('dash.screenNeeded') }; chMark = 'bad'; }
   else if (stripChosen && readerDown) { chMsg = { sev: 'bad', text: t('dash.chReaderDown') }; chMark = 'bad'; }
   // A question arrived through the voice inbox while the on-screen line is
@@ -784,7 +784,7 @@ function channelInfo() {
   const chAct = chMsg ? [
     screenBlocked ? `<button class="btn primary small" data-act="screen">${spinner('screen', t('dash.screenOpen'), t('dash.screenOpen'))}</button>` : '',
     stripChosen && readerDown ? `<button class="btn primary small" data-act="readerRestart">${spinner('readerRestart', t('dash.chReaderRestart'), t('dash.chReaderChecking'))}</button>` : '',
-    voice && !stripChosen && voice.legacy ? chFix(t('dash.voiceUpdate'), t('voice.updating')) : '',
+    voice && !stripChosen && voice.needsUpdate ? chFix(t('dash.voiceUpdate'), t('voice.updating')) : '',
     voice && !stripChosen && !voice.active && !screenBlocked ? chFix(isMacUI ? t('dash.voiceActivate') : t('dash.voiceInstall'), t('voice.activating')) : '',
     voice && !stripChosen && voice.active && fallingBack ? chFix(t('dash.chFix'), t('voice.activating')) : '',
   ].join('') : '';
@@ -809,7 +809,7 @@ function collectIssues(ci) {
   if (updating) list.push({ sev: 'info', msg: `<b>${t('upd.title', { v: esc(u.latest) })}</b> — ${t('upd.text')}`,
     act: `<button class="btn primary small" data-act="update" ${busyAction || u.status === 'downloading' ? 'disabled' : ''}>${u.status === 'downloading' || busyAction === 'update' ? `<span class="spin"></span>${t('upd.downloading', { n: u.progress || 0 })}` : t('upd.now')}</button>
      <a class="btn small" href="${esc(u.notesUrl)}" target="_blank" rel="noopener">${t('upd.notes')}</a>` });
-  if (voice?.legacy) list.push({ sev: 'warn', msg: voice.legacyReason === 'protect' ? t('voice.protectText') : t('voice.legacyText'),
+  if (voice?.needsUpdate) list.push({ sev: 'warn', msg: t('voice.protectText'),
     act: `<button class="btn primary small" data-act="voiceUpdate" ${busyAction ? 'disabled' : ''}>${spinner('voiceUpdate', t('dash.voiceUpdateNow'), t('dash.voiceUpdating'))}</button>` });
   if (ci.chMsg) list.push({ sev: ci.chMsg.sev, msg: ci.chMsg.text, act: ci.chAct });
   if (ok && s.ai.preset === 'echo') list.push({ sev: 'info', msg: t('dash.testMode'), act: '' });

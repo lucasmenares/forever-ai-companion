@@ -585,22 +585,20 @@ test('end to end: the session log replays earlier turns, harness-style', async (
     const opts = { cfg, paths: wowPaths(dir), state, system: buildSystem(''), save: () => {}, log: () => {} };
 
     // First question of the chat: no session yet, plain one-shot shape.
-    await handleRequest({ ...base, id: 's1', sig: 1, question: q1, history: [] }, opts);
+    await handleRequest({ ...base, id: 's1', sig: 1, question: q1, seen: { count: 0 }, history: [] }, opts);
     assert.deepEqual(bodies[0].messages.filter((m) => m.role !== 'system').length, 1, 'nothing replayed before the first turn');
     assert.equal(state.chats['Sharp-Forever|7'].turns.length, 1, 'the answered turn joined the log');
 
-    // Second question: the addon sends the first turn inline (as it always
-    // does); the log aligns and the model sees the same turn as messages.
-    await handleRequest({ ...base, id: 's2', sig: 2, question: 'And linen?', history: [{ q: q1, a: a1 }] }, opts);
+    // Second question: the addon signs that the player saw s1; the log replays it.
+    await handleRequest({ ...base, id: 's2', sig: 2, question: 'And linen?', seen: { count: 1, last: 's1' }, history: [{ id: 's1', q: q1, a: a1 }] }, opts);
     const second = bodies[1].messages.filter((m) => m.role !== 'system');
     assert.deepEqual(second[0], { role: 'user', content: q1 });
     assert.deepEqual(second[1], { role: 'assistant', content: a1 });
     assert.ok(second.at(-1).content.includes('And linen?'), 'the new question comes last');
 
-    // The log grows; a follow-up asked before the answers reached the game
-    // (empty inline history, same chat id) keeps replaying the whole log.
+    // The log grows; a follow-up signed at s2 replays both earlier turns from the log.
     assert.equal(state.chats['Sharp-Forever|7'].turns.length, 2);
-    await handleRequest({ ...base, id: 's3', sig: 3, question: 'Fresh chat?', history: [] }, opts);
+    await handleRequest({ ...base, id: 's3', sig: 3, question: 'Fresh chat?', seen: { count: 2, last: 's2' }, history: [] }, opts);
     assert.equal(state.chats['Sharp-Forever|7'].turns.length, 3);
     assert.ok(bodies[2].messages.some((m) => m.content === q1), 'earlier turns still replay');
   } finally {

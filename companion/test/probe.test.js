@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { LEGACY_NAME, env } from '../src/config.js';
+import { env } from '../src/config.js';
 import { probeReport, startProbeMonitor } from '../src/probe.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,31 +55,6 @@ test('probe monitor sees which files the game wrote, and how fast', async () => 
     }
   } finally {
     monitor.stop();
-  }
-});
-
-test('the probe still recognizes an addon from before the rename', async () => {
-  const wow = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-probe-'));
-  const charDir = path.join(wow, 'WTF', 'Account', 'ACC', 'Forever', 'Sharp');
-  fs.mkdirSync(charDir, { recursive: true });
-  const config = path.join(wow, 'WTF', 'Config.wtf');
-  const addons = path.join(charDir, 'AddOns.txt');
-  fs.writeFileSync(config, 'SET gxMaximize "1"\n');
-  fs.writeFileSync(addons, `${LEGACY_NAME}_S50: enabled\n`);
-  const monitor = startProbeMonitor({ wowDir: wow, intervalMs: 50 });
-  monitor.activate();
-  try {
-    await sleep(100);
-    fs.writeFileSync(config, 'SET gxMaximize "1"\nSET aziaProbe "AZIA-PROBE-77"\n');
-    fs.writeFileSync(addons, `${LEGACY_NAME}_S50: disabled\n`);
-    await sleep(300);
-    const cvar = monitor.events.find((e) => e.kind === 'cvar');
-    const list = monitor.events.find((e) => e.kind === 'addons');
-    assert.deepEqual(cvar?.tokens, ['77']);
-    assert.equal(list?.slotDisabled, true);
-  } finally {
-    monitor.stop();
-    fs.rmSync(wow, { recursive: true, force: true });
   }
 });
 

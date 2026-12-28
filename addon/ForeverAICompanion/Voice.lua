@@ -46,17 +46,14 @@ function Voice:Find()
   if self.found and now and now - (self.foundAt or 0) < self.FIND_SECONDS then return self.found end
   self.foundAt = now
   local ok, list = pcall(get)
-  -- "ForeverAICompanion". Installs from before the rename still have the voice
-  -- under the project's previous name; it keeps working until the app updates it.
-  local legacy
   for _, v in ipairs(ok and type(list) == "table" and list or {}) do
-    if type(v.name) == "string" then
-      if v.name:find("^ForeverAICompanion") then self.found = v.voiceID return self.found end
-      if v.name:find("^AzerothIA") then legacy = v.voiceID end
+    if type(v.name) == "string" and v.name:find("^ForeverAICompanion") then
+      self.found = v.voiceID
+      return self.found
     end
   end
-  self.found = legacy
-  return legacy
+  self.found = nil
+  return nil
 end
 
 function Voice:Available()

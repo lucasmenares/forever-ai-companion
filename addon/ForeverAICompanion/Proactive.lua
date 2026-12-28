@@ -90,12 +90,6 @@ function Proactive:EnsureSettings()
   if not ns.db then return nil end
   local current = ns.db.proactive
   local clean = self.Sanitize(type(current) == "table" and current or { enabled = false })
-  -- 1.13.0 kept `/ai proactive off` apart from the options' master switch, so
-  -- ticking it again did nothing. Now the command is that switch.
-  if ns.db.proactiveOff then
-    clean.enabled = false
-    ns.db.proactiveOff = nil
-  end
   if type(current) ~= "table" then
     ns.db.proactive = clean
     return clean

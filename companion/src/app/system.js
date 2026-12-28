@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_ID, LEGACY_NAME, envVar, roamingDir } from '../config.js';
+import { APP_ID, envVar, roamingDir } from '../config.js';
 import { err, t } from '../i18n.js';
 
 // Name players see (window, shortcuts, messages, start with Windows).
@@ -15,8 +15,6 @@ export const DISPLAY_NAME = 'Forever AI Companion';
 export const EXE_NAME = 'ForeverAICompanion.exe';
 // Internal id: the data and install folders.
 export const APP_NAME = APP_ID;
-const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
-const RUN_VALUE = 'ForeverAICompanion';
 
 export const isElectron = () => Boolean(process.versions?.electron);
 export const isWindows = process.platform === 'win32';
@@ -97,9 +95,6 @@ export function runNative(args, { timeout = 30000 } = {}) {
   });
 }
 
-export const legacyAppDataDir = () => path.join(roamingDir(), LEGACY_NAME);
-export const legacyInstallDir = () => path.join(programsDir(), LEGACY_NAME);
-
 export const samePath = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
 // Runs a command, resolving to { ok, stdout, stderr } (never throws).
@@ -127,34 +122,18 @@ export function powershell(script, { vars = {}, sta = false, timeout = 120000 } 
   });
 }
 
-function reg(args) {
-  return new Promise((resolve) => {
-    execFile('reg.exe', args, { windowsHide: true }, (e, stdout) => resolve({ ok: !e, stdout: stdout || '' }));
-  });
-}
-
 export async function getAutostart() {
   if (!isPackaged() || isSandbox()) return null;
   if (electronApi?.app) {
     try {
-      const s = electronApi.app.getLoginItemSettings({ args: ['--background'] });
-      if (s.openAtLogin) return true;
+      return Boolean(electronApi.app.getLoginItemSettings({ args: ['--background'] }).openAtLogin);
     } catch { /* fall through */ }
-  }
-  if (isWindows) {
-    if ((await reg(['query', RUN_KEY, '/v', RUN_VALUE])).ok) return true;
-    if ((await reg(['query', RUN_KEY, '/v', LEGACY_NAME])).ok) return true;
   }
   return false;
 }
 
 export async function setAutostart(enabled) {
   if (!isPackaged() || isSandbox()) throw err('installedOnly');
-  if (isWindows) {
-    // Clean up legacy Run entries from pre-Electron / pre-rename versions.
-    await reg(['delete', RUN_KEY, '/v', LEGACY_NAME, '/f']);
-    await reg(['delete', RUN_KEY, '/v', RUN_VALUE, '/f']);
-  }
   if (electronApi?.app) {
     electronApi.app.setLoginItemSettings({
       openAtLogin: Boolean(enabled),

@@ -61,7 +61,7 @@ export async function macVoiceStatus() {
     supported: true,
     active: voices.some(isOurVoice) && !fs.existsSync(voiceOffFlag()),
     registered: Boolean(ours),
-    legacy: false,
+    needsUpdate: false,
     // Permission for the on-screen line (the other way to send questions).
     screen,
   };

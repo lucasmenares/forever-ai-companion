@@ -216,7 +216,7 @@ test('a local server that is not running says where it tried instead of "fetch f
     globalThis.fetch = realFetch;
   }
 });
-test('the OpenAI-compatible preset: any server, editable address, ollama configs migrate', () => {
+test('the OpenAI-compatible preset: any server, editable address', () => {
   // "localhost:1234/v1" gains its scheme, trailing slashes go, empty resets.
   assert.equal(normalizeBaseUrl(' localhost:1234/v1/ '), 'http://localhost:1234/v1');
   assert.equal(normalizeBaseUrl('https://openrouter.ai/api/v1'), 'https://openrouter.ai/api/v1');
@@ -229,16 +229,6 @@ test('the OpenAI-compatible preset: any server, editable address, ollama configs
   assert.equal(cfg.openai.model, 'llama3.2', 'the default endpoint is Ollama\'s, with its usual model');
   assert.equal(applyPreset(merge(DEFAULTS, { preset: 'openai' })).openai.baseUrl, 'http://localhost:11434/v1');
   assert.equal(applyPreset(merge(DEFAULTS, { preset: 'openai', bases: { openai: null } })).openai.baseUrl, 'http://localhost:11434/v1');
-
-  // An old config with the Ollama card migrates: same endpoint, same model.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-cfg-'));
-  const file = path.join(dir, 'config.json');
-  fs.writeFileSync(file, JSON.stringify({ preset: 'ollama', models: { ollama: 'mistral' } }));
-  const migrated = loadConfig(file);
-  assert.equal(migrated.preset, 'openai');
-  assert.equal(migrated.openai.baseUrl, 'http://localhost:11434/v1');
-  assert.equal(migrated.openai.model, 'mistral');
-  fs.rmSync(dir, { recursive: true, force: true });
 });
 test('contextTools is a boolean switch in the config', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-ct-'));

@@ -3,9 +3,6 @@ import { t } from './i18n.js';
 // Layout documented in addon/ForeverAICompanion/Uplink.lua.
 
 export const MAGIC = 'FAIC';
-// Mark used before the rename: an addon from then may still be loaded in a
-// game that was running when the app updated.
-export const LEGACY_MAGIC = 'AZIA';
 export const VERSION = 1;
 
 export function adler32(buf) {
@@ -60,7 +57,7 @@ export function lzwDecompress(data, outLength) {
 // Returns the payload Buffer, or throws if the frame is corrupt.
 export function parseFrame(bytes) {
   const mark = bytes.length >= 12 ? bytes.toString('latin1', 0, 4) : '';
-  if (mark !== MAGIC && mark !== LEGACY_MAGIC) throw new Error('No frame mark');
+  if (mark !== MAGIC) throw new Error('No frame mark');
   const u24 = (i) => (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
   let payload, end;
   if (bytes[4] === 1) {

@@ -9,8 +9,8 @@ import { runLua } from './helpers.js';
 import { createAssembler, startVoiceInbox } from '../src/voice-inbox.js';
 import { ttsEngineSource } from '../src/assets.js';
 import {
-  ENGINE_CLASS, ENGINE_CLSID, ENGINE_DLL, LEGACY_ENGINE_CLASS, LEGACY_ENGINE_DLL, LEGACY_VOICE_NAME, VOICE_NAME,
-  elevatedBootstrap, elevatedScript, isLegacyEngine, machineDll, machineEngineVerdict, machineRegFile, machineUnregFile, psQuote,
+  ENGINE_CLASS, ENGINE_CLSID, ENGINE_DLL, VOICE_NAME,
+  elevatedBootstrap, elevatedScript, machineDll, machineEngineVerdict, machineRegFile, machineUnregFile, psQuote,
 } from '../src/tts-voice.js';
 
 test('Lua base64 matches the standard encoding', () => {
@@ -117,13 +117,11 @@ test('without the silent voice the addon falls back to the strip', () => {
   assert.equal(out, 'false');
 });
 
-test('the voice is called ForeverAICompanion; the one from before the rename is replaced', () => {
+test('the voice is called ForeverAICompanion and registers the protected engine', () => {
   assert.equal(VOICE_NAME, 'ForeverAICompanion');
   const reg = machineRegFile();
-  assert.match(reg, new RegExp(`\\[-HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Microsoft\\\\Speech\\\\Voices\\\\Tokens\\\\${LEGACY_VOICE_NAME}\\]`), 'installing removes the old token');
   assert.match(reg, /\[HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\ForeverAICompanion\]/);
   assert.match(reg, /"Name"="ForeverAICompanion"/);
-  // Same class id; the old registration is cleared and the current engine registered.
   const clsid = ENGINE_CLSID.replace(/[{}]/g, '\\$&');
   assert.ok(reg.indexOf(`[-HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`) <
     reg.indexOf(`[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}]`), 'cleared before registering');
@@ -133,10 +131,8 @@ test('the voice is called ForeverAICompanion; the one from before the rename is 
   // Elevated programs load this copy: it lives in the admin-only folder, never the user's.
   assert.match(reg, /"CodeBase"="file:\/\/\/C:\/Program Files\/ForeverAICompanion\/ForeverAICompanionTts\.dll"/);
   assert.doesNotMatch(reg, /AppData/i);
-  assert.ok(!reg.includes(LEGACY_ENGINE_CLASS) && !reg.includes(LEGACY_ENGINE_DLL));
   const unreg = machineUnregFile();
   assert.match(unreg, /Tokens\\ForeverAICompanion\]/);
-  assert.ok(unreg.includes(`Tokens\\${LEGACY_VOICE_NAME}]`), 'uninstalling also removes the old name');
 
   // The C# engine's names match what gets registered, with the same class id.
   const cs = ttsEngineSource();
@@ -146,48 +142,29 @@ test('the voice is called ForeverAICompanion; the one from before the rename is 
   assert.equal(ENGINE_CLASS, 'ForeverAICompanion.Tts.Engine');
   assert.equal(ENGINE_DLL, 'ForeverAICompanionTts.dll');
 
-  // The addon prefers the new voice and still works with the old one.
+  // The addon picks the ForeverAICompanion voice.
   const pick = (names) => runLua(`
     C_VoiceChat = { GetTtsVoices = function() local l = {} for i, n in ipairs(NAMES) do l[i] = { voiceID = i, name = n } end return l end }
     RESULT = tostring(ns.Voice:Find())`, {}, ['Voice.lua'], `NAMES = { ${names.map((n) => JSON.stringify(n)).join(', ')} }`);
-  assert.equal(pick(['Microsoft Zira', `${LEGACY_VOICE_NAME} - English`, 'ForeverAICompanion - English']), '3');
-  assert.equal(pick(['Microsoft Zira', `${LEGACY_VOICE_NAME} - English`]), '2');
+  assert.equal(pick(['Microsoft Zira', 'ForeverAICompanion - English']), '2');
   assert.equal(pick(['Microsoft Zira']), 'nil');
 });
 
-test('an engine registered before the rename is reported as needing the update', () => {
-  const programs = 'C:/Users/x/AppData/Local/Programs';
-  assert.equal(isLegacyEngine({ className: LEGACY_ENGINE_CLASS, codeBase: `file:///${programs}/${LEGACY_VOICE_NAME}/${LEGACY_ENGINE_DLL}` }), true);
-  assert.equal(isLegacyEngine({ className: null, codeBase: `file:///${programs}/${LEGACY_VOICE_NAME}/${LEGACY_ENGINE_DLL}` }), true, 'old DLL alone');
-  assert.equal(isLegacyEngine({ className: LEGACY_ENGINE_CLASS, codeBase: null }), true, 'old class alone');
-  assert.equal(isLegacyEngine({ className: ENGINE_CLASS, codeBase: `file:///${programs}/ForeverAICompanion/${ENGINE_DLL}` }), false);
-  assert.equal(isLegacyEngine(null), false);
-});
-
-test('the app reads the voice inbox and, while it exists, the one from before the rename', async () => {
+test('the app reads the voice inbox and deletes processed messages', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-voice-'));
   const dir = path.join(root, 'ForeverAICompanion', 'tts-inbox');
-  const legacyDir = path.join(root, LEGACY_VOICE_NAME, 'tts-inbox');
-  const missing = path.join(root, 'nowhere', 'tts-inbox');
-  const frameText = (id, json, prefix) => {
+  const frameText = (id, json) => {
     const b64 = runLua('RESULT = ns.Voice.Base64(ns.Uplink.Frame(J))', { J: json }, ['Json.lua', 'Uplink.lua', 'Voice.lua']);
-    return `${prefix}:${id}:1/1:${b64}`;
+    return `FAIC:${id}:1/1:${b64}`;
   };
   const got = [];
-  const inbox = startVoiceInbox({ dir, legacyDirs: [legacyDir, missing], intervalMs: 1000000, onPayload: (p) => got.push(p.toString('utf8')) });
+  const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: (p) => got.push(p.toString('utf8')) });
   try {
     assert.ok(fs.existsSync(dir));
-    assert.ok(!fs.existsSync(legacyDir) && !fs.existsSync(missing), 'the old inbox is never created by the app');
-    fs.writeFileSync(path.join(dir, '1.txt'), frameText('n1', '{"id":"n1"}', 'FAIC'));
+    fs.writeFileSync(path.join(dir, '1.txt'), frameText('n1', '{"id":"n1"}'));
     inbox.poll();
-    // The previous voice recreates its folder; an old addon still uses the old prefix and frame mark.
-    fs.mkdirSync(legacyDir, { recursive: true });
-    const oldFrame = Buffer.from(frameText('o1', '{"id":"o1"}', 'FAIC').split(':')[3], 'base64');
-    oldFrame.write('AZIA', 0, 'latin1');
-    fs.writeFileSync(path.join(legacyDir, '2.txt'), `AZIA:o1:1/1:${oldFrame.toString('base64')}`);
-    inbox.poll();
-    assert.deepEqual(got, ['{"id":"n1"}', '{"id":"o1"}']);
-    assert.deepEqual(fs.readdirSync(legacyDir), [], 'read messages are removed');
+    assert.deepEqual(got, ['{"id":"n1"}']);
+    assert.deepEqual(fs.readdirSync(dir), [], 'read messages are removed');
   } finally {
     inbox.stop();
     fs.rmSync(root, { recursive: true, force: true });
@@ -239,7 +216,7 @@ test('the voice only keeps the app\'s own messages and never logs what others sp
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-voice-'));
   const dir = path.join(root, 'tts-inbox');
   const logs = [];
-  const inbox = startVoiceInbox({ dir, legacyDirs: [], intervalMs: 1000000, onPayload: () => {}, log: (m) => logs.push(m) });
+  const inbox = startVoiceInbox({ dir, intervalMs: 1000000, onPayload: () => {}, log: (m) => logs.push(m) });
   try {
     fs.writeFileSync(path.join(dir, '1.txt'), 'Your bank PIN is 4321, reading it aloud');
     fs.writeFileSync(path.join(dir, '2.txt'), 'FAIC-VOICE-TEST volume0 1731700000');

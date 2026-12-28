@@ -35,10 +35,6 @@ test('the built-in guide has a date and the game build it describes', () => {
   assert.ok(topics.sections.length > 50, 'the whole topics guide parsed');
   assert.ok(topics.sections.every((s) => s.title && s.text.startsWith(`### ${s.title}\n`)));
   assert.ok(topics.sections.some((s) => s.keywords.includes(' ciudad anegada ')), 'Spanish keywords ride along');
-  // The first published guides used Spanish keys.
-  const legacy = parseGuide('---\nfecha: 2026-11-13\nversionJuego: 1.60.1\nbuild: 70938\n---\nbody');
-  assert.equal(legacy.meta.date, '2026-11-13');
-  assert.equal(legacy.meta.gameVersion, '1.60.1');
 });
 
 test('the AI knows today\'s date, the guide\'s age and when the game is newer', () => {

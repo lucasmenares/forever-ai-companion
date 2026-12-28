@@ -111,13 +111,12 @@ function batchAhSummaries(prices, itemIds) {
   return summarizePrices(prices, itemIds);
 }
 
-// Collects live bag quest flags from the player's snapshot (`stacks`, `gearInBags`, `inventory`).
+// Collects live bag quest flags from the player's snapshot (`stacks`, `gearInBags`).
 function collectLiveBagQuestMeta(sections) {
   const map = new Map();
   const bagItems = [
     ...(Array.isArray(sections?.stacks) ? sections.stacks : []),
     ...(Array.isArray(sections?.gearInBags) ? sections.gearInBags : []),
-    ...(Array.isArray(sections?.inventory) ? sections.inventory : []),
   ];
   for (const entry of bagItems) {
     if (!entry) continue;

@@ -422,10 +422,6 @@ function Core:RememberTurnIn(questID)
   if not title and not id then return end
   local data = self:CharData()
   data.turnedIn = data.turnedIn or {}
-  -- Normalize any legacy string entries from earlier addon versions.
-  for i, entry in ipairs(data.turnedIn) do
-    if type(entry) == "string" then data.turnedIn[i] = { title = entry } end
-  end
   table.insert(data.turnedIn, 1, { id = id, title = title })
   while #data.turnedIn > 10 do table.remove(data.turnedIn) end
 end
@@ -826,8 +822,7 @@ local COMMANDS = {
 -- (inteligencia artificial, shown to Spanish players). Never add a command or
 -- a text that only works with one of them.
 SLASH_FOREVERAICOMPANION1 = "/ia"
-SLASH_FOREVERAICOMPANION2 = "/azia"
-SLASH_FOREVERAICOMPANION3 = "/ai"
+SLASH_FOREVERAICOMPANION2 = "/ai"
 SlashCmdList.FOREVERAICOMPANION = function(msg)
   msg = strtrim(msg or "")
   local lower = msg:lower()

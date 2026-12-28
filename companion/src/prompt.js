@@ -104,27 +104,23 @@ const CORE_DATA_LINES = (lang, tools) => `- character: name, realm, faction ("Al
 - bags: free/total space and "containers" (quiver/ammo pouch shows here). ammo: equipped ammo. emptySlots / lowestDurabilityPct: empty gear slots and worst durability.
 - buffs / debuffs: active effects. group: party/raid info. recentErrors: recent red error messages with "minutesAgo". recentDeaths: deaths in the last two hours. client, localTime, serverTime: game version, client locale and times.`;
 
-const FULL_EXTRA_DATA_LINES = (context) => {
-  const hasLegacyInv = Boolean(context && context.inventory !== undefined);
-  const hasLegacyRewards = Boolean(Array.isArray(context?.quests) && context.quests.some((q) => q?.rewardItems || q?.rewardChoices));
-  return `- gear: equipped items per slot ("slot", quality, itemLevel, reqLevel, "stats", "effects", "weaponDamage", "weaponSpeed", enchant, durability, "itemId"). skills: weapon, armor, riding and language skills (a weapon skill well under cap causes many misses).
-- gearInBags: equippable bag items ("equipSlot", itemLevel, stats, effects, "itemId" to compare against "gear"). stacks: non-gear bag items (materials, consumables, quest items) with counts and live quest flags ("isQuestItem", "questId", "questActive").${hasLegacyInv ? ' inventory: all bag items combined (legacy format).' : ''} bank: bank contents from last visit ("seenAt"; may be outdated).
+const FULL_EXTRA_DATA_LINES = `- gear: equipped items per slot ("slot", quality, itemLevel, reqLevel, "stats", "effects", "weaponDamage", "weaponSpeed", enchant, durability, "itemId"). skills: weapon, armor, riding and language skills (a weapon skill well under cap causes many misses).
+- gearInBags: equippable bag items ("equipSlot", itemLevel, stats, effects, "itemId" to compare against "gear"). stacks: non-gear bag items (materials, consumables, quest items) with counts and live quest flags ("isQuestItem", "questId", "questActive"). bank: bank contents from last visit ("seenAt"; may be outdated).
 - quests: quest log entries with "id", "title", level, zone, tag (elite, dungeon...), suggested group, objectives ("[x]" done), goal, "nextStep", "distanceYards", "where" (zone + x/y) and "waypoint". Quests with "id" >= 90000 are new in Forever.
-- questRewards: per-quest rewards matched by quest "id" ("xp", "money", "items", "choices").${hasLegacyRewards ? ' Legacy snapshots may place these inside "quests" as "rewardItems"/"rewardChoices".' : ''} recentlyCompletedQuests: quests turned in recently.
+- questRewards: per-quest rewards matched by quest "id" ("xp", "money", "items", "choices"). recentlyCompletedQuests: quests turned in recently.
 - professions: professions with level. knownRecipes: recipes remembered when each profession window was last opened ("seenAt"), with "difficulty" (orange/yellow/green/grey), "canMake" and "reagents" — compare "reagents" with "stacks" (and "gearInBags") to see what is craftable now.
 - spells: known spells per tab (with rank) and "notLearned" spells with required level. actionBars: abilities on bars with keybinds. spellsNotOnBars: known abilities on no bar (WoW Forever does not auto-place newly learned spells, so flag important missing ones).
 - macros: player macros ("name", "icon", "body", "scope", "keybinding"). Reuse exact "name" to update one.
 - reputations, currencies, lockouts (dungeons/raids with hours until reset), knownFlightPaths (only flight maps seen since addon install; may be incomplete).
 - pet: active pet (name, level, family, "xpPct", "happiness"/"damagePct", "loyalty", "trainingPoints", "diet", "mode", "abilities", "stats"). Absent = no pet out. beastTraining / stable: remembered from last visit ("seenAt").`;
-};
 
-const DATA = (tools, lang = 'en', context = null) => `## The data you receive
+const DATA = (tools, lang = 'en') => `## The data you receive
 ${tools ? DATA_INTRO_TOOLS : DATA_INTRO}
 
 ${tools ? 'Inline in the JSON:\n' : ''}${CORE_DATA_LINES(lang, tools)}
 ${tools
   ? `\nOnly the core sections above are inline in the JSON; heavy sections (gear, bags, bank, quests, spells, macros, professions, reputations, pet, flight paths) and local DB/price lookups are fetched via the Character data tools. Pull what you need first instead of assuming a section is missing; only tell the player data is unavailable if the tool itself reports it.`
-  : `${FULL_EXTRA_DATA_LINES(context)}\nIf a section is missing, the game did not provide it or the player has none: say so instead of guessing.`}`;
+  : `${FULL_EXTRA_DATA_LINES}\nIf a section is missing, the game did not provide it or the player has none: say so instead of guessing.`}`;
 
 const METHOD = (tools) => `## How to answer
 1. Understand what the player wants and check their live data first (level, class, faction, quests, gear, bags, money, location, group). Current character state always overrides anything from earlier chat turns.
@@ -229,7 +225,7 @@ export function buildSystem(knowledge, persona, {
     GAME,
     TRUTH(canSearch, contextTools),
     LANGUAGE[l],
-    DATA(contextTools, l, context),
+    DATA(contextTools, l),
     METHOD(contextTools),
     canSearch ? SEARCH_ON(contextTools) : SEARCH_OFF(hasWikiTools),
     FORMAT(contextTools, l),

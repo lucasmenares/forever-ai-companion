@@ -34,8 +34,7 @@ export function macPreferredLanguage() {
 
 // The system's user locale as Node sees it (es-CL, en-US...).
 export function systemLang() {
-  // AZIA_LANG: the variable's name before the rename (see config.envVar).
-  const candidates = [process.env.FAIC_LANG, process.env.AZIA_LANG, macPreferredLanguage()];
+  const candidates = [process.env.FAIC_LANG, macPreferredLanguage()];
   try { candidates.push(Intl.DateTimeFormat().resolvedOptions().locale); } catch { /* no ICU */ }
   candidates.push(process.env.LANG, process.env.LC_ALL);
   for (const c of candidates) {
@@ -73,8 +72,6 @@ const MESSAGES = {
     adminCancelled: 'The administrator permission was cancelled.',
     voiceRegisterFailed: 'Could not register the voice (code {code}).',
     noCsc: 'The Windows C# compiler (.NET Framework 4) was not found.',
-    noWebView2Sdk: 'The WebView2 SDK assemblies (windows\\lib) were not found.',
-    noWebView2Runtime: 'The Microsoft Edge WebView2 Runtime is not installed.',
     installFailed: 'Could not install to {target}: {error}',
 
     claudeBadKey: 'The Claude key is not valid. Check that you copied all of it (it starts with sk-ant-).',
@@ -183,8 +180,6 @@ const MESSAGES = {
     adminCancelled: 'Se canceló el permiso de administrador.',
     voiceRegisterFailed: 'No se pudo registrar la voz (código {code}).',
     noCsc: 'No se encontró el compilador de C# de Windows (.NET Framework 4).',
-    noWebView2Sdk: 'No se encontraron los ensamblados del SDK de WebView2 (windows\\lib).',
-    noWebView2Runtime: 'No está instalado el Ejecutor de Microsoft Edge WebView2.',
     installFailed: 'No se pudo instalar en {target}: {error}',
 
     claudeBadKey: 'La clave de Claude no es válida. Revisa que la copiaste completa (empieza con sk-ant-).',
@@ -292,8 +287,6 @@ const MESSAGES = {
     adminCancelled: 'Die Administratorberechtigung wurde abgebrochen.',
     voiceRegisterFailed: 'Die Stimme konnte nicht registriert werden (Code {code}).',
     noCsc: 'Der C#-Compiler von Windows (.NET Framework 4) wurde nicht gefunden.',
-    noWebView2Sdk: 'Die WebView2-SDK-Bausteine (windows\\lib) wurden nicht gefunden.',
-    noWebView2Runtime: 'Die Microsoft Edge WebView2 Runtime ist nicht installiert.',
     installFailed: 'Installation in {target} fehlgeschlagen: {error}',
 
     claudeBadKey: 'Der Claude-Schlüssel ist ungültig. Prüf, ob du ihn vollständig kopiert hast (er beginnt mit sk-ant-).',

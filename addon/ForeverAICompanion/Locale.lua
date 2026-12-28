@@ -143,7 +143,6 @@ local EN = {
 
   -- Chats
   NEW_CHAT = "New chat",
-  PREVIOUS_CONVERSATION = "Previous conversation",
 
   -- Asking
   NO_ANSWER = "No answer arrived. Is the companion app open on your PC?",
@@ -493,7 +492,6 @@ local ES = {
 
   -- Chats
   NEW_CHAT = "Nuevo chat",
-  PREVIOUS_CONVERSATION = "Conversación anterior",
 
   -- Preguntas
   NO_ANSWER = "No llegó respuesta. ¿Está abierta la app compañera en tu PC?",
@@ -843,7 +841,6 @@ local DE = {
 
   -- Chats
   NEW_CHAT = "Neuer Chat",
-  PREVIOUS_CONVERSATION = "Vorheriges Gespräch",
 
   -- Fragen
   NO_ANSWER = "Keine Antwort angekommen. Ist die Begleit-App auf deinem PC offen?",

@@ -45,10 +45,9 @@ namespace ForeverAICompanion.Tts
         static int counter;
         IntPtr token = IntPtr.Zero;
 
-        // Requests: "FAIC:<id>:<part>/<parts>:<base64>" ("AZIA" before the rename;
-        // older engines let the game's "Start"/"End" bookmarks through).
+        // Requests: "FAIC:<id>:<part>/<parts>:<base64>".
         static readonly Regex Request = new Regex(
-            @"^\s*(?:Start)?\s*(?:FAIC|AZIA):[^:\s]{1,64}:\d{1,4}/\d{1,4}:[A-Za-z0-9+/=\s]*$",
+            @"^\s*(?:Start)?\s*FAIC:[^:\s]{1,64}:\d{1,4}/\d{1,4}:[A-Za-z0-9+/=\s]*$",
             RegexOptions.CultureInvariant);
         // The addon's voice test (/ia test-voice): "FAIC-VOICE-TEST ..." / "FAIC-VOICE-LONG ...".
         static readonly Regex VoiceTest = new Regex(

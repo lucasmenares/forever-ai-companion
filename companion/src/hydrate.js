@@ -41,7 +41,6 @@ export function inventoryCounts(ctx, { includeBank = false } = {}) {
   };
   scan(ctx?.stacks);
   scan(ctx?.gearInBags);
-  scan(ctx?.inventory);
   if (includeBank) scan(ctx?.bank?.items);
   return counts;
 }

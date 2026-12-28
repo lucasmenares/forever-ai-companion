@@ -6,10 +6,8 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { env } from './config.js';
 
-// AZIA / AzerothIA: what an addon from before the rename writes (it may still
-// be loaded in a game that was running when the app updated).
-const MARKER = /(?:FAIC|AZIA)-PROBE-(\d+)/g;
-const SLOT_DISABLED = /(?:ForeverAICompanion|AzerothIA)_S50\s*:\s*disabled/i;
+const MARKER = /FAIC-PROBE-(\d+)/g;
+const SLOT_DISABLED = /ForeverAICompanion_S50\s*:\s*disabled/i;
 
 function listDir(dir) {
   try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
