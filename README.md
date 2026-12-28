@@ -43,6 +43,7 @@
 - [FAQ and troubleshooting](#faq-and-troubleshooting)
 - [Uninstalling](#uninstalling)
 - [For developers](#for-developers)
+- [License](#license)
 
 ---
 
@@ -128,11 +129,9 @@ Differences from Windows:
 
 For older versions, download the new `.exe` and open it: it replaces the old version in the same way.
 
-**Updating to 1.10.1 with invisible sending on:** it keeps working, but this version moves the silent voice to a protected Windows folder. You get a notice next to the clock and at the top of the dashboard: click **Update invisible sending**, accept the Windows prompt, and restart WoW.
+> **Coming from a version before 1.10.1 with invisible sending on:** this version moved the silent voice to a protected Windows folder. You get a notice next to the clock and at the top of the dashboard: click **Update invisible sending**, accept the Windows prompt, and restart WoW.
 
 The WoW Forever guide the AI uses updates by itself from the internet, with nothing to download.
-
-Coming from version 1.5.0 or earlier, the app and the addon move to new folder names on their own: your chats, settings and API keys come along. Restart WoW once afterwards. If you use invisible sending, the app window will offer **Update invisible sending** (Windows asks for permission once); until then it keeps working as before.
 
 ---
 
@@ -164,12 +163,14 @@ Every command works with both **`/ai`** and **`/ia`**: `/ai` comes from English 
 | `/ai` or `/ia` | Opens or closes the window |
 | `/ai <question>` | Asks directly in the open chat |
 | `/ai new` (`nuevo`) | Starts a new chat |
-| `/ai assistant` (`asistente`) | Choose between Fizzi and Rizzik (`/ai assistant fizzi` or `/ai assistant rizzik`) |
+| `/ai assistant` (`asistente`) | Choose between Fizzi, Rizzik and Byte (`/ai assistant fizzi`, `rizzik` or `byte`) |
 | `/ai button` (`boton`) | Shows or hides the minimap button (`/ai button reset` puts it back in place) |
 | `/ai sound` (`sonido`) | Turns the answer notification sound on or off |
 | `/ai proactive` (`proactivo`) | Shows the proactive tips; `/ai proactive off` or `on` turns them off or on (the same switch as in Options) |
 | `/ai data` (`datos`) | Shows the data that is sent |
 | `/ai status` (`estado`) · `/ai inbox` (`buzon`) | Diagnostics: connection status and check for pending answers |
+| `/ai probe` (`probar`) | Tests which invisible channels work on your PC and how fast (the app watches and reports) |
+| `/ai test-voice` (`probar-voz`) | Checks that the game sees the silent voice (invisible sending) |
 | `/ai help` (`ayuda`) | List of commands |
 
 ---
@@ -182,13 +183,15 @@ Every command works with both **`/ai`** and **`/ia`**: `/ai` comes from English 
 | **My ChatGPT subscription** | You have ChatGPT Plus or Pro | Included in your plan | Yes |
 | **My Gemini subscription** | You have a Google account or Google AI Pro / Ultra | Free or included in your plan | Yes |
 | **Claude with an API key** | No subscription | Pay per use (≈ 1 US cent per question) | Yes |
-| **ChatGPT with an API key** | No subscription | Pay per use | No |
-| **Gemini with an API key** | API key from Google AI Studio | Free usage with limits | No |
-| **Grok** | You prefer xAI's Grok | Pay per use | No |
-| **AI on your PC (Ollama)** | You have a powerful PC | Free, no internet | No |
+| **ChatGPT with an API key** | No subscription | Pay per use | Yes (the app's search tools) |
+| **Gemini with an API key** | API key from Google AI Studio | Free usage with limits | Yes (the app's search tools) |
+| **Grok** | You prefer xAI's Grok | Pay per use | Yes (the app's search tools) |
+| **AI on your PC (Ollama)** | You have a powerful PC | Free, fully offline if you want | Yes (the app's search tools) |
 | **Test mode** | Check that the game and the app are connected | Free (not an AI) | — |
 
 With the subscriptions, the app installs the official program (**Claude Code** by Anthropic, **Codex** by OpenAI, or **Antigravity CLI** by Google) and opens your browser to sign in. Your questions count toward your plan's usage limit.
+
+With the ChatGPT, Gemini and Grok API keys and with Ollama the AI has no search of its own, so **the app serves it**: a web search with no extra keys (DuckDuckGo) and a **Warcraft Wiki** lookup, both run on your PC. The **Web search** switch in the dashboard turns the web search off (on by default); the wiki lookup and a WoW glossary stay available without it. With Ollama, turning **Web search** off makes it fully offline.
 
 > **My Gemini subscription is at your own risk.** Google's [Antigravity terms](https://antigravity.google/terms) forbid accessing it through third-party tools and say accounts can be suspended for it. This app runs Google's own `agy` program rather than reusing its sign-in, but Google has not said whether that is allowed. If your Google account matters to you, choose another option.
 
@@ -264,7 +267,8 @@ That's why you need to **restart WoW** after installing: the game only sees file
 - **Today's date and the game version**, to reason about the calendar and patches.
 - **The WoW Forever guide** (see below): the base guide, plus the detailed sections that match the question (a dungeon, a zone, a class...).
 - **Your data and the question**, plus the earlier questions of the same chat.
-- If the AI can, it **searches the internet** for whatever the guide doesn't cover (a few seconds more), with its own search tools: it's told to prefer WoW Forever guides (Wowhead, Warcraft Tavern, Method, Maxroll, the Fextralife wiki) and to search before saying it doesn't know something. It can be turned off in the dashboard.
+- If the guide doesn't cover something, the AI **searches the internet** (a few seconds more): the subscription AIs and the Claude API key with their own search tools, and the ChatGPT, Gemini and Grok API keys and Ollama with the search tools the app itself serves (see [Which AI to choose](#which-ai-to-choose)). It's told to prefer WoW Forever guides (Wowhead, Warcraft Tavern, Method, Maxroll, the Fextralife wiki) and to search before saying it doesn't know something. Anything a search brings back reaches it fenced off as reference data, like the guide.
+- **Character data on demand** (a switch with that name in the dashboard, off by default): with it on, the AI gets a compact core of your data and pulls the rest with tools when the question needs it — gear, quests, bags, auction prices — joined with a **local game database** the app builds from your own game files (items, quests, hotfixed values) and a deterministic gear comparison. Everything it reads is your own game and your own data, on your PC; Claude Code and Codex receive the same tools as a per-question MCP server.
 
 With the subscriptions, Claude Code and Codex run as a plain chat: our instructions replace their coding ones, with no access to your files or commands, without your settings and without saving sessions. Antigravity CLI runs in headless mode inside an empty temporary folder with per-call settings that deny local file, command and MCP tools (and only allow web reading when internet search is enabled).
 
@@ -274,13 +278,13 @@ With the subscriptions, Claude Code and Codex run as a plain chat: our instructi
 
 WoW Forever launched on November 4, 2026, after the AIs were trained, so they don't know it from memory. That's why the AI receives a **WoW Forever base guide**: zones, dungeons with their levels, raids, the Skyborne race, system changes and the calendar. It's written in English and includes the Spanish client names (`es: ...`) so Spanish players get the names they see.
 
-The guide is the file [`companion/knowledge-builtin/wow-forever.md`](companion/knowledge-builtin/wow-forever.md) in this repository. It starts with a header:
+The guide is the file [`companion/knowledge-builtin/wow-forever.md`](companion/knowledge-builtin/wow-forever.md) in this repository. It starts with a header in this form:
 
 ```
 ---
-date: 2026-11-13       ← when it was last reviewed
-gameVersion: 1.60.1    ← game version it describes
-build: 70938           ← the game's build number
+date: <YYYY-MM-DD>     ← when it was last reviewed
+gameVersion: <x.y.z>   ← game version it describes
+build: <build number>  ← the game's build number
 ---
 ```
 
@@ -298,7 +302,7 @@ build: 70938           ← the game's build number
 
 Tips: write full dates ("opened on December 9, 2026", not "opening soon"), mark with "per guides" whatever Blizzard hasn't confirmed, and keep it under 200 KB.
 
-**Detailed topics.** Next to it, [`companion/knowledge-builtin/wow-forever-topics.toml`](companion/knowledge-builtin/wow-forever-topics.toml) holds the details: every dungeon and raid (location, how to get in, bosses, loot, quests), zones and leveling, classes and races, professions and systems. It's too long to send whole, so with each question the AI gets only the sections that match it. The file is TOML, not Markdown: each `[[sections]]` entry is data — a unique `id`, a `title`, a `keywords` list with the English and Spanish names a player might type, an optional `always = true`, and the `body` facts in a multiline `'''` string (the section is picked when the question contains one of the keywords or names something written in the body, like an item or an NPC, and a little when it's the player's zone, race or class; `always = true` sends a section with every question). `date`, `gameVersion` and `build` sit at the top and it's updated the same way (set `date` to today). A missing or malformed field rejects the whole file, so `npm test` failing right after a topics edit is the system working. This file needs app version 1.15.0 or later; older versions only use the base guide.
+**Detailed topics.** Next to it, [`companion/knowledge-builtin/wow-forever-topics.toml`](companion/knowledge-builtin/wow-forever-topics.toml) holds the details: every dungeon and raid (location, how to get in, bosses, loot, quests), zones and leveling, classes and races, professions and systems. It's too long to send whole, so with each question the AI gets only the sections that match it. The file is TOML, not Markdown: each `[[sections]]` entry is data — a unique `id`, a `title`, a `keywords` list with the English and Spanish names a player might type, an optional `always = true`, and the `body` facts in a multiline `'''` string (the section is picked when the question contains one of the keywords or names something written in the body, like an item or an NPC, and a little when it's the player's zone, race or class; `always = true` sends a section with every question). `date`, `gameVersion` and `build` sit at the top and it's updated the same way (set `date` to today). A missing or malformed field rejects the whole file, so `npm test` failing right after a topics edit is the system working. This file needs app version 1.14.0 or later; older versions only use the base guide.
 
 Each player can also add their own knowledge from the app's dashboard (**Server knowledge…**): `.md` or `.txt` files in that folder are included with every question and take priority over the guide.
 
@@ -362,6 +366,8 @@ Blizzard's Terms of Use and EULA forbid bots, cheats and unauthorized third-part
 
 ## FAQ and troubleshooting
 
+Something still wrong after the checks below? Open an [issue](https://github.com/lucasmenares/forever-ai-companion/issues) with your app version (top of the dashboard), the AI you chose and what you saw.
+
 **How much does it cost?**
 The app is free. With your Claude, ChatGPT or Google AI subscription (or Google's free tier) you pay nothing extra (questions count toward your plan's limit). With an API key you pay per use.
 
@@ -405,79 +411,32 @@ Open the app and, under **More options**, click **Uninstall**. It removes the ad
 
 ### Structure
 
+The tree is only at folder level on purpose: every module starts with a comment saying what it does and what it touches, and that stays true while a file list here rots.
+
 ```
-addon/ForeverAICompanion/   Addon (Lua 5.1, modern client, interface 16001)
-  Locale.lua                English, Spanish and German texts (by the client's language)
-  Collect.lua               Reads the character's data (each section separately),
-                            linked items, open windows and recipes
-  Uplink.lua                Game → app: builds the package and picks the path
-  Voice.lua                 Invisible path (text to speech with the silent voice)
-  Live.lua                  App → game: inboxes and bell
-  UI.lua Button.lua         Chat window (and the combat warning) and minimap button
-  Macros.lua                Macro cards: parses ```macro blocks in answers, creates
-                            the macro and puts it on the cursor when clicked
-  Chats.lua Notify.lua      Conversations and notifications
-  Proactive.lua ZoneLevels.lua
-                            Proactive tips: moments, queue and safety rules; zone levels
-  Personas.lua              Fizzi, Rizzik and Byte
-  Core.lua                  Events and /ai (/ia) commands
-companion/
-  src/app/                  App: main (self-install, tray), controller,
-                            server (local window), system (Windows, macOS), ui.html
-  src/i18n.js               English, Spanish and German messages (app, tray, in-game errors)
-  src/watcher.js            Receives questions and publishes answers
-  src/voice-inbox.js        Reads what the silent voice delivers
-  src/screen-reader.js      Reads the on-screen line
-  src/grid.js image.js      Decodes the line
-  src/inbox.js              Inboxes and bell
-  src/beacon.js             Tells the game whether the app is open and ready
-  src/updater.js            Updates the app from GitHub releases
-  src/secrets.js            Encrypts API keys in config.json (Windows DPAPI, macOS Keychain)
-  src/prompt.js             Instructions for the AI
-  src/guide.js              WoW Forever guide: date, version, downloads and picking topic sections
-  src/providers.js          Claude, OpenAI/Gemini/Grok/Ollama, Claude Code, Codex, Antigravity, test
-  src/codex.js              Codex: install, sign-in and running it
-  src/claude-code.js        Claude Code: install and sign-in
-  src/antigravity.js        Antigravity CLI: install, sign-in and running it
-  src/tts-voice.js          Installs the silent voice
-  src/migrate.js            Moves installs from the project's previous name
-  src/cbor.js               Reads CBOR (what a price addon writes); decode only
-  src/ah-store.js           Auction house prices: reads the player's Auctionator
-                            database, keeps a price store, answers get_prices
-  src/item-names.js         Item id → name, read out of the player's own game: the item
-                            table and the server's pushed rows, cached beside the prices
-  src/casc.js               Reads the install's own archives: build config, encoding,
-                            manifest, entry bytes, and the keys the install has itself
-  src/hash64.js             The manifest's name hash: Jenkins hashlittle2 of a path,
-                            upper-cased and backslashed, as CascLib and the game do it
-  src/wdc5.js               Reads the rows of a WDC5 table, as this fork writes them
-  src/hotfix.js             Reads the client's hotfix cache (Cache/ADB): every row the
-                            server pushed over the build, and the install's own keys
-  src/salsa20.js            The cipher those archives need (Salsa20, no dependencies)
-  tts/ForeverAICompanionTts.cs  Silent voice engine (C#)
-  tray/Tray.cs              Icon next to the clock (C#)
-  src/mac-shell.js          macOS: talks to the app's native part (menu bar, window, dialogs)
-  src/mac-voice.js          macOS: the silent voice extension (on, off, status)
-  src/mac-update.js         macOS: installs a downloaded update
-  src/mac-path.js           macOS: finds programs installed from the terminal
-  macos/App.swift           macOS native part: menu bar icon, window, dialogs,
-                            reading the on-screen line (ScreenCaptureKit), login item
-  macos/Voice.swift         macOS silent voice (speech synthesis provider extension)
+addon/ForeverAICompanion/   The WoW addon: collects the character data, carries questions
+                            and answers over both channels, and shows the window, the
+                            macro cards and the tips (Lua 5.1, modern client, interface 16001)
+companion/                  The app and everything it ships:
+  src/app/                  The app itself: self-install, tray, controller, local window,
+                            system layer for Windows and macOS
+  src/                      One module per job: the channels in and out, the chosen AI,
+                            the guide, the game database, prices, search, updates, secrets
+  tts/ tray/ windows/       Small C# helpers, compiled on the player's PC with the
+                            compiler Windows includes: the silent voice, the tray icon,
+                            the native window
+  macos/                    The Mac native part (Swift): menu bar, window, silent voice
   knowledge-builtin/        WoW Forever guide (base) and detailed topics
-  scripts/build.js          Packages ForeverAICompanion.exe
-  scripts/build-mac.js      Packages Forever AI Companion.app and its zip
-  scripts/item-index-report.mjs
-                            Reads one game install and reports what it can name: the
-                            live check of the five modules above, on somebody's real game
-  scripts/ah-record-breakdown.mjs
-                            Reads one Auctionator.lua and counts what the price store
-                            made of it: item keys, suffix keys, records with nothing in
+  knowledge/                The "Server knowledge" folder players can fill in
+  scripts/                  Packaging (the .exe, the Mac app, the CurseForge zip) and
+                            one-off reports about one real install
+  bin/                      The terminal entry points (start, ask, install-addon)
   test/                     Tests (they run the addon's real Lua)
 ```
 
 ### Build and test
 
-Requirements: Windows and Node.js 25.5 or later (for `--build-sea`; Node 22 is enough for development). For the Mac app: a Mac with Xcode's command line tools (`xcode-select --install`) and Node.js 22 or later; `npm run build` on a Mac builds the Mac app.
+Requirements: Windows and Node.js 25.5 or later (for `--build-sea`; Node 22.13 or later is enough for development). For the Mac app: a Mac with Xcode's command line tools (`xcode-select --install`) and Node.js 22.13 or later; `npm run build` on a Mac builds the Mac app.
 
 ```bash
 cd companion
@@ -499,7 +458,7 @@ npm run ask -- "Which dungeon do you recommend?"
 
 On a Mac, `npm run build` creates `dist/mac/Forever AI Companion.app` (universal: Apple silicon and Intel; it downloads the Intel copy of Node from nodejs.org once, checked against its SHA-256) and `dist/ForeverAICompanion-mac.zip`. The bundle holds the native part (`Contents/MacOS/ForeverAICompanion`, Swift), the service (`Contents/MacOS/ForeverAICompanionService`, the same Node code as the `.exe`) and the silent voice (`Contents/PlugIns/ForeverAICompanionVoice.appex`). It is ad-hoc signed by default; set `FAIC_SIGN_IDENTITY` to a *Developer ID Application* identity, and `FAIC_NOTARY_PROFILE` to a `notarytool` keychain profile, to sign and notarize it so players don't see the Gatekeeper warning. `FAIC_MAC_ARCHS=arm64` builds for Apple silicon only.
 
-Test variables: `FAIC_DATA_DIR` (data folder), `FAIC_WOW_DIR`, `FAIC_PROVIDER`, `FAIC_NO_SHORTCUTS`, `FAIC_LANG` (`en` / `es`), `FAIC_INSTALL_DIR` (install into a test folder; nothing machine-wide is touched) and `FAIC_UPDATE_API` (a local stand-in for GitHub's latest-release API, for testing updates). `.exe` arguments: `--no-install`, `--no-window`, `--background`.
+Test variables: `FAIC_DATA_DIR` (data folder), `FAIC_WOW_DIR`, `FAIC_PROVIDER`, `FAIC_NO_SHORTCUTS`, `FAIC_LANG` (`en` / `es` / `de`), `FAIC_INSTALL_DIR` (install into a test folder; nothing machine-wide is touched) and `FAIC_UPDATE_API` (a local stand-in for GitHub's latest-release API, for testing updates). `.exe` arguments: `--no-install`, `--no-window`, `--background`.
 
 ### Releasing a new version
 
@@ -520,3 +479,9 @@ Pull requests are welcome: bug fixes, more game data for the AI, translations, s
 - **Code signing** for the `.exe` to remove the SmartScreen warning (a code signing certificate or Azure Trusted Signing).
 - **Notarizing** the Mac app (an Apple Developer account: `FAIC_SIGN_IDENTITY` + `FAIC_NOTARY_PROFILE`) to remove the "Open Anyway" step.
 - Ask Blizzard (a support ticket or the official UI & Macro forum) whether this kind of companion app is allowed, and update [Blizzard's rules and your own risk](#blizzards-rules-and-your-own-risk) with the answer.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
