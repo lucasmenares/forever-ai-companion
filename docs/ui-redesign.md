@@ -1,6 +1,8 @@
 # Companion Dashboard Redesign
 
-Files: `companion/src/app/ui.html` (UI and rendering in `renderDash()`).
+Files: `companion/src/app/ui.html` (shell), `companion/src/app/ui/ui.css`,
+`companion/src/app/ui/app.js` (rendering in `renderStatus()` and friends) and
+`companion/src/app/ui/i18n/` (window texts).
 The window is native on both platforms: Windows runs a small WebView2 host
 (`windows/Host.cs`, §8), macOS a Swift `NSWindow` (`macos/App.swift`); both
 open at 1280×720 and remember the size the user leaves them. `system.js →

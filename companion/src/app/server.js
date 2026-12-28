@@ -4,7 +4,7 @@
 //  - every POST needs the X-Forever-AI-Companion header, which a cross-site
 //    page can only send after a CORS preflight that we never approve.
 import http from 'node:http';
-import { appIconPng, uiHtml } from '../assets.js';
+import { appIconPng, uiAssets, uiHtml } from '../assets.js';
 import { APP_ID, LEGACY_NAME, envVar } from '../config.js';
 
 // FAIC_PORT moves the server for development copies that must not join the
@@ -26,6 +26,7 @@ export function createServer(controller, {
   const ALIVE_MS = 2600;
   const html = uiHtml();
   const icon = appIconPng();
+  const assets = uiAssets();
   const actions = {
     'detect-wow': () => controller.detectWow(),
     'pick-wow': () => controller.pickWow(),
@@ -97,6 +98,11 @@ export function createServer(controller, {
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET' && url.pathname === '/') return send(200, html, 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/icon.png') return send(200, icon, 'image/png');
+      // Window style and scripts, from the fixed map in assets.js: a request
+      // can never name a file on disk.
+      if (req.method === 'GET' && url.pathname.startsWith('/ui/') && assets[url.pathname]) {
+        return send(200, assets[url.pathname].data, assets[url.pathname].type);
+      }
       if (req.method === 'GET' && url.pathname === '/api/ping') return send(200, { app: APP_ID });
       if (req.method === 'GET' && url.pathname === '/api/status') {
         pages.set(url.searchParams.get('page') || 'unknown', Date.now());
