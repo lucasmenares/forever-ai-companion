@@ -1,9 +1,9 @@
-# Builds ForeverAICompanion.exe on a Windows machine, after running every test
-# there (the Windows-only ones included), runs the built exe like a player
-# would (scripts/smoke-windows.mjs), and attaches it to a release.
+# Builds ForeverAICompanion.exe (Electron + NSIS installer) on Windows, runs
+# the test suite, verifies the built installer end to end (scripts/smoke-windows.mjs),
+# and attaches it to a release when a tag is supplied.
 #
 # Run it from Actions › "Windows build" › Run workflow, with the release's tag
-# (for example v1.11.0; a draft release works). Without a tag the exe is only
+# (for example v1.15.0; a draft release works). Without a tag the exe is only
 # kept as a download of the run.
 name: Windows build
 
@@ -30,10 +30,9 @@ jobs:
         working-directory: .
       - uses: actions/checkout@v4
 
-      # --build-sea (scripts/build.js) needs Node.js 25.5 or later.
       - uses: actions/setup-node@v4
         with:
-          node-version: '25'
+          node-version: '22'
           cache: npm
           cache-dependency-path: companion/package-lock.json
 
@@ -41,9 +40,9 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      # Runs the built exe like a player: install, addon, invisible voice end to
-      # end, update, uninstall (scripts/smoke-windows.mjs). A failing exe is
-      # never attached to the release.
+      # Runs the built installer like a player: silent install, addon, invisible
+      # voice end to end, update, uninstall (scripts/smoke-windows.mjs). A
+      # failing build is never attached to the release.
       - name: Smoke test of the exe
         run: node scripts/smoke-windows.mjs dist/ForeverAICompanion.exe smoke-out
 

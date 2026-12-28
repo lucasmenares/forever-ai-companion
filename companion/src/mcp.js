@@ -7,7 +7,9 @@
 // same data plane as the API providers (context-tools.js) and exits when the
 // CLI closes the pipe.
 import fs from 'node:fs';
+import path from 'node:path';
 import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import { contextServer } from './context-tools.js';
 import { openStore } from './ah-store.js';
 import { openGameDb } from './game-db.js';
@@ -37,6 +39,14 @@ export function contextMcpPayload(dataPlane) {
 // the snapshot path. Backslashes become forward slashes upstream via
 // TOML literals; here paths are passed as plain argv, spaces included.
 export function contextMcpSpawn(snapshotFile) {
+  if (process.versions?.electron) {
+    const entry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'app', 'main.js');
+    return {
+      command: process.execPath,
+      args: [entry, MCP_FLAG, snapshotFile],
+      env: { ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
   const entry = process.argv[1] && /\.m?js$/i.test(String(process.argv[1])) ? process.argv[1] : null;
   return { command: process.execPath, args: [...(entry ? [entry] : []), MCP_FLAG, snapshotFile] };
 }

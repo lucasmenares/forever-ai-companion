@@ -1,16 +1,11 @@
-// System integration for the packaged app: install location, shortcuts,
-// start with Windows / open at login, opening the window, folder picker,
-// uninstall. Windows and macOS.
-//
-// On macOS the app is a bundle ("Forever AI Companion.app"): its native part
-// (macos/App.swift) shows the menu bar icon, the window and the dialogs, and
-// runs this program (the service) with a line channel to it (see shell
-// below and main.js).
+// System integration for the desktop app: install location, start with
+// Windows / open at login, opening the window, native file/folder pickers,
+// updates, and uninstall. Runs under Electron on Windows and macOS, with plain
+// Node fallbacks for CLI tools and tests.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
-import * as sea from 'node:sea';
 import { fileURLToPath } from 'node:url';
 import { APP_ID, LEGACY_NAME, envVar, roamingDir } from '../config.js';
 import { err, t } from '../i18n.js';
@@ -20,33 +15,47 @@ export const DISPLAY_NAME = 'Forever AI Companion';
 export const EXE_NAME = 'ForeverAICompanion.exe';
 // Internal id: the data and install folders.
 export const APP_NAME = APP_ID;
-// The project's previous name: its data and install folders, its first exe,
-// shortcut and "start with Windows" entry, moved away from by main.js.
-const LEGACY_SHORTCUT = `${LEGACY_NAME}.lnk`;
 const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
 const RUN_VALUE = 'ForeverAICompanion';
 
-export const isPackaged = () => {
-  try { return sea.isSea(); } catch { return false; }
-};
+export const isElectron = () => Boolean(process.versions?.electron);
 export const isWindows = process.platform === 'win32';
 export const isMac = process.platform === 'darwin';
 export const APP_BUNDLE = `${DISPLAY_NAME}.app`;
 export const BUNDLE_ID = 'io.github.lucasmenares.ForeverAICompanion';
 
+let electronApi = null;
+let electronShell = null;
+
+export function setElectron(api) { electronApi = api; }
+export function setShell(s) { electronShell = s; }
+export const getShell = () => electronShell;
+
+export const isPackaged = () => Boolean(electronApi?.app?.isPackaged);
+
 const programsDir = () => path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Programs');
+const localBaseDir = () => (isMac
+  ? path.join(os.homedir(), 'Library', 'Caches')
+  : process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'));
 // macOS: the user's own Applications folder (no administrator needed).
 const userApplications = () => path.join(os.homedir(), 'Applications');
+
 export const appDataDir = () => path.join(roamingDir(), APP_NAME);
+export const localDataDir = () => path.join(localBaseDir(), APP_NAME);
 // FAIC_INSTALL_DIR: a test install somewhere else; then nothing machine-wide
 // is touched (start with Windows, the previous name's folders).
 export const isSandbox = () => Boolean(envVar('INSTALL_DIR'));
-export const installDir = () => envVar('INSTALL_DIR') || (isMac ? userApplications() : path.join(programsDir(), APP_NAME));
+export const installDir = () => {
+  if (envVar('INSTALL_DIR')) return envVar('INSTALL_DIR');
+  if (isMac) return userApplications();
+  if (isPackaged() && isWindows) return path.dirname(process.execPath);
+  return path.join(programsDir(), APP_NAME);
+};
 export const installedExe = () => path.join(installDir(), EXE_NAME);
 
-// --- macOS app bundle --------------------------------------------------------
+// --- macOS app bundle & native CLI helper -----------------------------------
 // The bundle this program runs from (…/Forever AI Companion.app), or null
-// (development). The service is Contents/MacOS/ForeverAICompanionService.
+// (development).
 export function bundlePath(exe = process.execPath) {
   const m = /^(.*?\.app)\/Contents\/MacOS\/[^/]+$/.exec(exe);
   return m ? m[1] : null;
@@ -58,17 +67,28 @@ export function isInstalledBundle(bundle = bundlePath()) {
   const parent = path.dirname(bundle);
   return samePath(parent, installDir()) || samePath(parent, '/Applications');
 }
-// The native part of the bundle (macos/App.swift). In development, the one in
-// a bundle built by `npm run build` (dist/mac), when there is one.
+
+// macOS native CLI helper (macos/App.swift): ScreenCaptureKit strip capture
+// and AVSpeechSynthesizer voice inspection/refresh.
 export function nativeHelper() {
-  const bundle = bundlePath() || path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), '..', 'dist', 'mac', APP_BUNDLE);
-  const exe = path.join(bundle, 'Contents', 'MacOS', 'ForeverAICompanion');
-  return isMac && fs.existsSync(exe) ? exe : null;
+  if (!isMac) return null;
+  const candidates = [];
+  if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'ForeverAICompanionHelper'));
+  const bundle = bundlePath();
+  if (bundle) {
+    candidates.push(path.join(bundle, 'Contents', 'Resources', 'ForeverAICompanionHelper'));
+    candidates.push(path.join(bundle, 'Contents', 'MacOS', 'ForeverAICompanionHelper'));
+  }
+  const devRoot = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), '..');
+  candidates.push(path.join(devRoot, 'dist', 'mac', 'ForeverAICompanionHelper'));
+  candidates.push(path.join(devRoot, 'dist', 'mac', APP_BUNDLE, 'Contents', 'Resources', 'ForeverAICompanionHelper'));
+  return candidates.find((p) => fs.existsSync(p)) || null;
 }
-// Runs the native helper with arguments: its output (trimmed), or throws.
+
+// Runs the macOS native helper with arguments: its output (trimmed), or throws.
 export function runNative(args, { timeout = 30000 } = {}) {
   const exe = nativeHelper();
-  if (!exe) return Promise.reject(new Error('the app bundle was not found'));
+  if (!exe) return Promise.reject(new Error('the macOS native helper was not found'));
   return new Promise((resolve, reject) => {
     execFile(exe, args, { timeout, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }, (e, stdout, stderr) => {
       if (e && !stdout) reject(new Error((stderr || e.message).trim()));
@@ -77,13 +97,6 @@ export function runNative(args, { timeout = 30000 } = {}) {
   });
 }
 
-// The line channel to the native app (macOS), set by main.js when the
-// service was started by it. null otherwise (development, Windows).
-let shell = null;
-export const setShell = (s) => { shell = s; };
-let winHost = null;
-export const setWinHost = (h) => { winHost = h; };
-export const getShell = () => shell;
 export const legacyAppDataDir = () => path.join(roamingDir(), LEGACY_NAME);
 export const legacyInstallDir = () => path.join(programsDir(), LEGACY_NAME);
 
@@ -96,13 +109,6 @@ export function exec(file, args, opts = {}) {
       resolve({ ok: !e, code: e?.code ?? 0, stdout: String(stdout || ''), stderr: String(stderr || '') });
     });
   });
-}
-
-// AppleScript (macOS). Values go in as arguments, never into the script text.
-export async function osascript(lines, args = [], timeout = 600000) {
-  const r = await exec('/usr/bin/osascript', [...lines.flatMap((l) => ['-e', l]), ...args], { timeout });
-  if (!r.ok) throw new Error(r.stderr.trim() || 'osascript failed');
-  return r.stdout.trim();
 }
 
 // Runs a PowerShell script. Values go in through environment variables so
@@ -121,87 +127,40 @@ export function powershell(script, { vars = {}, sta = false, timeout = 120000 } 
   });
 }
 
-const SHORTCUT_PS = `
-$folder = [Environment]::GetFolderPath($env:FAIC_FOLDER)
-$old = Join-Path $folder $env:FAIC_LEGACY
-if (Test-Path $old) { Remove-Item $old -Force }
-$lnk = Join-Path $folder ($env:FAIC_NAME + '.lnk')
-# A brand-new shortcut file (not an edited one) makes Explorer read the icon again.
-if (Test-Path $lnk) { Remove-Item $lnk -Force }
-$s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-$s.TargetPath = $env:FAIC_TARGET
-$s.WorkingDirectory = Split-Path $env:FAIC_TARGET
-$s.IconLocation = $env:FAIC_TARGET + ',0'
-$s.Description = $env:FAIC_NAME + ': AI assistant for WoW Forever'
-$s.Save()`;
-
-// Windows caches program icons by path: after an update it keeps showing the
-// old one. This tells Explorer the files changed and refreshes the cache.
-const REFRESH_ICONS_PS = `
-Add-Type -Namespace Faic -Name Shell -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern void SHChangeNotify(int e, uint f, string a, System.IntPtr b);'
-foreach ($p in ($env:FAIC_PATHS -split '\\|')) { if ($p -and (Test-Path $p)) { [Faic.Shell]::SHChangeNotify(0x00002000, 0x0005, $p, [IntPtr]::Zero) } }
-[Faic.Shell]::SHChangeNotify(0x08000000, 0, $null, [IntPtr]::Zero)
-$ie = Join-Path $env:SystemRoot 'System32\\ie4uinit.exe'
-if (Test-Path $ie) { Start-Process $ie -ArgumentList '-show' -WindowStyle Hidden -Wait }`;
-
-export async function refreshIcons(paths) {
-  await powershell(REFRESH_ICONS_PS, { vars: { PATHS: paths.join('|') } });
-}
-
-export async function createShortcuts(target) {
-  if (envVar('NO_SHORTCUTS') || isMac) return; // tests; on macOS the app is in Applications
-  for (const folder of ['Programs', 'Desktop']) {
-    await powershell(SHORTCUT_PS, { vars: { FOLDER: folder, TARGET: target, NAME: DISPLAY_NAME, LEGACY: LEGACY_SHORTCUT } });
-  }
-  await refreshIcons([target]).catch(() => {});
-}
-
-export async function removeShortcuts() {
-  if (isMac) return;
-  await powershell(`
-foreach ($f in 'Programs','Desktop') {
-  foreach ($n in @(($env:FAIC_NAME + '.lnk'), $env:FAIC_LEGACY)) {
-    $p = Join-Path ([Environment]::GetFolderPath($f)) $n
-    if (Test-Path $p) { Remove-Item $p -Force }
-  }
-}`, { vars: { NAME: DISPLAY_NAME, LEGACY: LEGACY_SHORTCUT } });
-}
-
 function reg(args) {
   return new Promise((resolve) => {
-    execFile('reg.exe', args, { windowsHide: true }, (err, stdout) => resolve({ ok: !err, stdout: stdout || '' }));
+    execFile('reg.exe', args, { windowsHide: true }, (e, stdout) => resolve({ ok: !e, stdout: stdout || '' }));
   });
 }
 
-// macOS: a login item of the app (System Settings > General > Login Items),
-// registered by its native part. "approval": the player has to allow it there.
-async function macLoginItem(mode) {
-  const out = await runNative(['--login-item', mode]);
-  return out === 'on' ? true : out === 'approval' ? true : false;
-}
-
 export async function getAutostart() {
-  if (isMac) {
-    if (!isPackaged() || isSandbox() || !bundlePath()) return null;
-    try { return await macLoginItem('status'); } catch { return null; }
+  if (!isPackaged() || isSandbox()) return null;
+  if (electronApi?.app) {
+    try {
+      const s = electronApi.app.getLoginItemSettings({ args: ['--background'] });
+      if (s.openAtLogin) return true;
+    } catch { /* fall through */ }
   }
-  if (!isWindows || !isPackaged() || isSandbox()) return null;
-  const { ok } = await reg(['query', RUN_KEY, '/v', RUN_VALUE]);
-  if (ok) return true;
-  return (await reg(['query', RUN_KEY, '/v', LEGACY_NAME])).ok; // entry from before the rename
+  if (isWindows) {
+    if ((await reg(['query', RUN_KEY, '/v', RUN_VALUE])).ok) return true;
+    if ((await reg(['query', RUN_KEY, '/v', LEGACY_NAME])).ok) return true;
+  }
+  return false;
 }
 
 export async function setAutostart(enabled) {
-  if (isMac) {
-    if (!isPackaged() || isSandbox() || !bundlePath()) throw err('installedOnly');
-    return macLoginItem(enabled ? 'on' : 'off');
-  }
-  if (!isWindows || !isPackaged() || isSandbox()) throw err('installedOnly');
-  await reg(['delete', RUN_KEY, '/v', LEGACY_NAME, '/f']); // entry from before the rename
-  if (enabled) {
-    await reg(['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', `"${process.execPath}" --background`, '/f']);
-  } else {
+  if (!isPackaged() || isSandbox()) throw err('installedOnly');
+  if (isWindows) {
+    // Clean up legacy Run entries from pre-Electron / pre-rename versions.
+    await reg(['delete', RUN_KEY, '/v', LEGACY_NAME, '/f']);
     await reg(['delete', RUN_KEY, '/v', RUN_VALUE, '/f']);
+  }
+  if (electronApi?.app) {
+    electronApi.app.setLoginItemSettings({
+      openAtLogin: Boolean(enabled),
+      args: ['--background'],
+      ...(isMac ? { openAsHidden: true } : {}),
+    });
   }
   return getAutostart();
 }
@@ -212,29 +171,25 @@ function detached(cmd, args, opts = {}) {
   child.unref();
 }
 
-// Opens the UI in an app-style Edge window (no tabs/address bar) when
-// available, otherwise in the default browser.
 export function openWindow(url) {
-  if (isMac && shell) {
-    shell.send(`url ${url}`);
-    shell.send('window');
+  if (electronShell) {
+    electronShell.openWindow(url);
     return;
   }
-  if (!isWindows) {
-    detached(isMac ? 'open' : 'xdg-open', [url]);
-    return;
-  }
-  const edge = [
-    path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-  ].find((p) => fs.existsSync(p));
-  if (winHost && winHost.open(url)) return;
-  if (edge) detached(edge, [`--app=${url}`, '--window-size=1280,720']);
-  else detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+  if (isWindows) detached('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+  else detached(isMac ? 'open' : 'xdg-open', [url]);
+}
+
+export function closeWindow() {
+  electronShell?.closeWindow();
 }
 
 // Opens a URL with the system's default browser / handler (System Settings, OAuth...).
 export function openUrl(url) {
+  if (electronApi?.shell) {
+    electronApi.shell.openExternal(url).catch(() => {});
+    return;
+  }
   if (isWindows) {
     detached('rundll32.exe', ['url.dll,FileProtocolHandler', url], { windowsHide: true });
     return;
@@ -244,121 +199,79 @@ export function openUrl(url) {
 
 export function openFolder(dir) {
   fs.mkdirSync(dir, { recursive: true });
+  if (electronApi?.shell) {
+    electronApi.shell.openPath(dir).catch(() => {});
+    return;
+  }
   detached(isWindows ? 'explorer.exe' : 'open', [dir]);
 }
 
-// macOS: the native app's dialog, or AppleScript's in development.
-async function macPick(kind, title) {
-  if (shell) {
-    const p = await shell.request(kind, title);
-    return p || null;
-  }
-  const what = kind === 'pick-folder' ? 'choose folder' : 'choose file';
-  try {
-    return await osascript([
-      'on run argv',
-      `try`,
-      `return POSIX path of (${what} with prompt (item 1 of argv))`,
-      'on error number -128',
-      'return ""',
-      'end try',
-      'end run',
-    ], [title]) || null;
-  } catch {
-    return null;
-  }
-}
-
 export async function pickFolder() {
-  if (isMac) return macPick('pick-folder', t('pickFolder'));
-  if (!isWindows) throw err('typePath');
-  const out = await powershell(`
-Add-Type -AssemblyName System.Windows.Forms
-$owner = New-Object System.Windows.Forms.Form
-$owner.TopMost = $true
-$d = New-Object System.Windows.Forms.FolderBrowserDialog
-$d.Description = '${t('pickFolder').replace(/'/g, "''")}'
-$d.ShowNewFolderButton = $false
-if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { $d.SelectedPath }`, { sta: true, timeout: 600000 });
-  return out || null;
+  if (electronShell) return electronShell.pickFolder(t('pickFolder'));
+  throw err('typePath');
 }
 
-// Windows "Open file" dialog. Returns the chosen path or null.
 export async function pickFile({ title = '', filter = 'All files (*.*)|*.*' } = {}) {
-  if (isMac) return macPick('pick-file', title);
-  if (!isWindows) throw err('typePath');
-  const out = await powershell(`
-Add-Type -AssemblyName System.Windows.Forms
-$owner = New-Object System.Windows.Forms.Form
-$owner.TopMost = $true
-$d = New-Object System.Windows.Forms.OpenFileDialog
-$d.Title = $env:FAIC_TITLE
-$d.Filter = $env:FAIC_FILTER
-$d.CheckFileExists = $true
-if ($d.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { $d.FileName }`, { sta: true, timeout: 600000, vars: { TITLE: title, FILTER: filter } });
-  return out || null;
+  if (electronShell) return electronShell.pickFile({ title, filter });
+  throw err('typePath');
 }
 
 export async function showError(message) {
-  if (isMac) {
-    if (shell) { shell.send(`alert ${Buffer.from(message, 'utf8').toString('base64')}`); return; }
-    try {
-      await osascript(['on run argv', 'display alert (item 1 of argv) message (item 2 of argv) as critical', 'end run'], [DISPLAY_NAME, message], 120000);
-    } catch { /* nothing else we can do */ }
+  if (electronShell) {
+    electronShell.showError(message);
     return;
   }
-  if (!isWindows) return;
-  try {
-    await powershell(`
-Add-Type -AssemblyName System.Windows.Forms
-[System.Windows.Forms.MessageBox]::Show($env:FAIC_MSG, $env:FAIC_NAME, 'OK', 'Error') | Out-Null`, { vars: { MSG: message, NAME: DISPLAY_NAME } });
-  } catch { /* nothing else we can do */ }
+  if (electronApi?.dialog) {
+    electronApi.dialog.showErrorBox(DISPLAY_NAME, String(message));
+  }
 }
 
-// Deletes the install folder a few seconds after this process exits
-// (macOS: the app bundle, once the app has quit).
-export function scheduleSelfDelete(dir) {
+// Launches a Windows update installer (NSIS one-click exe) silently and
+// restarts the installed app in the background once installation finishes.
+export function launchWindowsUpdate(installerExe, { targetDir = installDir(), background = true } = {}) {
+  const exe = path.join(targetDir, EXE_NAME);
+  const startArgs = background ? '--background' : '';
+  // NSIS requires /D= to be the last argument and unquoted even when paths contain spaces.
+  const installCmd = `"${installerExe}" /S /D=${targetDir}`;
+  const cmd = `/d /s /c "ping -n 3 127.0.0.1 >nul & ${installCmd} & start "" "${exe}" ${startArgs}"`;
+  spawn('cmd.exe', [cmd], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+}
+
+// Deletes the install folder (and optional extra dirs) shortly after this
+// process exits. On Windows NSIS installs, runs the NSIS uninstaller silently
+// first so Start Menu / Desktop shortcuts and Add/Remove Programs entries are
+// cleaned up properly.
+export function scheduleSelfDelete(dir, { extraDirs = [] } = {}) {
   if (isMac) {
     const bundle = bundlePath();
-    if (!bundle) return;
-    afterShellQuits(`rm -rf "$1"`, [bundle]);
+    const targets = [bundle, ...extraDirs].filter(Boolean);
+    if (!targets.length) return;
+    afterShellQuits('for p in "$@"; do rm -rf "$p"; done', targets);
     return;
   }
-  const cmd = `/d /s /c "ping -n 4 127.0.0.1 >nul & rmdir /s /q "${dir}""`;
+  const nsisUninstaller = path.join(dir, `Uninstall ${DISPLAY_NAME}.exe`);
+  const steps = ['ping -n 4 127.0.0.1 >nul'];
+  if (fs.existsSync(nsisUninstaller)) {
+    steps.push(`"${nsisUninstaller}" /S`);
+    steps.push('ping -n 3 127.0.0.1 >nul');
+  }
+  for (const d of [dir, ...extraDirs]) {
+    if (d) steps.push(`rmdir /s /q "${d}" 2>nul`);
+  }
+  const cmd = `/d /s /c "${steps.join(' & ')}"`;
   spawn('cmd.exe', [cmd], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
 }
 
 export function relaunch(exe, args = []) {
   if (isMac) {
-    // exe: an app bundle, opened once this app has quit. Without -n: macOS
-    // never starts a second copy of an app that is already open.
     afterShellQuits('/usr/bin/open "$1" --args "${@:2}"', [exe, ...args]);
     return;
   }
   spawn(exe, args, { detached: true, stdio: 'ignore' }).unref();
 }
 
-// macOS: runs a shell snippet once this app (the native part, or this
-// process in development) has exited. Values go in as $1, $2…
+// macOS: runs a shell snippet once this process has exited. Values go in as $1, $2…
 export function afterShellQuits(script, args = []) {
-  const pid = shell ? process.ppid : process.pid;
-  const wait = `pid=${Number(pid)}; i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.2; i=$((i+1)); done; sleep 0.3; `;
+  const wait = `pid=${Number(process.pid)}; i=0; while kill -0 "$pid" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.2; i=$((i+1)); done; sleep 0.3; `;
   spawn('/bin/bash', ['-c', wait + script, 'faic', ...args], { detached: true, stdio: 'ignore' }).unref();
-}
-
-// macOS: copies an app bundle (keeping its signature intact) and lets it run
-// without Gatekeeper asking again: the player already opened this copy.
-export async function copyBundle(from, to) {
-  const tmp = `${to}.new-${Date.now()}`;
-  const r = await exec('/usr/bin/ditto', [from, tmp], { timeout: 300000 });
-  if (!r.ok) throw new Error(r.stderr.trim() || 'ditto failed');
-  await exec('/usr/bin/xattr', ['-dr', 'com.apple.quarantine', tmp]);
-  if (fs.existsSync(to)) {
-    const old = `${to}.old-${Date.now()}`;
-    fs.renameSync(to, old);
-    afterShellQuits('rm -rf "$1"', [old]);
-  }
-  fs.renameSync(tmp, to);
-  // Tells macOS about the app (and its silent voice extension) right away.
-  await exec('/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', ['-f', to]);
 }

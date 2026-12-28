@@ -1,15 +1,13 @@
-// Smoke test of the built ForeverAICompanion.exe on Windows, the way a player
-// uses it (run by .github/workflows/build-windows.yml after the build):
-//   1. opening the exe installs it (into a test folder) and starts it;
+// Smoke test of the built ForeverAICompanion.exe (Electron + NSIS installer)
+// on Windows, the way a player uses it (run by .github/workflows/build-windows.yml):
+//   1. silent NSIS install into a test folder, then start the installed app;
 //   2. the addon is installed into a stand-in WoW folder;
 //   3. invisible sending: the silent voice is registered (administrator, like
 //      on a PC) and a question is "spoken" with Windows' speech system, as WoW
 //      does; the answer must reach the addon's inboxes;
 //   4. updating: a stand-in GitHub offers a newer version; the app downloads,
-//      checks and installs it, and starts again;
-//   5. a screenshot of the app window in Edge (and the app keeps running
-//      when that window closes);
-//   6. uninstalling removes the addon and the voice.
+//      checks and installs it via the NSIS installer, and starts again;
+//   5. uninstalling removes the addon, voice, and settings, and exits.
 //
 //   node scripts/smoke-windows.mjs dist/ForeverAICompanion.exe <out folder>
 //
@@ -20,10 +18,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { adler32 } from '../src/grid.js';
 
-const exe = path.resolve(process.argv[2] || 'dist/ForeverAICompanion.exe');
+const installer = path.resolve(process.argv[2] || 'dist/ForeverAICompanion.exe');
 const out = path.resolve(process.argv[3] || 'smoke-out');
 fs.mkdirSync(out, { recursive: true });
 
@@ -54,7 +52,6 @@ function fail(msg) {
   process.exit(1);
 }
 
-// Any unexpected error: report it with the app's log, like a failed step.
 process.on('uncaughtException', (e) => fail(`unexpected error: ${e.stack || e}`));
 process.on('unhandledRejection', (e) => fail(`unexpected error: ${e?.stack || e}`));
 
@@ -67,9 +64,6 @@ async function until(what, fn, ms = 60000, every = 500) {
   return fail(`${what} (waited ${ms / 1000} s)`);
 }
 
-// Requests to the app on a fresh connection each time. (fetch reuses idle
-// connections, and the app's server closes them after 5 s: a POST sent on one
-// that just closed fails with ECONNRESET and is not retried. Browsers retry.)
 function request(method, url, body = null, timeout = 300000) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
@@ -109,8 +103,8 @@ const api = async (base, name, body = {}, timeout = 300000) => {
 const status = async (base) => (await request('GET', `${base}api/status`)).json;
 const log = () => { try { return fs.readFileSync(logFile, 'utf8'); } catch { return ''; } };
 
-// A stand-in for GitHub's "latest release" answer, offering this same exe as 9.9.9.
-const exeBytes = fs.readFileSync(exe);
+// Stand-in GitHub latest release offering this same installer as v9.9.9.
+const exeBytes = fs.readFileSync(installer);
 const sha = crypto.createHash('sha256').update(exeBytes).digest('hex');
 const gh = http.createServer((req, res) => {
   const port = gh.address().port;
@@ -130,43 +124,34 @@ await new Promise((r) => gh.listen(0, '127.0.0.1', r));
 
 const env = {
   ...process.env,
-  FAIC_DATA_DIR: dataDir, FAIC_INSTALL_DIR: installDir, FAIC_NO_SHORTCUTS: '1', FAIC_WOW_DIR: wowDir,
+  FAIC_DATA_DIR: dataDir, FAIC_INSTALL_DIR: installDir, FAIC_WOW_DIR: wowDir,
   FAIC_PROVIDER: 'echo', FAIC_LANG: 'es', FAIC_UPDATE_API: `http://127.0.0.1:${gh.address().port}/release`,
 };
 
-// Screenshots of the app window with Edge (headless); each one opens and
-// closes the page, like a player opening and closing the window.
-async function screenshots(url, prefix) {
-  const edge = ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', 'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].find((p) => fs.existsSync(p));
-  if (!edge) { console.log('  (Edge not found: no screenshot)'); return; }
-  for (const [name, w, h] of [['window.png', 1000, 860], ['window-tall.png', 1000, 2200]]) {
-    try {
-      execFileSync(edge, ['--headless=new', '--disable-gpu', `--window-size=${w},${h}`, '--virtual-time-budget=8000',
-        `--user-data-dir=${path.join(root, 'edge')}`, `--screenshot=${path.join(out, prefix + name)}`, url], { timeout: 120000, stdio: 'ignore' });
-      ok(`${prefix}${name} saved`);
-    } catch (e) {
-      console.log(`  (screenshot failed: ${e.message})`);
-    }
-  }
-}
-
-// 1. Opening the downloaded exe ----------------------------------------------
-step('1. Opening the exe: it installs itself and starts');
+// 1. Installing via NSIS and starting the installed Electron app ---------------
+step('1. Silent NSIS install and startup');
 if (await findApp()) fail('another copy of the app is already running');
-spawn(exe, ['--no-window'], { env, detached: true, stdio: 'ignore' }).unref();
-const base = await until('the app answers on 127.0.0.1', findApp, 90000);
+const instRes = spawnSync('cmd.exe', [`/d /s /c ""${installer}" /S /D=${installDir}"`], {
+  windowsHide: true, windowsVerbatimArguments: true, timeout: 180000,
+});
+if (instRes.status !== 0) fail(`NSIS installer failed with code ${instRes.status}`);
 const installed = path.join(installDir, 'ForeverAICompanion.exe');
 if (!fs.existsSync(installed)) fail(`not installed in ${installed}`);
-ok(`installed in ${installed}, running at ${base}`);
+ok(`installed in ${installed}`);
+
+spawn(installed, ['--no-window'], { env, detached: true, stdio: 'ignore' }).unref();
+const base = await until('the app answers on 127.0.0.1', findApp, 90000);
+ok(`running at ${base}`);
 let s = await status(base);
 if (s.platform !== 'win32') fail(`platform is ${s.platform}`);
+if (!s.packaged) fail('expected packaged Electron app');
 if (!s.wow.valid) fail('the WoW folder was not taken');
-ok(`version ${s.version}, Windows, game folder found`);
-await until('the icon next to the clock starts', async () => (await status(base)).tray, 60000);
-ok('icon next to the clock (tray) running');
-await api(base, 'close-action', { action: 'tray' }); // the Edge screenshot below closes a window
+ok(`version ${s.version}, Windows Electron, game folder found`);
+await until('the tray icon starts', async () => (await status(base)).tray, 60000);
+ok('system tray running');
+await api(base, 'close-action', { action: 'tray' });
 
-// 2. The addon ------------------------------------------------------------------
+// 2. The addon -----------------------------------------------------------------
 step('2. Installing the addon');
 const inst = await api(base, 'install-addon');
 s = await status(base);
@@ -175,7 +160,7 @@ if (!fs.existsSync(path.join(addons, 'ForeverAICompanion', 'ForeverAICompanion.t
 if (!fs.existsSync(path.join(addons, 'ForeverAICompanion_S50', 'Inbox.lua'))) fail('inboxes missing');
 ok(`addon ${s.wow.addonVersion} and its 50 inboxes installed (wowRunning=${inst.wowRunning})`);
 
-// 3. Invisible sending, end to end ----------------------------------------------
+// 3. Invisible sending, end to end ---------------------------------------------
 step('3. Invisible sending: silent voice + a question spoken like WoW does');
 const v = await api(base, 'voice-install', {}, 600000).catch((e) => fail(`voice install: ${e.message}`));
 if (!v.active) fail('the voice is not visible to Windows after installing it');
@@ -190,8 +175,6 @@ head[5] = (payload.length >> 16) & 255; head[6] = (payload.length >> 8) & 255; h
 const sum = Buffer.alloc(4);
 sum.writeUInt32BE(adler32(payload) >>> 0);
 const message = `FAIC:${req.id}:1/1:${Buffer.concat([head, payload, sum]).toString('base64')}`;
-// SAPI, like WoW: the voice is chosen from SAPI's own list, and the "audio"
-// goes to a file (GitHub's machines have no sound device).
 const voices = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-Command', `
 $ErrorActionPreference = 'Stop'
 $v = New-Object -ComObject SAPI.SpVoice
@@ -219,46 +202,27 @@ const answered = await until('the answer reached the addon inboxes', () => {
 if (answered) ok('question received through the silent voice and answered into the inboxes');
 if (!log().includes('Hola desde la prueba de Windows')) fail('the question is not in the app log');
 
-// The window opened and closed right after the first start.
-step('3b. The app window opens and closes (Edge) after the first start');
-await screenshots(base, 'first-');
-// Right away, while the app is handling the closed window (this order once
-// lost the app without a trace on GitHub's machine).
-const early = await api(base, 'update-check').catch((e) => fail(`the app stopped answering right after its window closed: ${e.message}`));
-ok(`the app answers right after its window closed (update ${early.status})`);
-await sleep(3000);
-if (!(await findApp())) fail('the app closed after the Edge window closed (first start)');
-ok('the app keeps running after its window closed');
-
-// 4. Updating -------------------------------------------------------------------
-step('4. Updating from GitHub (stand-in): download, check, replace, start again');
+// 4. Updating ------------------------------------------------------------------
+step('4. Updating from GitHub (stand-in): download, verify, reinstall, start again');
 const u = await api(base, 'update-check');
 if (u.status !== 'available' || u.latest !== '9.9.9') fail(`update not offered: ${JSON.stringify(u)}`);
 ok('update 9.9.9 offered');
 const before = log();
 await api(base, 'update-install', {}, 600000);
-await until('the updated app starts again', async () => {
+await until('the app closes for the update', async () => !(await findApp()), 60000);
+const base2 = await until('the updated app starts again', async () => {
   const now = log();
-  return now.length > before.length && /Installed in/.test(now.slice(before.length)) && await findApp();
-}, 120000);
+  return now.length > before.length && /running in the background/.test(now.slice(before.length)) ? await findApp() : null;
+}, 180000);
 if (!/downloaded and verified \(SHA-256\)/.test(log())) fail('the download was not verified');
-ok('downloaded and verified (SHA-256), replaced and started again');
-const base2 = await findApp();
+ok('downloaded and verified (SHA-256), reinstalled and started again');
 s = await status(base2);
 if (!s.wow.addonInstalled) fail('after updating, the addon is no longer seen');
 ok(`running again at ${base2}, settings kept`);
 fs.writeFileSync(path.join(out, 'app.log'), log());
 
-// 5. The app window --------------------------------------------------------------
-step('5. Screenshot of the app window (Edge), again after updating');
-await screenshots(base2, '');
-await sleep(3000); // the app hears that the page closed
-if (!(await findApp())) fail('the app closed after the Edge window closed');
-ok('the app keeps running after its window closed');
-fs.writeFileSync(path.join(out, 'app.log'), log());
-
-// 6. Uninstalling ---------------------------------------------------------------
-step('6. Uninstalling');
+// 5. Uninstalling --------------------------------------------------------------
+step('5. Uninstalling');
 await api(base2, 'uninstall', {}, 600000);
 await until('the app closes', async () => !(await findApp()), 60000);
 if (fs.existsSync(path.join(addons, 'ForeverAICompanion'))) fail('the addon is still there');

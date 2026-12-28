@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
 import { cacheStamp, gameDataDir, selectBuildConfig } from './casc.js';
 import { cacheFile, readHotfixCache } from './hotfix.js';
@@ -829,17 +830,25 @@ export async function maybeRunGameDbRefresh(argv = process.argv.slice(2)) {
 }
 
 function refreshSpawnArgs(payload) {
+  if (process.versions?.electron) {
+    const entry = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'app', 'main.js');
+    return {
+      command: process.execPath,
+      args: [entry, REFRESH_FLAG, payload],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
   const entry = process.argv[1] && /\.m?js$/i.test(String(process.argv[1])) ? process.argv[1] : null;
-  return { command: process.execPath, args: [...(entry ? [entry] : []), REFRESH_FLAG, payload] };
+  return { command: process.execPath, args: [...(entry ? [entry] : []), REFRESH_FLAG, payload], env: process.env };
 }
 
 export function runGameDbRefreshChild({ wowDir, dataDir, locale = null, force = false, log = () => {} } = {}) {
   const payload = JSON.stringify({ wowDir, dataDir, locale, force: Boolean(force) });
-  const { command, args } = refreshSpawnArgs(payload);
+  const { command, args, env } = refreshSpawnArgs(payload);
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+      child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     } catch (e) {
       log(`game-db: ${e.message}`);
       resolve({ ok: false, error: e.message });
@@ -896,10 +905,10 @@ export function startGameDbRefresh({
     }
 
     const payload = JSON.stringify({ wowDir, dataDir, locale, force: Boolean(force) });
-    const { command, args } = refreshSpawnArgs(payload);
+    const { command, args, env } = refreshSpawnArgs(payload);
     activePromise = new Promise((resolve) => {
       try {
-        const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+        const child = spawn(command, args, { env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
         activeChild = child;
         let out = '';
         let errOut = '';

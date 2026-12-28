@@ -2,7 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { messagesFor, normalizeLang, runInLang, t } from '../src/i18n.js';
-import { trayTexts } from '../src/tray.js';
 
 test('languages: Spanish locales map to es, German to de, everything else to English', () => {
   for (const l of ['es', 'es-CL', 'es_MX', 'esES', 'ES-AR']) assert.equal(normalizeLang(l), 'es', l);
@@ -27,14 +26,9 @@ test('every message exists in English, Spanish and German, with the same placeho
   assert.equal(runInLang('fr', () => t('noSuchKey')), 'noSuchKey', 'unknown keys never crash');
 });
 
-test('the tray icon gets its texts in the app language', () => {
-  const decode = (b64) => Object.fromEntries(Buffer.from(b64, 'base64').toString('utf8').split('\n')
-    .map((l) => [l.slice(0, l.indexOf('=')), Buffer.from(l.slice(l.indexOf('=') + 1), 'base64').toString('utf8')]));
-  const en = runInLang('en', () => decode(trayTexts()));
-  assert.equal(en.keep, 'Keep running in the background');
-  assert.match(en.askText, /\n\n/, 'line breaks arrive as real newlines');
-  const es = runInLang('es', () => decode(trayTexts()));
-  assert.equal(es.quit, 'Cerrar la app');
-  const de = runInLang('de', () => decode(trayTexts()));
-  assert.equal(de.quit, 'App schließen');
+test('tray and close dialog texts resolve in the active app language', () => {
+  assert.equal(runInLang('en', () => t('trayKeep')), 'Keep running in the background');
+  assert.match(runInLang('en', () => t('trayAskText')), /\n\n/, 'line breaks arrive as real newlines');
+  assert.equal(runInLang('es', () => t('trayQuit')), 'Cerrar la app');
+  assert.equal(runInLang('de', () => t('trayQuit')), 'App schließen');
 });

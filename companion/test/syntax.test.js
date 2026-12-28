@@ -14,7 +14,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 function jsFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(dir, e.name);
-    return e.isDirectory() ? jsFiles(p) : e.name.endsWith('.js') ? [p] : [];
+    return e.isDirectory() ? jsFiles(p) : /\.[cm]?js$/.test(e.name) ? [p] : [];
   });
 }
 

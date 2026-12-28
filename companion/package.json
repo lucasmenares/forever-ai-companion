@@ -3,18 +3,21 @@
   "version": "1.14.0",
   "private": true,
   "description": "Forever AI Companion: reads questions from the WoW Forever addon and answers them with an AI.",
+  "author": "Forever AI Companion",
   "repository": "github:lucasmenares/forever-ai-companion",
   "type": "module",
+  "main": "src/app/main.js",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
-    "app": "node src/app/main.js",
+    "app": "electron .",
     "start": "node bin/start.js",
     "install-addon": "node bin/install-addon.js",
     "ask": "node bin/ask.js",
-    "build": "node scripts/build.js",
-    "build:mac": "node scripts/build-mac.js",
+    "build": "electron-builder --publish never",
+    "build:win": "electron-builder --win --x64 --publish never",
+    "build:mac": "electron-builder --mac --publish never",
     "curseforge": "node scripts/curseforge.mjs",
     "test": "node --test \"test/*.test.js\""
   },
@@ -23,9 +26,86 @@
     "smol-toml": "^1.9.1"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "fengari": "^0.1.4",
-    "postject": "^1.0.0-alpha.6",
-    "rcedit": "^4.0.1"
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "fengari": "^0.1.4"
+  },
+  "build": {
+    "appId": "io.github.lucasmenares.ForeverAICompanion",
+    "productName": "Forever AI Companion",
+    "afterPack": "scripts/after-pack.cjs",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "src/**/*",
+      "assets/**/*",
+      "knowledge/**/*",
+      "knowledge-builtin/**/*",
+      "sample/**/*",
+      "tts/**/*",
+      "!dist/**",
+      "!test/**",
+      "!scripts/**",
+      "!bin/**",
+      "!macos/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../addon/ForeverAICompanion",
+        "to": "addon/ForeverAICompanion"
+      }
+    ],
+    "win": {
+      "executableName": "ForeverAICompanion",
+      "icon": "assets/app.ico",
+      "artifactName": "ForeverAICompanion.exe",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Forever AI Companion",
+      "uninstallDisplayName": "Forever AI Companion",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "installerIcon": "assets/app.ico",
+      "uninstallerIcon": "assets/app.ico"
+    },
+    "mac": {
+      "icon": "assets/icon-256.png",
+      "category": "public.app-category.games",
+      "artifactName": "ForeverAICompanion-mac.zip",
+      "entitlements": "macos/service.entitlements",
+      "entitlementsInherit": "macos/service.entitlements",
+      "extendInfo": {
+        "LSMinimumSystemVersion": "13.0",
+        "LSUIElement": true,
+        "NSHighResolutionCapable": true,
+        "NSHumanReadableCopyright": "MIT License. Not affiliated with Blizzard Entertainment.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      },
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    }
   }
 }
