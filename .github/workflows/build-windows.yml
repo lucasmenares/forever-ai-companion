@@ -3,7 +3,7 @@
 # and attaches it to a release when a tag is supplied.
 #
 # Run it from Actions › "Windows build" › Run workflow, with the release's tag
-# (for example v1.15.0; a draft release works). Without a tag the exe is only
+# (for example v1.0.0; a draft release works). Without a tag the exe is only
 # kept as a download of the run.
 name: Windows build
 

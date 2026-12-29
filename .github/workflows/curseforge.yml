@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of the published release to upload the addon of (for example v1.11.1)
+        description: Tag of the published release to upload the addon of (for example v1.0.0)
         required: true
       dry_run:
         description: Only check the token and the game version, upload nothing

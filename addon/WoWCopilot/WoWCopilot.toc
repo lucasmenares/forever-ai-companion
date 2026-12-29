@@ -5,7 +5,7 @@
 ## Notes-esMX: Tu asistente personal en Azeroth: Fizzi (gnoma, Alianza), Rizzik (goblin, Horda) o Byte (sin personaje, solo respuestas). Requiere la app compañera.
 ## Notes-deDE: Dein persönlicher Assistent in Azeroth: Fizzi (Gnomin, Allianz), Rizzik (Goblin, Horde) oder Byte (ohne Rolle, nur Antworten). Benötigt die Begleit-App.
 ## Author: WoW Copilot
-## Version: 1.14.0
+## Version: 1.0.0
 ## SavedVariables: WoWCopilot_DB
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
 ## AddonCompartmentFunc: WoWCopilot_Toggle

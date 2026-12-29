@@ -1,6 +1,6 @@
 {
   "name": "wow-copilot",
-  "version": "1.14.0",
+  "version": "1.0.0",
   "private": true,
   "description": "WoW Copilot: reads questions from the WoW Forever addon and answers them with an AI.",
   "author": "WoW Copilot",
