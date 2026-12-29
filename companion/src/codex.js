@@ -157,14 +157,14 @@ export function installCodex({
   if (installing) return installing;
   installing = (async () => {
     Object.assign(installState, { status: 'downloading', progress: 0, error: null });
-    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-codex-'));
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-codex-'));
     try {
-      const res = await fetchImpl(apiUrl, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'ForeverAICompanion' }, signal: AbortSignal.timeout(20000) });
+      const res = await fetchImpl(apiUrl, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'WoWCopilot' }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error(`GitHub: HTTP ${res.status}`);
       const asset = pickAsset(await res.json());
       if (!asset) throw new Error(`no verifiable Codex download for ${isMac ? 'macOS' : 'Windows'} was found`);
       const archive = path.join(work, 'codex.tar.gz');
-      const dl = await fetchImpl(asset.url, { headers: { 'user-agent': 'ForeverAICompanion' }, signal: AbortSignal.timeout(30 * 60000) });
+      const dl = await fetchImpl(asset.url, { headers: { 'user-agent': 'WoWCopilot' }, signal: AbortSignal.timeout(30 * 60000) });
       if (!dl.ok || !dl.body) throw new Error(`download: HTTP ${dl.status}`);
       const total = asset.size || Number(dl.headers.get('content-length')) || 0;
       const hash = crypto.createHash('sha256');
@@ -440,7 +440,7 @@ export async function authenticodeSignature(file) {
   if (isMac) return macSignature(file);
   if (!isWin) return null;
   try {
-    const out = await powershell(`$s = Get-AuthenticodeSignature -LiteralPath $env:FAIC_FILE
+    const out = await powershell(`$s = Get-AuthenticodeSignature -LiteralPath $env:WWCP_FILE
 @{ status = [string]$s.Status; subject = [string]$s.SignerCertificate.Subject } | ConvertTo-Json -Compress`, { vars: { FILE: file }, timeout: 30000 });
     const j = JSON.parse(out);
     return { status: String(j.status || ''), subject: String(j.subject || '') };

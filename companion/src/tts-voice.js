@@ -1,33 +1,20 @@
-// Installs / removes the silent "ForeverAICompanion" Windows voice (see
-// tts/ForeverAICompanionTts.cs).
-//
-// Installs from before the rename (see config.LEGACY_NAME) registered it
-// differently, and it keeps working that way until the player updates it
-// (one administrator prompt, offered by the app window):
-//  - until v1.0 the voice itself had the previous name;
-//  - until v1.5 its engine was the previous name's DLL and class, in the
-//    previous install folder, writing to the previous data folder.
-// The engine's COM class id never changed, so installing the current voice
-// replaces all of that in the same prompt.
+// Installs / removes the silent "WoWCopilot" Windows voice (see
+// tts/WoWCopilotTts.cs).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { APP_ID, LEGACY_NAME } from './config.js';
+import { APP_ID } from './config.js';
 import { err, err as i18nErr } from './i18n.js';
 
-export const VOICE_NAME = 'ForeverAICompanion';
-export const LEGACY_VOICE_NAME = LEGACY_NAME;
-const VENDOR = 'Forever AI Companion';
-export const ENGINE_CLSID = '{DE6988DD-75DB-43E9-9021-43C884474FEE}';
-// Must match tts/ForeverAICompanionTts.cs (namespace + class) and the DLL's file name.
-export const ENGINE_CLASS = 'ForeverAICompanion.Tts.Engine';
-const ENGINE_ASSEMBLY = 'ForeverAICompanionTts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null';
-export const ENGINE_DLL = 'ForeverAICompanionTts.dll';
-export const LEGACY_ENGINE_CLASS = `${LEGACY_NAME}.Tts.Engine`;
-export const LEGACY_ENGINE_DLL = `${LEGACY_NAME}Tts.dll`;
+export const VOICE_NAME = 'WoWCopilot';
+const VENDOR = 'WoW Copilot';
+export const ENGINE_CLSID = '{587752A7-4C3A-4B69-9F57-105D1458CDBB}';
+// Must match tts/WoWCopilotTts.cs (namespace + class) and the DLL's file name.
+export const ENGINE_CLASS = 'WoWCopilot.Tts.Engine';
+const ENGINE_ASSEMBLY = 'WoWCopilotTts, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null';
+export const ENGINE_DLL = 'WoWCopilotTts.dll';
 const TOKEN_KEY = `HKCU\\Software\\Microsoft\\Speech\\Voices\\Tokens\\${VOICE_NAME}`;
-const LEGACY_TOKEN_KEY = `HKCU\\Software\\Microsoft\\Speech\\Voices\\Tokens\\${LEGACY_VOICE_NAME}`;
 const CLSID_KEY = `HKCU\\Software\\Classes\\CLSID\\${ENGINE_CLSID}`;
 const CLSID_KEY_32 = `HKCU\\Software\\Classes\\WOW6432Node\\CLSID\\${ENGINE_CLSID}`;
 const CSC = 'C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe';
@@ -88,7 +75,6 @@ export function cleanupOldEngines(target) {
 export async function installVoice(dllPath) {
   const codeBase = 'file:///' + dllPath.replace(/\\/g, '/');
   for (const key of [CLSID_KEY, CLSID_KEY_32]) {
-    // Starts clean: drops what an install from before the rename left there.
     try { await reg('delete', key); } catch { /* not there */ }
     await reg('add', key, '/ve', '/d', ENGINE_CLASS);
     const inproc = `${key}\\InprocServer32`;
@@ -108,11 +94,10 @@ export async function installVoice(dllPath) {
   await reg('add', attrs, '/v', 'Age', '/d', 'Adult');
   await reg('add', attrs, '/v', 'Language', '/d', '409');
   await reg('add', attrs, '/v', 'Vendor', '/d', VENDOR);
-  try { await reg('delete', LEGACY_TOKEN_KEY); } catch { /* not there */ }
 }
 
 export async function uninstallVoice() {
-  for (const key of [TOKEN_KEY, LEGACY_TOKEN_KEY, CLSID_KEY, CLSID_KEY_32]) {
+  for (const key of [TOKEN_KEY, CLSID_KEY, CLSID_KEY_32]) {
     try { await reg('delete', key); } catch { /* not installed */ }
   }
 }
@@ -129,10 +114,9 @@ export async function uninstallVoice() {
 // programs (the game) keep using the per-user registration above, which the
 // app updates without a prompt.
 const HKLM_TOKEN = `HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\${VOICE_NAME}`;
-const HKLM_LEGACY_TOKEN = `HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Speech\\Voices\\Tokens\\${LEGACY_VOICE_NAME}`;
 const HKLM_CLSID = `HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\CLSID\\${ENGINE_CLSID}`;
 
-// %ProgramFiles%\ForeverAICompanion: only administrators and SYSTEM can change it.
+// %ProgramFiles%\WoWCopilot: only administrators and SYSTEM can change it.
 export const machineDir = () => path.win32.join(process.env.ProgramW6432 || process.env.ProgramFiles || 'C:\\Program Files', APP_ID);
 export const machineDll = () => path.win32.join(machineDir(), ENGINE_DLL);
 // Hash of the engine source the admin-only copy was built from.
@@ -147,8 +131,6 @@ export function machineRegFile(dllPath = machineDll()) {
   return [
     'Windows Registry Editor Version 5.00',
     '',
-    `[-${HKLM_LEGACY_TOKEN}]`,
-    '',
     `[${HKLM_TOKEN}]`,
     `@="${VOICE_NAME}"`,
     `"409"="${VOICE_NAME}"`,
@@ -161,8 +143,6 @@ export function machineRegFile(dllPath = machineDll()) {
     '"Language"="409"',
     `\"Vendor\"=\"${VENDOR}\"`,
     '',
-    // Same class id as before the rename: cleared first, then registered with
-    // the current DLL and class.
     `[-${HKLM_CLSID}]`,
     '',
     `[${HKLM_CLSID}]`,
@@ -180,7 +160,7 @@ export function machineRegFile(dllPath = machineDll()) {
 }
 
 export function machineUnregFile() {
-  return ['Windows Registry Editor Version 5.00', '', `[-${HKLM_TOKEN}]`, '', `[-${HKLM_LEGACY_TOKEN}]`, '', `[-${HKLM_CLSID}]`, ''].join('\r\n');
+  return ['Windows Registry Editor Version 5.00', '', `[-${HKLM_TOKEN}]`, '', `[-${HKLM_CLSID}]`, ''].join('\r\n');
 }
 
 // PowerShell single-quoted literal. PowerShell also ends a literal at the
@@ -234,7 +214,7 @@ export function elevatedScript({ mode, sourceDll = null, dllSha256 = null, sourc
       'exit 0',
     );
   } else {
-    for (const key of [HKLM_TOKEN, HKLM_LEGACY_TOKEN, HKLM_CLSID]) {
+    for (const key of [HKLM_TOKEN, HKLM_CLSID]) {
       lines.push(`& (Join-Path $sys32 'reg.exe') delete ${psQuote(key.replace('HKEY_LOCAL_MACHINE', 'HKLM'))} /f /reg:64 | Out-Null`);
     }
     lines.push(
@@ -259,20 +239,20 @@ export function elevatedBootstrap(scriptFile, scriptSha256) {
 // Runs elevatedScript as administrator (shows the Windows UAC prompt).
 async function runElevated(script, tmpDir) {
   fs.mkdirSync(tmpDir, { recursive: true });
-  const file = path.join(tmpDir, `forever-ai-companion-voice-${Date.now()}.ps1`);
+  const file = path.join(tmpDir, `wow-copilot-voice-${Date.now()}.ps1`);
   const bytes = Buffer.from(script, 'utf8');
   fs.writeFileSync(file, bytes);
   const encoded = elevatedBootstrap(file, crypto.createHash('sha256').update(bytes).digest('hex'));
   const outer = `
 try {
   $ps = Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'
-  $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $env:FAIC_ELEVATED) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
+  $p = Start-Process -FilePath $ps -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $env:WWCP_ELEVATED) -Verb RunAs -Wait -PassThru -WindowStyle Hidden
   exit $p.ExitCode
 } catch { exit 1223 }`;
   try {
     await new Promise((resolve, reject) => {
       execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', outer],
-        { windowsHide: true, timeout: 300000, env: { ...process.env, FAIC_ELEVATED: encoded } }, (e) => {
+        { windowsHide: true, timeout: 300000, env: { ...process.env, WWCP_ELEVATED: encoded } }, (e) => {
           if (!e) return resolve();
           if (e.code === 1223) reject(i18nErr('adminCancelled'));
           else {
@@ -302,7 +282,7 @@ export async function installVoiceMachineWide(dllPath, tmpDir, { sourceHash = nu
 
 export async function uninstallVoiceMachineWide(tmpDir) {
   await uninstallVoice();
-  if (await isVoiceVisible() || await isLegacyVoiceVisible() || fs.existsSync(machineDir())) {
+  if (await isVoiceVisible() || fs.existsSync(machineDir())) {
     await runElevated(elevatedScript({ mode: 'uninstall' }), tmpDir);
   }
 }
@@ -318,8 +298,6 @@ async function hklmKeyExists(key) {
 
 // True when SAPI (and so the game) can list the voice.
 export const isVoiceVisible = () => hklmKeyExists(HKLM_TOKEN);
-// The voice under the previous name (until v1.0): still works, should be renamed.
-export const isLegacyVoiceVisible = () => hklmKeyExists(HKLM_LEGACY_TOKEN);
 
 // Class and DLL Windows loads for the voice's engine, per registry view.
 // The game (not elevated) uses the per-user one when it exists.
@@ -333,26 +311,9 @@ async function engineAt(key, args = []) {
   }
 }
 
-export async function registeredEngines() {
-  const found = await Promise.all([
-    engineAt(CLSID_KEY), engineAt(CLSID_KEY_32), engineAt(HKLM_CLSID.replace('HKEY_LOCAL_MACHINE', 'HKLM'), ['/reg:64']),
-  ]);
-  return found.filter(Boolean);
-}
-
-// An engine registered by an install from before the rename: its class or
-// DLL has the previous name (and the DLL lives in the previous install folder).
-export function isLegacyEngine(engine) {
-  if (!engine) return false;
-  const cls = String(engine.className || '').toLowerCase();
-  const dll = path.basename(String(engine.codeBase || '').replace(/^file:\/+/i, '')).toLowerCase();
-  return cls === LEGACY_ENGINE_CLASS.toLowerCase() || dll === LEGACY_ENGINE_DLL.toLowerCase();
-}
-
 // Whether the machine-wide engine is the protected, current copy:
 //  "ok"       registered from the admin-only folder and built from this source;
-//  "outside"  registered from somewhere else (installs before this change
-//             pointed at the user's own folder, which the user can overwrite);
+//  "outside"  registered from somewhere else;
 //  "stale"    the protected copy was built from an older source;
 //  "none"     no machine-wide engine.
 export async function machineEngineState(sourceHash) {
@@ -367,9 +328,4 @@ export function machineEngineVerdict(engine, { sourceHash, readMarker }) {
   let marker = null;
   try { marker = String(readMarker()).trim(); } catch { /* none */ }
   return sourceHash && marker !== sourceHash ? 'stale' : 'ok';
-}
-
-// True while Windows would still load the engine from before the rename.
-export async function isLegacyEngineRegistered() {
-  return (await registeredEngines()).some(isLegacyEngine);
 }

@@ -1,5 +1,5 @@
 -- Companion -> game transport, without /reload.
--- The installer creates SLOTS LoadOnDemand addons (ForeverAICompanion_S01..). Each
+-- The installer creates SLOTS LoadOnDemand addons (WoWCopilot_S01..). Each
 -- contains Inbox.lua, which the companion rewrites with the latest answers.
 -- LoadAddOn() reads the file from disk, so loading a not-yet-used slot
 -- delivers fresh data. Each slot can only be loaded once per UI session.
@@ -23,13 +23,13 @@ ns.Live = Live
 Live.SLOTS = 50
 Live.SIGNALS = 500
 local TICK = 2
-local SIG_PATH = "Interface\\AddOns\\ForeverAICompanion\\sig\\%03d.wav"
-local OK_PATH = "Interface\\AddOns\\ForeverAICompanion\\sig\\ok.wav"
+local SIG_PATH = "Interface\\AddOns\\WoWCopilot\\sig\\%03d.wav"
+local OK_PATH = "Interface\\AddOns\\WoWCopilot\\sig\\ok.wav"
 -- Seconds after sending at which a slot is loaded anyway.
 local SCHEDULE_NO_SOUND = { 8, 20, 40, 75, 120, 240 } -- sound disabled: no signals
 local SCHEDULE_SAFETY = { 90, 240 }                   -- signals on: only as a safety net
 -- App status (see Live:CheckApp).
-local STATUS_PATH = "Interface\\AddOns\\ForeverAICompanion\\sig\\%s.wav"
+local STATUS_PATH = "Interface\\AddOns\\WoWCopilot\\sig\\%s.wav"
 local APP_TICK = 2  -- the app switches its beat every 3 s: check faster than that
 local STALE = 15    -- seconds without a switch: the app stopped (crashed or frozen)
 local REASONS = { "need-ai", "need-login", "problem" }
@@ -90,7 +90,7 @@ function Live:Calibrate()
 end
 
 local function slotName(i)
-  return string.format("ForeverAICompanion_S%02d", i)
+  return string.format("WoWCopilot_S%02d", i)
 end
 
 function Live:Init()
@@ -300,7 +300,7 @@ function Live:LoadNextSlot()
   for i = 1, self.SLOTS do
     local name = slotName(i)
     if not IsAddOnLoaded(name) and not self.failed[name] then
-      _G.ForeverAICompanion_Inbox = nil
+      _G.WoWCopilot_Inbox = nil
       local loaded, reason = LoadAddOn(name)
       if not loaded and reason == "DISABLED" and EnableAddOn then
         pcall(EnableAddOn, name)
@@ -308,7 +308,7 @@ function Live:LoadNextSlot()
       end
       if loaded then
         self.usedSlots = i
-        ns.Core:ApplyInbox(_G.ForeverAICompanion_Inbox)
+        ns.Core:ApplyInbox(_G.WoWCopilot_Inbox)
         return true
       end
       self.failed[name] = reason or "?"
@@ -329,7 +329,7 @@ function Live:OfferReload()
   if self.reloadOffered or not StaticPopup_Show or not StaticPopupDialogs then return end
   self.reloadOffered = true
   local L = ns.L
-  StaticPopupDialogs.FOREVERAICOMPANION_RELOAD = StaticPopupDialogs.FOREVERAICOMPANION_RELOAD or {
+  StaticPopupDialogs.WOWCOPILOT_RELOAD = StaticPopupDialogs.WOWCOPILOT_RELOAD or {
     text = L.MAILBOX_OUT_POPUP,
     button1 = L.RELOAD,
     button2 = CANCEL or L.CANCEL,
@@ -339,14 +339,14 @@ function Live:OfferReload()
     hideOnEscape = true,
     preferredIndex = 3,
   }
-  StaticPopup_Show("FOREVERAICOMPANION_RELOAD")
+  StaticPopup_Show("WOWCOPILOT_RELOAD")
 end
 
 function Live:Status()
   local L = ns.L
   local db = ns.db
   local s = string.format(L.STATUS_BASE,
-    (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "?" end)("ForeverAICompanion", "Version") or "?",
+    (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "?" end)("WoWCopilot", "Version") or "?",
     self.soundOK and L.YES or L.NO, db.nextSig or 0, self.SIGNALS, self.usedSlots or 0, self.SLOTS)
   local p = ns.Personas:Current()
   s = s .. string.format(L.STATUS_ASSISTANT, p.name, ns.Personas.PortraitName(p))

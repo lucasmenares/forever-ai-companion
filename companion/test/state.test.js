@@ -9,7 +9,7 @@ import path from 'node:path';
 import { loadState, saveState } from '../src/state.js';
 
 const fresh = { nextSig: 1, answers: [], processed: [], chats: {} };
-const tmpFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'faic-state-')), 'state.json');
+const tmpFile = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-state-')), 'state.json');
 
 test('a save round-trips and leaves no tmp file behind', (t) => {
   const file = tmpFile();

@@ -23,7 +23,7 @@ function fakeDpapi() {
 test('keys are saved encrypted, read back, and never written in plain text', (t) => {
   const dpapi = fakeDpapi();
   setSecretProtector(dpapi);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-keys-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-keys-'));
   t.after(() => { setSecretProtector(null); fs.rmSync(dir, { recursive: true, force: true }); });
   const file = path.join(dir, 'config.json');
 
@@ -51,7 +51,7 @@ test('keys are saved encrypted, read back, and never written in plain text', (t)
 test('plain-text keys from earlier versions are encrypted on the next start', (t) => {
   const dpapi = fakeDpapi();
   setSecretProtector(dpapi);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-keys-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-keys-'));
   t.after(() => { setSecretProtector(null); fs.rmSync(dir, { recursive: true, force: true }); });
   const file = path.join(dir, 'config.json');
   fs.writeFileSync(file, JSON.stringify({ preset: 'chatgpt', keys: { chatgpt: 'sk-old-plain' }, openai: { apiKey: 'sk-hand-written' } }));
@@ -76,7 +76,7 @@ test('a key this Windows account cannot decrypt counts as missing', () => {
 
 test('if encryption fails, the key is not saved at all', (t) => {
   setSecretProtector({ protect() { throw new Error('DPAPI could not encrypt the key'); }, unprotect: (b) => b.map(() => null) });
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-keys-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-keys-'));
   t.after(() => { setSecretProtector(null); fs.rmSync(dir, { recursive: true, force: true }); });
   const file = path.join(dir, 'config.json');
   assert.throws(() => saveConfig({ keys: { claude: 'sk-ant-never-on-disk' } }, file), /DPAPI/);

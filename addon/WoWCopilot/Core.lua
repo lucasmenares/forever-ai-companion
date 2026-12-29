@@ -9,7 +9,7 @@ local HISTORY_ANSWER_CHARS = 600
 local PENDING_TIMEOUT = 150       -- seconds
 
 local function chat(msg)
-  print("|cff66ccffForever AI:|r " .. msg)
+  print("|cff66ccffWoW Copilot:|r " .. msg)
 end
 
 function Core:FindEntry(id)
@@ -422,10 +422,6 @@ function Core:RememberTurnIn(questID)
   if not title and not id then return end
   local data = self:CharData()
   data.turnedIn = data.turnedIn or {}
-  -- Normalize any legacy string entries from earlier addon versions.
-  for i, entry in ipairs(data.turnedIn) do
-    if type(entry) == "string" then data.turnedIn[i] = { title = entry } end
-  end
   table.insert(data.turnedIn, 1, { id = id, title = title })
   while #data.turnedIn > 10 do table.remove(data.turnedIn) end
 end
@@ -773,8 +769,8 @@ end
 
 events:SetScript("OnEvent", function(_, event, arg1)
   if event == "ADDON_LOADED" and arg1 == ADDON then
-    ForeverAICompanion_DB = ForeverAICompanion_DB or {}
-    ns.db = ForeverAICompanion_DB
+    WoWCopilot_DB = WoWCopilot_DB or {}
+    ns.db = WoWCopilot_DB
     ns.Chats:Init()
     if ns.Proactive then ns.Proactive:EnsureSettings() end
   elseif event == "PLAYER_LOGIN" then
@@ -825,10 +821,9 @@ local COMMANDS = {
 -- intelligence, shown to English and German players) and /ia the Spanish one
 -- (inteligencia artificial, shown to Spanish players). Never add a command or
 -- a text that only works with one of them.
-SLASH_FOREVERAICOMPANION1 = "/ia"
-SLASH_FOREVERAICOMPANION2 = "/azia"
-SLASH_FOREVERAICOMPANION3 = "/ai"
-SlashCmdList.FOREVERAICOMPANION = function(msg)
+SLASH_WOWCOPILOT1 = "/ia"
+SLASH_WOWCOPILOT2 = "/ai"
+SlashCmdList.WOWCOPILOT = function(msg)
   msg = strtrim(msg or "")
   local lower = msg:lower()
   local word, rest = lower:match("^(%S+)%s*(.-)$")
@@ -876,6 +871,6 @@ SlashCmdList.FOREVERAICOMPANION = function(msg)
   end
 end
 
-function ForeverAICompanion_Toggle()
+function WoWCopilot_Toggle()
   ns.UI:Toggle()
 end

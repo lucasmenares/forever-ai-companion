@@ -25,7 +25,6 @@ const fixtureReq = (over = {}) => ({
     questRewards: [{ id: 1, xp: 500, items: [{ itemId: 12, name: 'Sharp Sword' }] }],
     gear: [{ slot: 'MainHand', name: 'Sharp Sword' }],
     skills: [{ name: 'Bows', level: 150, cap: 180 }],
-    inventory: [{ name: 'Wool', count: 20 }],
     gearInBags: [{ name: 'Worn Shortsword', equipSlot: 'INVTYPE_MAINHAND', itemId: 25 }],
     stacks: [{ name: 'Linen Cloth', count: 4, quality: 'common', type: 'Tela' }],
     bank: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 3), items: [{ name: 'Copper Ore', count: 5 }] },
@@ -39,7 +38,7 @@ const fixtureReq = (over = {}) => ({
     actionBars: [{ bar: 1, slots: ['Growl'] }],
     spellsNotOnBars: [],
     macros: [
-      { name: 'FAIC Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast Growl', scope: 'account', keybinding: '1' },
+      { name: 'WWCP Burst', icon: 'Spell_Holy_HolySmite', body: '#showtooltip\n/cast Growl', scope: 'account', keybinding: '1' },
       { name: 'Pet Attack', icon: 'Ability_Hunter_Pet_Bite', body: '/petattack', scope: 'char' },
     ],
     beastTraining: { seenAt: daysAgoAt(new Date('2026-12-04T12:00:00'), 1), abilities: [{ name: 'Bite' }] },
@@ -154,8 +153,8 @@ test('buildMessages: the inline context names the stale sections', () => {
 
 test('each tool serves exactly its sections', async () => {
   const inv = await server().call('get_inventory');
-  assert.deepEqual(Object.keys(JSON.parse(inv.split('\n')[1])).sort(), ['gearInBags', 'inventory', 'stacks'],
-    'get_inventory serves only the bag sections, the new ones and the old name alike');
+  assert.deepEqual(Object.keys(JSON.parse(inv.split('\n')[1])).sort(), ['gearInBags', 'stacks'],
+    'get_inventory serves only the bag sections');
   const q3 = JSON.parse((await server().call('get_quests')).split('\n')[1]);
   assert.deepEqual(Object.keys(q3).sort(), ['questRewards', 'quests', 'recentlyCompletedQuests']);
   const gear = JSON.parse((await server().call('get_gear')).split('\n')[1]);
@@ -171,14 +170,14 @@ test('each tool serves exactly its sections', async () => {
 test('item tools take a name filter: the model queries instead of dumping', async () => {
   const req = fixtureReq({ context: {
     character: { name: 'S' },
-    inventory: [{ name: 'Wool Cloth', count: 20 }, { name: 'Copper Ore', count: 5 }, { name: 'Light Leather', count: 9 }],
+    stacks: [{ name: 'Wool Cloth', count: 20 }, { name: 'Copper Ore', count: 5 }, { name: 'Light Leather', count: 9 }],
     bank: { seenAt: daysAgoAt(NOW, 3), items: [{ name: 'Wool Cloth', count: 40 }, { name: 'Iron Ore', count: 12 }] },
   } });
   const s = server(req);
 
   const inv = await s.call('get_inventory', { filter: 'ore' });
-  assert.match(inv, /^inventory: read at question time · 1 of 3 match "ore"\n/);
-  assert.deepEqual(JSON.parse(inv.split('\n')[1]).inventory.map((e) => e.name), ['Copper Ore']);
+  assert.match(inv, /^stacks: read at question time · 1 of 3 match "ore"\n/);
+  assert.deepEqual(JSON.parse(inv.split('\n')[1]).stacks.map((e) => e.name), ['Copper Ore']);
 
   const bank = await s.call('get_bank', { filter: 'wool' });
   assert.match(bank, /^bank: last opened 3 days ago · 1 of 2 match "wool"\n/);
@@ -192,7 +191,7 @@ test('item tools take a name filter: the model queries instead of dumping', asyn
 
   // Without a filter the tool serves everything.
   const whole = JSON.parse((await s.call('get_inventory')).split('\n')[1]);
-  assert.equal(whole.inventory.length, 3);
+  assert.equal(whole.stacks.length, 3);
 
   // A filter on a tool without one is ignored, not applied half-way.
   const quests = await server().call('get_quests', { filter: 'wolves' });
@@ -203,21 +202,21 @@ test('item tools take a name filter: the model queries instead of dumping', asyn
 test('a keyed object is filtered entry by entry (no section sends this shape; kept defensively)', async () => {
   const req = fixtureReq({ context: {
     character: { name: 'S' },
-    inventory: { 1234: { name: 'Wool Cloth', count: 20 }, 5678: { name: 'Copper Ore', count: 5 } },
+    stacks: { 1234: { name: 'Wool Cloth', count: 20 }, 5678: { name: 'Copper Ore', count: 5 } },
   } });
   const inv = JSON.parse((await server(req).call('get_inventory', { filter: 'copper' })).split('\n')[1]);
-  assert.deepEqual(inv.inventory, { 5678: { name: 'Copper Ore', count: 5 } });
+  assert.deepEqual(inv.stacks, { 5678: { name: 'Copper Ore', count: 5 } });
 });
 
 test('get_macros: the full macro book, narrowable by name', async () => {
   const all = await server().call('get_macros');
   assert.match(all, /^macros: read at question time\n/);
   const body = JSON.parse(all.split('\n')[1]);
-  assert.deepEqual(body.macros.map((m) => m.name), ['FAIC Burst', 'Pet Attack']);
+  assert.deepEqual(body.macros.map((m) => m.name), ['WWCP Burst', 'Pet Attack']);
 
   const one = await server().call('get_macros', { filter: 'burst' });
   assert.match(one, /^macros: read at question time · 1 of 2 match "burst"\n/);
-  assert.deepEqual(JSON.parse(one.split('\n')[1]).macros.map((m) => m.name), ['FAIC Burst']);
+  assert.deepEqual(JSON.parse(one.split('\n')[1]).macros.map((m) => m.name), ['WWCP Burst']);
 
   const none = await server().call('get_macros', { filter: 'zzz' });
   assert.match(none, / · nothing matches "zzz"$/);
@@ -249,7 +248,7 @@ test('every section the addon can send is inline core or served by a tool', () =
   // question's JSON nor pullable — this test is what makes that impossible.
   const addonSections = new Set([
     'client', 'character', 'specialization', 'stats', 'gear', 'emptySlots', 'lowestDurabilityPct',
-    'ammo', 'bags', 'gearInBags', 'stacks', 'inventory', 'position', 'quests', 'questRewards',
+    'ammo', 'bags', 'gearInBags', 'stacks', 'position', 'quests', 'questRewards',
     'professions', 'skills', 'lockouts',
     'spells', 'actionBars', 'macros', 'buffs', 'debuffs', 'reputations', 'currencies', 'pet', 'group',
     'target', 'screen', 'recentErrors', 'recentDeaths', 'bank', 'knownFlightPaths',
@@ -421,7 +420,7 @@ test('inline fork: on sends only the core; off inlines the full context', () => 
   const last = forked[forked.length - 1].content;
   assert.ok(last.startsWith('Current state of my character (JSON):'));
   assert.ok(last.includes('"character"') && last.includes('"position"'), 'core sections inline');
-  assert.ok(!last.includes('"quests"') && !last.includes('"bank"') && !last.includes('"inventory"'), 'heavy sections left to the tools');
+  assert.ok(!last.includes('"quests"') && !last.includes('"bank"') && !last.includes('"stacks"'), 'heavy sections left to the tools');
   assert.ok(!last.includes('"knownFlightPaths"'), 'flight paths are pulled with get_travel now');
   assert.ok(last.includes(`Question: ${req.question}`));
 

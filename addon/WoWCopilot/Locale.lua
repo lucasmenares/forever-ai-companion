@@ -8,7 +8,7 @@ local _, ns = ...
 
 local EN = {
   -- Window
-  WINDOW_TITLE = "Forever AI Companion",
+  WINDOW_TITLE = "WoW Copilot",
   CHANGE_ASSISTANT = "Change assistant",
   CHANGE_ASSISTANT_TIP = "Choose between Fizzi (gnome, Alliance), Rizzik (goblin, Horde), or Byte (standard assistant).",
   FONT_BIGGER = "Larger text",
@@ -90,25 +90,25 @@ local EN = {
   VIA_VOICE = "invisible link",
   VIA_STRIP = "on-screen strip",
   -- Status of the app, in the line under the chat title (hover for the tip).
-  APP_READY = "Forever AI Companion is open and ready",
+  APP_READY = "WoW Copilot is open and ready",
   APP_READY_TIP = "The app on your PC is running and has an AI set up: ask away.",
-  APP_CLOSED = "Forever AI Companion is closed: open it to get answers",
-  APP_CLOSED_TIP = "The app on your PC isn't running, so nobody will answer your questions. Open Forever AI Companion from the Start menu (or download it from its GitHub page if you don't have it yet).",
-  APP_STUCK = "Forever AI Companion isn't responding: restart it",
+  APP_CLOSED = "WoW Copilot is closed: open it to get answers",
+  APP_CLOSED_TIP = "The app on your PC isn't running, so nobody will answer your questions. Open WoW Copilot from the Start menu (or download it from its GitHub page if you don't have it yet).",
+  APP_STUCK = "WoW Copilot isn't responding: restart it",
   APP_STUCK_TIP = "The app stopped giving signs of life (it may have crashed or frozen). Close it from the icon next to the Windows clock, or from the Task Manager, and open it again.",
-  APP_NEED_AI = "Forever AI Companion has no AI: choose one in the app",
+  APP_NEED_AI = "WoW Copilot has no AI: choose one in the app",
   APP_NEED_AI_TIP = "The app is open but doesn't have an AI to ask yet (or an API key is missing). Open its window and choose an AI.",
   APP_NEED_LOGIN = "Your AI needs you to sign in: open the app",
   APP_NEED_LOGIN_TIP = "The AI you chose (Claude Code or Codex) isn't installed or isn't signed in. Open the app's window: it shows the button to fix it.",
-  APP_PROBLEM = "Forever AI Companion has a problem: open it to see why",
+  APP_PROBLEM = "WoW Copilot has a problem: open it to see why",
   APP_PROBLEM_TIP = "The app is open but can't receive questions. Its window says what's wrong.",
-  APP_RESTART_GAME = "Restart WoW to finish setting up Forever AI Companion",
+  APP_RESTART_GAME = "Restart WoW to finish setting up WoW Copilot",
   APP_RESTART_GAME_TIP = "The addon was just installed or updated. WoW only sees new addon files after it is fully restarted (a /reload is not enough).",
-  APP_CHECKING = "Checking Forever AI Companion...",
+  APP_CHECKING = "Checking WoW Copilot...",
   APP_NO_SOUND = "Can't check the app: the game's sound is off",
   APP_NO_SOUND_TIP = "The addon talks to the app with silent sound files, so it needs the game's sound on (Options > Sound > Enable Sound). Questions still work without it, just more slowly.",
   APP_UNKNOWN = "App status unknown",
-  APP_UNKNOWN_TIP = "This game can't tell whether the app is open. If your questions get no answer, check that Forever AI Companion is running on your PC.",
+  APP_UNKNOWN_TIP = "This game can't tell whether the app is open. If your questions get no answer, check that WoW Copilot is running on your PC.",
   COPY_HINT = "Ctrl+C to copy",
   COPY_ANSWER = "Copy answer",
   DECIMAL = ".",
@@ -143,7 +143,6 @@ local EN = {
 
   -- Chats
   NEW_CHAT = "New chat",
-  PREVIOUS_CONVERSATION = "Previous conversation",
 
   -- Asking
   NO_ANSWER = "No answer arrived. Is the companion app open on your PC?",
@@ -175,11 +174,11 @@ local EN = {
   PROACTIVE_Q_TALENTS = "I have %d unspent talent point(s) at level %d, and maybe new skills to learn from my class trainer. What do you recommend for my class?",
   PROACTIVE_STATUS = "Proactive tips: %s. Waiting to be sent: %d.",
   PROACTIVE_STATUS_KINDS = "Moments: %s.",
-  PROACTIVE_NO_SETTINGS = "off (turn them on in Options → AddOns → Forever AI Companion)",
+  PROACTIVE_NO_SETTINGS = "off (turn them on in Options → AddOns → WoW Copilot)",
   PROACTIVE_ON = "on",
   PROACTIVE_OFF = "off",
-  PROACTIVE_NOW_OFF = "Proactive tips are off. /ai proactive on, or the switch in Options → AddOns → Forever AI Companion, turns them back on.",
-  PROACTIVE_NOW_ON = "Proactive tips are on. Choose the moments in Options → AddOns → Forever AI Companion.",
+  PROACTIVE_NOW_OFF = "Proactive tips are off. /ai proactive on, or the switch in Options → AddOns → WoW Copilot, turns them back on.",
+  PROACTIVE_NOW_ON = "Proactive tips are on. Choose the moments in Options → AddOns → WoW Copilot.",
   OPT_PRO_TITLE = "Proactive tips",
   OPT_PRO_MASTER = "Let the assistant speak up on its own",
   OPT_PRO_MASTER_TIP = "Each tip opens its own chat, without you asking. Off until you turn this on.",
@@ -210,7 +209,7 @@ local EN = {
   -- Mailboxes and /ai status
   MAILBOX_MISSING = "The addon's mailboxes are missing. Run 'npm run install-addon' and restart WoW.",
   MAILBOX_OUT = "Out of mailboxes for this session. Type /reload to get more answers.",
-  MAILBOX_OUT_POPUP = "Forever AI Companion: out of mailboxes for this session, so new answers can't reach the game.\n\nReload the interface to get them all back (your chats are kept).",
+  MAILBOX_OUT_POPUP = "WoW Copilot: out of mailboxes for this session, so new answers can't reach the game.\n\nReload the interface to get them all back (your chats are kept).",
   RELOAD = "Reload",
   CANCEL = "Cancel",
   YES = "yes",
@@ -244,13 +243,13 @@ local EN = {
   PROBE_STARTED = "Testing invisible channels (%d s)...",
   PROBE_QUESTION = "Invisible channel test",
   PROBE_START_QUESTION = "Invisible channel test: start recording",
-  PROBE_NO_APP = "The app did not answer, so the channel test did not run. Is Forever AI Companion open?",
+  PROBE_NO_APP = "The app did not answer, so the channel test did not run. Is WoW Copilot open?",
   PROBE_NO_API = "not available",
   PROBE_FAILED = "failed",
   PROBE_NO_VOICES = "no voices",
 
   -- /ai test-voice
-  VOICE_PREFIX = "Forever AI · invisible link:",
+  VOICE_PREFIX = "WoW Copilot · invisible link:",
   VOICE_NO_API = "the game has no C_VoiceChat.GetTtsVoices",
   VOICE_LIST_FAILED = "GetTtsVoices failed: %s",
   VOICE_ITEM = "voice %s: %s",
@@ -360,7 +359,7 @@ local EN = {
 
 local ES = {
   -- Ventana
-  WINDOW_TITLE = "Forever AI Companion",
+  WINDOW_TITLE = "WoW Copilot",
   CHANGE_ASSISTANT = "Cambiar de asistente",
   CHANGE_ASSISTANT_TIP = "Elige entre Fizzi (gnoma, Alianza), Rizzik (goblin, Horda) o Byte (asistente estándar).",
   FONT_BIGGER = "Letra más grande",
@@ -440,25 +439,25 @@ local ES = {
   WAIT_OTHER = "Espera un momento: todavía estoy enviando otra pregunta.",
   VIA_VOICE = "envío invisible",
   VIA_STRIP = "envío por línea en pantalla",
-  APP_READY = "Forever AI Companion está abierta y lista",
+  APP_READY = "WoW Copilot está abierta y lista",
   APP_READY_TIP = "La app de tu PC está funcionando y tiene una IA configurada: pregunta lo que quieras.",
-  APP_CLOSED = "Forever AI Companion está cerrada: ábrela para recibir respuestas",
-  APP_CLOSED_TIP = "La app de tu PC no está funcionando, así que nadie responderá tus preguntas. Abre Forever AI Companion desde el menú Inicio (o descárgala de su página de GitHub si aún no la tienes).",
-  APP_STUCK = "Forever AI Companion no responde: reiníciala",
+  APP_CLOSED = "WoW Copilot está cerrada: ábrela para recibir respuestas",
+  APP_CLOSED_TIP = "La app de tu PC no está funcionando, así que nadie responderá tus preguntas. Abre WoW Copilot desde el menú Inicio (o descárgala de su página de GitHub si aún no la tienes).",
+  APP_STUCK = "WoW Copilot no responde: reiníciala",
   APP_STUCK_TIP = "La app dejó de dar señales de vida (puede que se haya cerrado de golpe o congelado). Ciérrala desde el ícono junto al reloj de Windows, o desde el Administrador de tareas, y vuelve a abrirla.",
-  APP_NEED_AI = "Forever AI Companion no tiene IA: elige una en la app",
+  APP_NEED_AI = "WoW Copilot no tiene IA: elige una en la app",
   APP_NEED_AI_TIP = "La app está abierta pero todavía no tiene una IA a la que preguntar (o falta una clave de API). Abre su ventana y elige una IA.",
   APP_NEED_LOGIN = "Tu IA necesita que inicies sesión: abre la app",
   APP_NEED_LOGIN_TIP = "La IA que elegiste (Claude Code o Codex) no está instalada o no tiene la sesión iniciada. Abre la ventana de la app: ahí está el botón para arreglarlo.",
-  APP_PROBLEM = "Forever AI Companion tiene un problema: ábrela para ver cuál",
+  APP_PROBLEM = "WoW Copilot tiene un problema: ábrela para ver cuál",
   APP_PROBLEM_TIP = "La app está abierta pero no puede recibir preguntas. Su ventana explica qué pasa.",
-  APP_RESTART_GAME = "Reinicia WoW para terminar de instalar Forever AI Companion",
+  APP_RESTART_GAME = "Reinicia WoW para terminar de instalar WoW Copilot",
   APP_RESTART_GAME_TIP = "El addon se acaba de instalar o actualizar. WoW solo ve los archivos nuevos de un addon después de reiniciarlo por completo (un /reload no basta).",
-  APP_CHECKING = "Comprobando Forever AI Companion...",
+  APP_CHECKING = "Comprobando WoW Copilot...",
   APP_NO_SOUND = "No puedo comprobar la app: el sonido del juego está apagado",
   APP_NO_SOUND_TIP = "El addon se comunica con la app mediante archivos de sonido silenciosos, así que necesita el sonido del juego activado (Opciones > Sonido > Activar sonido). Las preguntas funcionan igual sin él, solo que más lento.",
   APP_UNKNOWN = "Estado de la app desconocido",
-  APP_UNKNOWN_TIP = "Este juego no permite saber si la app está abierta. Si tus preguntas no reciben respuesta, revisa que Forever AI Companion esté funcionando en tu PC.",
+  APP_UNKNOWN_TIP = "Este juego no permite saber si la app está abierta. Si tus preguntas no reciben respuesta, revisa que WoW Copilot esté funcionando en tu PC.",
   COPY_HINT = "Ctrl+C para copiar",
   COPY_ANSWER = "Copiar respuesta",
   DECIMAL = ",",
@@ -493,7 +492,6 @@ local ES = {
 
   -- Chats
   NEW_CHAT = "Nuevo chat",
-  PREVIOUS_CONVERSATION = "Conversación anterior",
 
   -- Preguntas
   NO_ANSWER = "No llegó respuesta. ¿Está abierta la app compañera en tu PC?",
@@ -525,11 +523,11 @@ local ES = {
   PROACTIVE_Q_TALENTS = "Tengo %d punto(s) de talento sin gastar con nivel %d, y quizá habilidades nuevas que aprender con mi entrenador de clase. ¿Qué me recomiendas para mi clase?",
   PROACTIVE_STATUS = "Consejos proactivos: %s. Esperando para enviarse: %d.",
   PROACTIVE_STATUS_KINDS = "Momentos: %s.",
-  PROACTIVE_NO_SETTINGS = "desactivados (actívalos en Opciones → AddOns → Forever AI Companion)",
+  PROACTIVE_NO_SETTINGS = "desactivados (actívalos en Opciones → AddOns → WoW Copilot)",
   PROACTIVE_ON = "activados",
   PROACTIVE_OFF = "desactivados",
-  PROACTIVE_NOW_OFF = "Los consejos proactivos están apagados. /ia proactivo on, o el interruptor en Opciones → AddOns → Forever AI Companion, los vuelve a activar.",
-  PROACTIVE_NOW_ON = "Los consejos proactivos están activados. Elige los momentos en Opciones → AddOns → Forever AI Companion.",
+  PROACTIVE_NOW_OFF = "Los consejos proactivos están apagados. /ia proactivo on, o el interruptor en Opciones → AddOns → WoW Copilot, los vuelve a activar.",
+  PROACTIVE_NOW_ON = "Los consejos proactivos están activados. Elige los momentos en Opciones → AddOns → WoW Copilot.",
   OPT_PRO_TITLE = "Consejos proactivos",
   OPT_PRO_MASTER = "Que el asistente hable por su cuenta",
   OPT_PRO_MASTER_TIP = "Cada consejo abre su propio chat, sin que preguntes. Desactivado hasta que lo enciendas.",
@@ -560,7 +558,7 @@ local ES = {
   -- Buzones y /ia estado
   MAILBOX_MISSING = "Faltan los buzones del addon. Ejecuta 'npm run install-addon' y reinicia WoW.",
   MAILBOX_OUT = "Se acabaron los buzones de esta sesión. Escribe /reload para recibir más respuestas.",
-  MAILBOX_OUT_POPUP = "Forever AI Companion: se acabaron los buzones de esta sesión, así que las respuestas nuevas no pueden llegar al juego.\n\nRecarga la interfaz para recuperarlos todos (tus chats se mantienen).",
+  MAILBOX_OUT_POPUP = "WoW Copilot: se acabaron los buzones de esta sesión, así que las respuestas nuevas no pueden llegar al juego.\n\nRecarga la interfaz para recuperarlos todos (tus chats se mantienen).",
   RELOAD = "Recargar",
   CANCEL = "Cancelar",
   YES = "sí",
@@ -594,13 +592,13 @@ local ES = {
   PROBE_STARTED = "Probando canales invisibles (%d s)...",
   PROBE_QUESTION = "Prueba de canales invisibles",
   PROBE_START_QUESTION = "Prueba de canales invisibles: empezar a registrar",
-  PROBE_NO_APP = "La app no respondió, así que la prueba de canales no se hizo. ¿Está abierta Forever AI Companion?",
+  PROBE_NO_APP = "La app no respondió, así que la prueba de canales no se hizo. ¿Está abierta WoW Copilot?",
   PROBE_NO_API = "no existe",
   PROBE_FAILED = "falló",
   PROBE_NO_VOICES = "sin voces",
 
   -- /ia probar-voz
-  VOICE_PREFIX = "Forever AI · envío invisible:",
+  VOICE_PREFIX = "WoW Copilot · envío invisible:",
   VOICE_NO_API = "el juego no tiene C_VoiceChat.GetTtsVoices",
   VOICE_LIST_FAILED = "GetTtsVoices falló: %s",
   VOICE_ITEM = "voz %s: %s",
@@ -710,7 +708,7 @@ local ES = {
 
 local DE = {
   -- Fenster
-  WINDOW_TITLE = "Forever AI Companion",
+  WINDOW_TITLE = "WoW Copilot",
   CHANGE_ASSISTANT = "Assistent wechseln",
   CHANGE_ASSISTANT_TIP = "Wähle zwischen Fizzi (Gnom, Allianz), Rizzik (Goblin, Horde) oder Byte (Standard-Assistent).",
   FONT_BIGGER = "Größere Schrift",
@@ -790,25 +788,25 @@ local DE = {
   WAIT_OTHER = "Moment noch: Ich sende gerade noch eine andere Frage.",
   VIA_VOICE = "unsichtbare Verbindung",
   VIA_STRIP = "Bildschirmstreifen",
-  APP_READY = "Forever AI Companion ist offen und bereit",
+  APP_READY = "WoW Copilot ist offen und bereit",
   APP_READY_TIP = "Die App auf deinem PC läuft und hat eine KI eingerichtet: Frag einfach drauflos.",
-  APP_CLOSED = "Forever AI Companion ist geschlossen: Öffne die App, um Antworten zu bekommen",
-  APP_CLOSED_TIP = "Die App auf deinem PC läuft nicht, also beantwortet niemand deine Fragen. Öffne Forever AI Companion über das Startmenü (oder lade die App von ihrer GitHub-Seite herunter, falls du sie noch nicht hast).",
-  APP_STUCK = "Forever AI Companion reagiert nicht: Starte die App neu",
+  APP_CLOSED = "WoW Copilot ist geschlossen: Öffne die App, um Antworten zu bekommen",
+  APP_CLOSED_TIP = "Die App auf deinem PC läuft nicht, also beantwortet niemand deine Fragen. Öffne WoW Copilot über das Startmenü (oder lade die App von ihrer GitHub-Seite herunter, falls du sie noch nicht hast).",
+  APP_STUCK = "WoW Copilot reagiert nicht: Starte die App neu",
   APP_STUCK_TIP = "Die App gibt keine Lebenszeichen mehr (vielleicht ist sie abgestürzt oder hängt). Beende sie über das Symbol neben der Windows-Uhr oder im Task-Manager und öffne sie dann wieder.",
-  APP_NEED_AI = "Forever AI Companion hat keine KI: Wähle eine in der App",
+  APP_NEED_AI = "WoW Copilot hat keine KI: Wähle eine in der App",
   APP_NEED_AI_TIP = "Die App ist offen, hat aber noch keine KI, die sie fragen kann (oder ein API-Schlüssel fehlt). Öffne ihr Fenster und wähle eine KI.",
   APP_NEED_LOGIN = "Deine KI braucht eine Anmeldung: Öffne die App",
   APP_NEED_LOGIN_TIP = "Die KI, die du gewählt hast (Claude Code oder Codex), ist nicht installiert oder nicht angemeldet. Öffne das Fenster der App: Dort findest du den Knopf, um das zu beheben.",
-  APP_PROBLEM = "Forever AI Companion hat ein Problem: Öffne die App, um zu sehen, welches",
+  APP_PROBLEM = "WoW Copilot hat ein Problem: Öffne die App, um zu sehen, welches",
   APP_PROBLEM_TIP = "Die App ist offen, kann aber keine Fragen empfangen. Ihr Fenster zeigt, was nicht stimmt.",
-  APP_RESTART_GAME = "Starte WoW neu, um die Einrichtung von Forever AI Companion abzuschließen",
+  APP_RESTART_GAME = "Starte WoW neu, um die Einrichtung von WoW Copilot abzuschließen",
   APP_RESTART_GAME_TIP = "Das Addon wurde gerade installiert oder aktualisiert. WoW erkennt neue Addon-Dateien erst nach einem kompletten Neustart (ein /reload reicht nicht).",
-  APP_CHECKING = "Prüfe Forever AI Companion...",
+  APP_CHECKING = "Prüfe WoW Copilot...",
   APP_NO_SOUND = "Kann die App nicht prüfen: Der Spielsound ist aus",
   APP_NO_SOUND_TIP = "Das Addon spricht mit der App über lautlose Sounddateien, deshalb muss der Spielsound an sein (Optionen > System > Audio > Sound aktivieren). Fragen klappen auch ohne, nur langsamer.",
   APP_UNKNOWN = "Status der App unbekannt",
-  APP_UNKNOWN_TIP = "Dieses Spiel kann nicht erkennen, ob die App offen ist. Wenn deine Fragen keine Antwort bekommen, prüf, ob Forever AI Companion auf deinem PC läuft.",
+  APP_UNKNOWN_TIP = "Dieses Spiel kann nicht erkennen, ob die App offen ist. Wenn deine Fragen keine Antwort bekommen, prüf, ob WoW Copilot auf deinem PC läuft.",
   COPY_HINT = "Strg+C zum Kopieren",
   COPY_ANSWER = "Antwort kopieren",
   DECIMAL = ",",
@@ -843,7 +841,6 @@ local DE = {
 
   -- Chats
   NEW_CHAT = "Neuer Chat",
-  PREVIOUS_CONVERSATION = "Vorheriges Gespräch",
 
   -- Fragen
   NO_ANSWER = "Keine Antwort angekommen. Ist die Begleit-App auf deinem PC offen?",
@@ -870,7 +867,7 @@ local DE = {
   -- Postfächer und /ai status
   MAILBOX_MISSING = "Die Postfächer des Addons fehlen. Führe 'npm run install-addon' aus und starte WoW neu.",
   MAILBOX_OUT = "Keine Postfächer mehr für diese Sitzung. Gib /reload ein, um weitere Antworten zu bekommen.",
-  MAILBOX_OUT_POPUP = "Forever AI Companion: Für diese Sitzung sind keine Postfächer mehr frei, deshalb können neue Antworten nicht ins Spiel gelangen.\n\nLade das Interface neu, um alle wiederzubekommen (deine Chats bleiben erhalten).",
+  MAILBOX_OUT_POPUP = "WoW Copilot: Für diese Sitzung sind keine Postfächer mehr frei, deshalb können neue Antworten nicht ins Spiel gelangen.\n\nLade das Interface neu, um alle wiederzubekommen (deine Chats bleiben erhalten).",
   RELOAD = "Neu laden",
   CANCEL = "Abbrechen",
   YES = "ja",
@@ -904,13 +901,13 @@ local DE = {
   PROBE_STARTED = "Teste unsichtbare Kanäle (%d s)...",
   PROBE_QUESTION = "Test der unsichtbaren Kanäle",
   PROBE_START_QUESTION = "Test der unsichtbaren Kanäle: Aufzeichnung starten",
-  PROBE_NO_APP = "Die App hat nicht geantwortet, deshalb lief der Kanaltest nicht. Ist Forever AI Companion offen?",
+  PROBE_NO_APP = "Die App hat nicht geantwortet, deshalb lief der Kanaltest nicht. Ist WoW Copilot offen?",
   PROBE_NO_API = "nicht verfügbar",
   PROBE_FAILED = "fehlgeschlagen",
   PROBE_NO_VOICES = "keine Stimmen",
 
   -- /ai test-voice
-  VOICE_PREFIX = "Forever AI · unsichtbare Verbindung:",
+  VOICE_PREFIX = "WoW Copilot · unsichtbare Verbindung:",
   VOICE_NO_API = "das Spiel hat kein C_VoiceChat.GetTtsVoices",
   VOICE_LIST_FAILED = "GetTtsVoices fehlgeschlagen: %s",
   VOICE_ITEM = "Stimme %s: %s",
@@ -1054,9 +1051,9 @@ local DE = {
   PROACTIVE_STATUS_KINDS = "Momente: %s.",
   PROACTIVE_ON = "an",
   PROACTIVE_OFF = "aus",
-  PROACTIVE_NO_SETTINGS = "aus (schalte sie unter Optionen → AddOns → Forever AI Companion ein)",
-  PROACTIVE_NOW_OFF = "Proaktive Tipps sind aus. /ai proactive on oder der Schalter unter Optionen → AddOns → Forever AI Companion schaltet sie wieder ein.",
-  PROACTIVE_NOW_ON = "Proaktive Tipps sind an. Wähle die Momente unter Optionen → AddOns → Forever AI Companion.",
+  PROACTIVE_NO_SETTINGS = "aus (schalte sie unter Optionen → AddOns → WoW Copilot ein)",
+  PROACTIVE_NOW_OFF = "Proaktive Tipps sind aus. /ai proactive on oder der Schalter unter Optionen → AddOns → WoW Copilot schaltet sie wieder ein.",
+  PROACTIVE_NOW_ON = "Proaktive Tipps sind an. Wähle die Momente unter Optionen → AddOns → WoW Copilot.",
 }
 
 EN.code = "en"
@@ -1066,13 +1063,13 @@ DE.code = "de"
 -- On a Mac the app lives in the menu bar and the Applications folder, not
 -- next to the Windows clock or in the Start menu.
 if IsMacClient and IsMacClient() then
-  EN.APP_CLOSED_TIP = "The app on your Mac isn't running, so nobody will answer your questions. Open Forever AI Companion from your Applications folder (or download it from its GitHub page if you don't have it yet)."
+  EN.APP_CLOSED_TIP = "The app on your Mac isn't running, so nobody will answer your questions. Open WoW Copilot from your Applications folder (or download it from its GitHub page if you don't have it yet)."
   EN.APP_STUCK_TIP = "The app stopped giving signs of life (it may have crashed or frozen). Quit it from its icon in the menu bar, or with Force Quit (Option+Command+Esc), and open it again."
   EN.APP_READY_TIP = "The app on your Mac is running and has an AI set up: ask away."
-  ES.APP_CLOSED_TIP = "La app de tu Mac no está funcionando, así que nadie responderá tus preguntas. Abre Forever AI Companion desde tu carpeta Aplicaciones (o descárgala de su página de GitHub si aún no la tienes)."
+  ES.APP_CLOSED_TIP = "La app de tu Mac no está funcionando, así que nadie responderá tus preguntas. Abre WoW Copilot desde tu carpeta Aplicaciones (o descárgala de su página de GitHub si aún no la tienes)."
   ES.APP_STUCK_TIP = "La app dejó de dar señales de vida (puede que se haya cerrado de golpe o congelado). Ciérrala desde su ícono en la barra de menús, o con Forzar salida (Opción+Comando+Esc), y vuelve a abrirla."
   ES.APP_READY_TIP = "La app de tu Mac está funcionando y tiene una IA configurada: pregunta lo que quieras."
-  DE.APP_CLOSED_TIP = "Die App auf deinem Mac läuft nicht, also beantwortet niemand deine Fragen. Öffne Forever AI Companion aus deinem Programme-Ordner (oder lade die App von ihrer GitHub-Seite herunter, falls du sie noch nicht hast)."
+  DE.APP_CLOSED_TIP = "Die App auf deinem Mac läuft nicht, also beantwortet niemand deine Fragen. Öffne WoW Copilot aus deinem Programme-Ordner (oder lade die App von ihrer GitHub-Seite herunter, falls du sie noch nicht hast)."
   DE.APP_STUCK_TIP = "Die App gibt keine Lebenszeichen mehr (vielleicht ist sie abgestürzt oder hängt). Beende sie über ihr Symbol in der Menüleiste oder mit „Sofort beenden“ (Wahl+Befehl+Esc) und öffne sie dann wieder."
   DE.APP_READY_TIP = "Die App auf deinem Mac läuft und hat eine KI eingerichtet: Frag einfach drauflos."
 end

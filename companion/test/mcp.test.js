@@ -17,7 +17,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const START = path.join(root, 'bin', 'start.js');
 
 test('the MCP server serves one snapshot over stdio, then cleans up', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-mcp-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-mcp-'));
   const snapshotFile = path.join(dir, 'snapshot.json');
   const topics = parseTopics(`date = "2026-11-15"
 gameVersion = "1.60.1"

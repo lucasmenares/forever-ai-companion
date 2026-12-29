@@ -1,6 +1,6 @@
-// The addon on CurseForge (https://www.curseforge.com/wow/addons/forever-ai-companion).
+// The addon on CurseForge (https://www.curseforge.com/wow/addons/wow-copilot).
 //
-//   node scripts/curseforge.mjs zip [out folder]   builds ForeverAICompanion-<addon version>.zip
+//   node scripts/curseforge.mjs zip [out folder]   builds WoWCopilot-<addon version>.zip
 //   node scripts/curseforge.mjs upload <zip>        uploads it as a new release file
 //
 // The zip is made by the app's own installer (src/install.js), so it holds
@@ -10,7 +10,7 @@
 //
 // Uploading uses CurseForge's upload API. Environment:
 //   CURSEFORGE_TOKEN       an API token of the project's author (never printed)
-//   CURSEFORGE_PROJECT_ID  1809113 by default
+//   CURSEFORGE_PROJECT_ID  CurseForge project id for WoW Copilot (required for upload)
 //   CURSEFORGE_GAME_VERSION_IDS  optional, comma-separated: the game version ids
 //                          to tag; otherwise the WoW Forever version named in the
 //                          built-in guide's header (gameVersion) is looked up
@@ -24,19 +24,19 @@ import { DEFAULTS, ROOT, env } from '../src/config.js';
 import { bundledAddonVersion, install } from '../src/install.js';
 
 const API = 'https://wow.curseforge.com/api';
-const PROJECT_ID = process.env.CURSEFORGE_PROJECT_ID || '1809113';
+const PROJECT_ID = process.env.CURSEFORGE_PROJECT_ID || '';
 
 function buildZip(outDir = path.join(ROOT, 'dist')) {
   const version = bundledAddonVersion();
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-curseforge-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-curseforge-'));
   try {
     const wowDir = path.join(work, 'World of Warcraft', '_forever_');
     fs.mkdirSync(path.join(wowDir, 'Interface', 'AddOns'), { recursive: true });
     env.dataDir = path.join(work, 'data'); // the installer's state goes here, not to the real app
     fs.mkdirSync(env.dataDir, { recursive: true });
-    install({ ...DEFAULTS }, { wowDir, log: () => {}, wowRunning: false });
+    install({ ...DEFAULTS }, { wowDir, log: () => {} });
     fs.mkdirSync(outDir, { recursive: true });
-    const zip = path.resolve(outDir, `ForeverAICompanion-${version}.zip`);
+    const zip = path.resolve(outDir, `WoWCopilot-${version}.zip`);
     fs.rmSync(zip, { force: true });
     execFileSync('zip', ['-q', '-r', '-X', zip, '.', '-x', '*.DS_Store'], { cwd: path.join(wowDir, 'Interface', 'AddOns') });
     const files = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).split('\n').filter((l) => l && !l.endsWith('/')).length;
@@ -83,14 +83,15 @@ async function gameVersionIds(token) {
 async function upload(zip) {
   const token = process.env.CURSEFORGE_TOKEN;
   if (!token) throw new Error('CURSEFORGE_TOKEN is not set');
-  const version = /ForeverAICompanion-([\d.]+)\.zip$/.exec(zip)?.[1] || bundledAddonVersion();
+  if (!PROJECT_ID) throw new Error('CURSEFORGE_PROJECT_ID is not set');
+  const version = /WoWCopilot-([\d.]+)\.zip$/.exec(zip)?.[1] || bundledAddonVersion();
   const changelog = process.env.CHANGELOG_FILE && fs.existsSync(process.env.CHANGELOG_FILE)
     ? fs.readFileSync(process.env.CHANGELOG_FILE, 'utf8').trim()
-    : 'Needs the free Forever AI Companion app (Windows or Mac), which installs and updates this addon for you.';
+    : 'Needs the free WoW Copilot app (Windows or Mac), which installs and updates this addon for you.';
   const metadata = {
     changelog,
     changelogType: 'markdown',
-    displayName: `Forever AI Companion ${version}`,
+    displayName: `WoW Copilot ${version}`,
     gameVersions: await gameVersionIds(token),
     releaseType: 'release',
   };

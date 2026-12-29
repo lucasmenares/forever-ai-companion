@@ -1,11 +1,8 @@
 import { t } from './i18n.js';
 // Decodes the cell grid the addon draws before taking a screenshot.
-// Layout documented in addon/ForeverAICompanion/Uplink.lua.
+// Layout documented in addon/WoWCopilot/Uplink.lua.
 
-export const MAGIC = 'FAIC';
-// Mark used before the rename: an addon from then may still be loaded in a
-// game that was running when the app updated.
-export const LEGACY_MAGIC = 'AZIA';
+export const MAGIC = 'WWCP';
 export const VERSION = 1;
 
 export function adler32(buf) {
@@ -26,7 +23,7 @@ export function symbolsToBytes(symbols) {
   return Buffer.from(out);
 }
 
-// LZW with codes growing from 9 to 16 bits (see addon/ForeverAICompanion/Uplink.lua).
+// LZW with codes growing from 9 to 16 bits (see addon/WoWCopilot/Uplink.lua).
 export function lzwDecompress(data, outLength) {
   const dict = [];
   for (let i = 0; i < 256; i++) dict.push(Buffer.from([i]));
@@ -60,7 +57,7 @@ export function lzwDecompress(data, outLength) {
 // Returns the payload Buffer, or throws if the frame is corrupt.
 export function parseFrame(bytes) {
   const mark = bytes.length >= 12 ? bytes.toString('latin1', 0, 4) : '';
-  if (mark !== MAGIC && mark !== LEGACY_MAGIC) throw new Error('No frame mark');
+  if (mark !== MAGIC) throw new Error('No frame mark');
   const u24 = (i) => (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
   let payload, end;
   if (bytes[4] === 1) {
@@ -189,8 +186,8 @@ export function decodeGrid(img) {
     return quantize(rgb[0], 0) * 16 + quantize(rgb[1], 1) * 4 + quantize(rgb[2], 2);
   };
 
-  // From here on the black/white ruler clearly says "this is a Forever AI
-  // Companion capture": failures are reported (something covered it) instead of the
+  // From here on the black/white ruler clearly says "this is a WoW Copilot
+  // capture": failures are reported (something covered it) instead of the
   // screenshot being silently treated as a normal one.
   const covered = () => new GridUnreadableError(
     t('unreadable'));

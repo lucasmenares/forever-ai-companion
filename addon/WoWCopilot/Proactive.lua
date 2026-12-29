@@ -2,8 +2,8 @@
 -- level, a new zone, a dungeon, a profession milestone, unspent talent points)
 -- with a short, actionable tip.
 --
--- The switches live in the game (Esc → Options → AddOns → Forever AI
--- Companion) and are saved in ns.db.proactive. Nothing is sent while they
+-- The switches live in the game (Esc → Options → AddOns → WoW Copilot)
+-- and are saved in ns.db.proactive. Nothing is sent while they
 -- say "off". The game detects the moment, builds a question and sends it
 -- like any other one (Core:Ask with silent = true): each tip starts its own
 -- chat and shows as a notification card.
@@ -90,12 +90,6 @@ function Proactive:EnsureSettings()
   if not ns.db then return nil end
   local current = ns.db.proactive
   local clean = self.Sanitize(type(current) == "table" and current or { enabled = false })
-  -- 1.13.0 kept `/ai proactive off` apart from the options' master switch, so
-  -- ticking it again did nothing. Now the command is that switch.
-  if ns.db.proactiveOff then
-    clean.enabled = false
-    ns.db.proactiveOff = nil
-  end
   if type(current) ~= "table" then
     ns.db.proactive = clean
     return clean

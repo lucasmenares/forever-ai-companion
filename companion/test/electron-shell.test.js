@@ -98,7 +98,7 @@ function fakeElectron() {
 }
 
 test('window bounds persist and clamp invalid values to defaults', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-bounds-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-bounds-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   assert.deepEqual(loadWindowBounds(dir), { w: 1280, h: 720, maximized: false });
@@ -122,14 +122,14 @@ test('parseDialogFilters converts WinForms filter strings to Electron filters', 
 });
 
 test('Electron shell manages window, tray, close choice, external links and dialogs', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-shell-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-shell-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   const f = fakeElectron();
   const events = [];
   const shell = createElectronShell({
     electron: f.electron,
-    appName: 'Forever AI Companion',
+    appName: 'WoW Copilot',
     boundsDir: dir,
     iconIcoPath: null,
     iconPngBuffer: Buffer.from('png'),
@@ -144,10 +144,10 @@ test('Electron shell manages window, tray, close choice, external links and dial
   assert.equal(shell.hasTray(), true);
   assert.equal(f.createdTrays.length, 1);
 
-  shell.openWindow('http://127.0.0.1:47365/');
+  shell.openWindow('http://127.0.0.1:47375/');
   assert.equal(f.createdWindows.length, 1);
   const win = f.createdWindows[0];
-  assert.equal(win.loadedUrl, 'http://127.0.0.1:47365/');
+  assert.equal(win.loadedUrl, 'http://127.0.0.1:47375/');
   assert.equal(win.opts.webPreferences.contextIsolation, true);
   assert.equal(win.opts.webPreferences.sandbox, true);
   assert.equal(win.opts.webPreferences.nodeIntegration, false);

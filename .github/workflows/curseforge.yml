@@ -1,5 +1,5 @@
 # Uploads the addon to CurseForge when a release is published on GitHub
-# (https://www.curseforge.com/wow/addons/forever-ai-companion), with the
+# (https://www.curseforge.com/wow/addons/wow-copilot), with the
 # release notes as its changelog. See companion/scripts/curseforge.mjs.
 #
 # Needs the repository secret CURSEFORGE_TOKEN: an API token of the project's
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of the published release to upload the addon of (for example v1.11.1)
+        description: Tag of the published release to upload the addon of (for example v1.0.0)
         required: true
       dry_run:
         description: Only check the token and the game version, upload nothing
@@ -46,7 +46,7 @@ jobs:
         id: addon
         if: ${{ !inputs.dry_run }}
         run: |
-          toc=addon/ForeverAICompanion/ForeverAICompanion.toc
+          toc=addon/WoWCopilot/WoWCopilot.toc
           version() { git show "$1:$toc" | sed -n 's/^## Version: *//p' | tr -d '\r'; }
           prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
           if [ -n "$prev" ] && [ "$(version "$prev")" = "$(version "$TAG")" ]; then
@@ -72,17 +72,18 @@ jobs:
         if: steps.addon.outputs.unchanged != '1'
         with:
           name: curseforge-zip
-          path: companion/dist/ForeverAICompanion-*.zip
+          path: companion/dist/WoWCopilot-*.zip
 
       - name: Upload to CurseForge
         if: steps.addon.outputs.unchanged != '1'
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
           CHANGELOG_FILE: ${{ runner.temp }}/changelog.md
           CURSEFORGE_DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: |
-          if [ -z "$CURSEFORGE_TOKEN" ]; then
-            echo "::error::Add the repository secret CURSEFORGE_TOKEN (a CurseForge API token) to upload the addon."
+          if [ -z "$CURSEFORGE_TOKEN" ] || [ -z "$CURSEFORGE_PROJECT_ID" ]; then
+            echo "::error::Add the repository secrets CURSEFORGE_TOKEN and CURSEFORGE_PROJECT_ID to upload the addon."
             exit 1
           fi
-          node scripts/curseforge.mjs upload dist/ForeverAICompanion-*.zip
+          node scripts/curseforge.mjs upload dist/WoWCopilot-*.zip

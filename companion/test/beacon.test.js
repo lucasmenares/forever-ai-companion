@@ -10,7 +10,7 @@ import { isGameDbReadyForInstall, openWritableGameDb } from '../src/game-db.js';
 import { wowPaths } from '../src/config.js';
 import { ensureAddon, install } from '../src/install.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'faic-beacon-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-beacon-'));
 const playing = (p, name) => fs.statSync(statusFile(p, name)).size > 0;
 const snapshot = (p) => Object.fromEntries(['st', 'beat1', 'beat2', ...REASONS, ...CHOICES].map((n) => [n, playing(p, n)]));
 

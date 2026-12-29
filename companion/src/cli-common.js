@@ -108,8 +108,8 @@ export function firstExisting(candidates) {
 // progress and can answer prompts. A .command file opened with Terminal needs
 // no extra permission (unlike scripting Terminal).
 function macTerminal(title, script) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-'));
-  const file = path.join(dir, `${title.replace(/[^\w .-]+/g, '').trim() || 'Forever AI Companion'}.command`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-'));
+  const file = path.join(dir, `${title.replace(/[^\w .-]+/g, '').trim() || 'WoW Copilot'}.command`);
   fs.writeFileSync(file, [
     '#!/bin/bash',
     `printf '\\033]0;%s\\007' ${shQuote(title)}`,

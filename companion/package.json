@@ -1,10 +1,10 @@
 {
-  "name": "forever-ai-companion",
-  "version": "1.14.0",
+  "name": "wow-copilot",
+  "version": "1.0.0",
   "private": true,
-  "description": "Forever AI Companion: reads questions from the WoW Forever addon and answers them with an AI.",
-  "author": "Forever AI Companion",
-  "repository": "github:lucasmenares/forever-ai-companion",
+  "description": "WoW Copilot: reads questions from the WoW Forever addon and answers them with an AI.",
+  "author": "WoW Copilot",
+  "repository": "github:mistereman22/wow-copilot",
   "type": "module",
   "main": "src/app/main.js",
   "engines": {
@@ -31,8 +31,8 @@
     "fengari": "^0.1.4"
   },
   "build": {
-    "appId": "io.github.lucasmenares.ForeverAICompanion",
-    "productName": "Forever AI Companion",
+    "appId": "io.github.mistereman22.WoWCopilot",
+    "productName": "WoW Copilot",
     "afterPack": "scripts/after-pack.cjs",
     "directories": {
       "output": "dist"
@@ -53,14 +53,14 @@
     ],
     "extraResources": [
       {
-        "from": "../addon/ForeverAICompanion",
-        "to": "addon/ForeverAICompanion"
+        "from": "../addon/WoWCopilot",
+        "to": "addon/WoWCopilot"
       }
     ],
     "win": {
-      "executableName": "ForeverAICompanion",
+      "executableName": "WoWCopilot",
       "icon": "assets/app.ico",
-      "artifactName": "ForeverAICompanion.exe",
+      "artifactName": "WoWCopilot.exe",
       "target": [
         {
           "target": "nsis",
@@ -75,8 +75,8 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "deleteAppDataOnUninstall": false,
-      "shortcutName": "Forever AI Companion",
-      "uninstallDisplayName": "Forever AI Companion",
+      "shortcutName": "WoW Copilot",
+      "uninstallDisplayName": "WoW Copilot",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
@@ -86,7 +86,7 @@
     "mac": {
       "icon": "assets/icon-256.png",
       "category": "public.app-category.games",
-      "artifactName": "ForeverAICompanion-mac.zip",
+      "artifactName": "WoWCopilot-mac.zip",
       "entitlements": "macos/service.entitlements",
       "entitlementsInherit": "macos/service.entitlements",
       "extendInfo": {

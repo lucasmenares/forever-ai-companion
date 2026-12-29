@@ -10,7 +10,7 @@ import { DEFAULTS, loadConfig } from '../src/config.js';
 import { REASONS } from '../src/beacon.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const live = fs.readFileSync(path.resolve(root, '..', 'addon', 'ForeverAICompanion', 'Live.lua'), 'utf8');
+const live = fs.readFileSync(path.resolve(root, '..', 'addon', 'WoWCopilot', 'Live.lua'), 'utf8');
 
 test('Live.lua uses the same slot and signal counts as the config defaults', () => {
   assert.equal(Number(/Live\.SLOTS\s*=\s*(\d+)/.exec(live)[1]), DEFAULTS.slots);
@@ -26,7 +26,7 @@ test('Live.lua listens for the same status reasons the beacon writes', () => {
 
 test('config.json cannot override the protocol numbers', () => {
   const cfg = { ...DEFAULTS, slots: 80, signals: 900 };
-  const file = path.join(os.tmpdir(), `faic-protocol-${process.pid}.json`);
+  const file = path.join(os.tmpdir(), `wwcp-protocol-${process.pid}.json`);
   fs.writeFileSync(file, JSON.stringify(cfg));
   try {
     const loaded = loadConfig(file);

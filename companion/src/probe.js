@@ -6,10 +6,8 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { env } from './config.js';
 
-// AZIA / AzerothIA: what an addon from before the rename writes (it may still
-// be loaded in a game that was running when the app updated).
-const MARKER = /(?:FAIC|AZIA)-PROBE-(\d+)/g;
-const SLOT_DISABLED = /(?:ForeverAICompanion|AzerothIA)_S50\s*:\s*disabled/i;
+const MARKER = /WWCP-PROBE-(\d+)/g;
+const SLOT_DISABLED = /WoWCopilot_S50\s*:\s*disabled/i;
 
 function listDir(dir) {
   try { return fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
@@ -205,9 +203,9 @@ export async function probeReport(probe, monitor) {
     lines.push(`- ${NAMES[kind]}: ${verdict}`);
   }
   const fam = {
-    sapi: 'classic Windows voices (a ForeverAICompanion voice can be added)',
+    sapi: 'classic Windows voices (a WoWCopilot voice can be added)',
     onecore: 'modern Windows voices (custom voices cannot be added)',
-    mac: 'macOS voices (the ForeverAICompanion voice ships with the app)',
+    mac: 'macOS voices (the WoWCopilot voice ships with the app)',
     unknown: 'could not be determined',
   }[tts.family];
   lines.push(`- Text to speech: ${gameVoices.length ? `${gameVoices.length} voices in the game, ${fam}` : 'the game offers no voices'}` +

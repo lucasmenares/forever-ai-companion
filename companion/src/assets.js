@@ -12,7 +12,7 @@ function addonSourceDir() {
   return ADDON_SRC;
 }
 
-// { "ForeverAICompanion.toc": "...", "Core.lua": "...", ... }
+// { "WoWCopilot.toc": "...", "Core.lua": "...", ... }
 export function addonFiles() {
   const dir = addonSourceDir();
   const out = {};
@@ -55,7 +55,7 @@ export function sampleContext() {
 // C# source of the silent voice; compiled on the player's PC with the
 // compiler that ships with Windows.
 export function ttsEngineSource() {
-  return fs.readFileSync(path.join(ROOT, 'tts', 'ForeverAICompanionTts.cs'), 'utf8');
+  return fs.readFileSync(path.join(ROOT, 'tts', 'WoWCopilotTts.cs'), 'utf8');
 }
 
 export function knowledgeReadme() {

@@ -235,7 +235,7 @@ test('preset, config and web search capability work for Antigravity', () => {
 });
 
 test('findAntigravity detects configured absolute paths and default Windows location', async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-agy-find-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-agy-find-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const custom = path.join(dir, 'custom-agy.cmd');
   fs.writeFileSync(custom, '@echo off\r\n');
@@ -408,7 +408,7 @@ test('asking through Antigravity end to end (fake agy in a folder with spaces)',
 });
 
 test('controller and server expose antigravity status and preset flow', { skip: !isWin }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-agy-ctrl-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-agy-ctrl-'));
   const prevDataDir = env.dataDir;
   env.dataDir = path.join(dir, 'data');
   t.after(() => {
@@ -444,7 +444,7 @@ test('controller and server expose antigravity status and preset flow', { skip: 
   const base = `http://127.0.0.1:${server.address().port}`;
   const post = (p, body = {}) => fetch(`${base}/api/${p}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forever-ai-companion': '1' },
+    headers: { 'content-type': 'application/json', 'x-wow-copilot': '1' },
     body: JSON.stringify(body),
   }).then((r) => r.json());
 
@@ -635,7 +635,7 @@ if (args[0] === 'acp' && args.includes('--login')) {
 const SETTLE_BUDGET_MS = 4000;
 
 test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app code paste', { skip: !isWin }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-agy login '));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-agy login '));
   fs.writeFileSync(path.join(dir, 'fake-login-agy.mjs'), FAKE_LOGIN_AGY);
   const bin = path.join(dir, 'agy.cmd');
   fs.writeFileSync(bin, '@node "%~dp0fake-login-agy.mjs" %*\r\n');
@@ -759,7 +759,7 @@ test('startAntigravityLogin runs headless ACP OAuth and falls back to in-app cod
 });
 
 test('controller and server handle Antigravity auto-fallback and in-app code submission', { skip: !isWin }, async (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-agy-login-http-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-agy-login-http-'));
   const prevDataDir = env.dataDir;
   env.dataDir = path.join(dir, 'data');
   fs.mkdirSync(env.dataDir, { recursive: true });
@@ -795,7 +795,7 @@ test('controller and server handle Antigravity auto-fallback and in-app code sub
   const post = async (p, body = {}) => {
     const res = await fetch(`${base}/api/${p}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forever-ai-companion': '1' },
+      headers: { 'content-type': 'application/json', 'x-wow-copilot': '1' },
       body: JSON.stringify(body),
     });
     return { status: res.status, json: await res.json() };

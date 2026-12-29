@@ -1,20 +1,17 @@
 // Local web server for the app window. Listens on 127.0.0.1 only.
 // Protection against other websites poking at it:
 //  - the Host header must be our own address (blocks DNS rebinding);
-//  - every POST needs the X-Forever-AI-Companion header, which a cross-site
+//  - every POST needs the X-WoW-Copilot header, which a cross-site
 //    page can only send after a CORS preflight that we never approve.
 import http from 'node:http';
 import { appIconPng, uiAssets, uiHtml } from '../assets.js';
-import { APP_ID, LEGACY_NAME, envVar } from '../config.js';
+import { APP_ID, envVar } from '../config.js';
 
-// FAIC_PORT moves the server for development copies that must not join the
+// WWCP_PORT moves the server for development copies that must not join the
 // installed app's instance.
-export const BASE_PORT = Number(envVar('PORT')) || 47365;
+export const BASE_PORT = Number(envVar('PORT')) || 47375;
 export const PORT_RANGE = 10;
-const HEADER = 'x-forever-ai-companion';
-// Copies from before the rename answer /api/ping with the previous name and
-// expect the previous header: still recognized, to close them when updating.
-const LEGACY_HEADER = `x-${LEGACY_NAME.toLowerCase()}`;
+const HEADER = 'x-wow-copilot';
 
 export function createServer(controller, {
   onQuit = () => {}, onWindowClosed = () => {}, onShowWindow = () => {}, closeDelayMs = 1000, log = () => {},
@@ -111,8 +108,7 @@ export function createServer(controller, {
 
       const m = url.pathname.match(/^\/api\/([a-z-]+)$/);
       if (req.method === 'POST' && m && actions[m[1]]) {
-        // (An app window left open from before the rename sends the old header.)
-        if (req.headers[HEADER] !== '1' && req.headers[LEGACY_HEADER] !== '1') return send(403, { error: 'forbidden' });
+        if (req.headers[HEADER] !== '1') return send(403, { error: 'forbidden' });
         let raw = '';
         for await (const chunk of req) {
           raw += chunk;
@@ -144,30 +140,22 @@ export function listen(server) {
   });
 }
 
-// Finds an already running copy of the app (this version or one from before
-// the rename). Returns { url, legacy } or null.
-export async function findRunning() {
+// URL of a running copy of the app, or null.
+export async function findRunningInstance() {
   for (let port = BASE_PORT; port < BASE_PORT + PORT_RANGE; port++) {
     try {
       const res = await fetch(`http://127.0.0.1:${port}/api/ping`, { signal: AbortSignal.timeout(500) });
       const json = await res.json();
-      if (json.app === APP_ID || json.app === LEGACY_NAME) {
-        return { url: `http://127.0.0.1:${port}/`, legacy: json.app === LEGACY_NAME };
-      }
+      if (json.app === APP_ID) return `http://127.0.0.1:${port}/`;
     } catch { /* not here */ }
   }
   return null;
 }
 
-// URL of a running copy of the app, or null.
-export async function findRunningInstance() {
-  return (await findRunning())?.url || null;
-}
-
 export async function quitRunningInstance(url) {
   try {
     await fetch(`${url}api/quit`, {
-      method: 'POST', headers: { [HEADER]: '1', [LEGACY_HEADER]: '1' }, signal: AbortSignal.timeout(2000),
+      method: 'POST', headers: { [HEADER]: '1' }, signal: AbortSignal.timeout(2000),
     });
   } catch { /* already gone */ }
   for (let i = 0; i < 20; i++) {

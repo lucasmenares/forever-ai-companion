@@ -8,7 +8,7 @@ import { startBeacon } from '../beacon.js';
 import { gameDbStatus, isGameDbReadyForInstall, runGameDbRefreshChild } from '../game-db.js';
 import { findWowDirs, isWowRunningAsync, normalizeWowDir } from '../detect.js';
 import {
-  bundledAddonVersion, ensureAddon, finishLegacyMigration, hasLegacyAddon, install, installedAddonVersion, isAddonInstalled,
+  bundledAddonVersion, ensureAddon, install, installedAddonVersion, isAddonInstalled,
   uninstall as uninstallAddon,
 } from '../install.js';
 import { knowledgeReadme, sampleContext } from '../assets.js';
@@ -26,10 +26,9 @@ import {
 } from '../antigravity.js';
 import { ttsEngineSource } from '../assets.js';
 import {
-  ENGINE_DLL, compileEngine, installVoiceMachineWide, isLegacyEngineRegistered, isLegacyVoiceVisible, isVoiceVisible,
+  ENGINE_DLL, compileEngine, installVoiceMachineWide, isVoiceVisible,
   machineEngineState, uninstallVoiceMachineWide,
 } from '../tts-voice.js';
-import { removeLegacyInstallDir } from '../migrate.js';
 import { disableMacVoice, enableMacVoice, macVoiceStatus, removeMacVoice, requestScreenAccess } from '../mac-voice.js';
 import { installMacUpdate } from '../mac-update.js';
 import { removeKeychainKey } from '../secrets.js';
@@ -38,16 +37,13 @@ import { err, getAppLang, setAppLang, t } from '../i18n.js';
 import { TOPICS_FILE, currentGuide, guideFreshness, startGuideUpdates, topicsUrl } from '../guide.js';
 import { createUpdater } from '../updater.js';
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.0.0';
 
 // Where the silent voice's DLL lives (it is loaded by the game while in use).
 // Only programs running as the player load this copy (per-user registration);
 // elevated ones load an admin-only copy under Program Files (see tts-voice.js).
 const voiceDll = () => path.join(sys.isPackaged() ? sys.installDir() : env.dataDir, ENGINE_DLL);
 const engineSourceHash = () => crypto.createHash('sha256').update(ttsEngineSource()).digest('hex');
-// How often to check whether the game was closed, while the addon under the
-// project's previous name is still in the AddOns folder.
-const LEGACY_ADDON_CHECK_MS = 10000;
 // How often to check that the chosen subscription AI is still signed in.
 const LOGIN_CHECK_MS = 5 * 60 * 1000;
 
@@ -108,7 +104,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
 
   function addEvent(e) {
     if (e.type === 'problem') {
-      events.push({ id: `p${Date.now()}`, who: 'Forever AI Companion', question: t('unreadableQuestion'), ok: false, answer: e.message, pending: false, time: new Date().toISOString() });
+      events.push({ id: `p${Date.now()}`, who: 'WoW Copilot', question: t('unreadableQuestion'), ok: false, answer: e.message, pending: false, time: new Date().toISOString() });
       while (events.length > 60) events.shift();
       return;
     }
@@ -126,49 +122,16 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     while (events.length > 60) events.shift();
   }
 
-  // The addon under the project's previous name stays while the game runs (it
-  // may have it loaded); once the game is closed it is removed and the saved
-  // chats are copied again if the game saved them since.
-  let legacyTimer = null;
-  let legacyChecking = false;
-  function watchLegacyAddon() {
-    if (legacyTimer || !wowDirValid() || !hasLegacyAddon(cfg.wowDir)) return;
-    legacyTimer = setInterval(async () => {
-      if (legacyChecking) return;
-      legacyChecking = true;
-      try {
-        const dir = cfg.wowDir;
-        if (!dir || !fs.existsSync(dir) || !hasLegacyAddon(dir)) { clearInterval(legacyTimer); legacyTimer = null; return; }
-        const running = await isWowRunningAsync();
-        if (finishLegacyMigration(dir, { wowRunning: running, log })) { clearInterval(legacyTimer); legacyTimer = null; }
-      } catch (e) {
-        log(`Addon with the previous name: ${e.message}`);
-      } finally {
-        legacyChecking = false;
-      }
-    }, LEGACY_ADDON_CHECK_MS);
-    legacyTimer.unref?.();
-  }
-
-  let restartSeq = 0;
-  // The game-running check is async so the beat timer keeps ticking.
-  // restartSeq: a newer save abandons a restart still waiting on that check.
   async function restartWatcher() {
-    const seq = ++restartSeq;
     if (watcher) watcher.stop();
     watcher = null;
     watcherError = null;
     if (!wowDirValid()) { watcherError = t('needGameFolder'); return; }
-    const wowRunning = hasLegacyAddon(cfg.wowDir) ? await isWowRunningAsync() : false;
-    if (seq !== restartSeq) return;
     try {
-      // Keep the in-game addon up to date with this app's version; coming
-      // from before the rename, install it under its current name.
-      ensureAddon(cfg, { wowDir: cfg.wowDir, log, wowRunning });
+      ensureAddon(cfg, { wowDir: cfg.wowDir, log });
     } catch (e) {
       log(`Could not update the addon: ${e.message}`);
     }
-    watchLegacyAddon();
     if (!addonOk()) { watcherError = t('needAddon'); return; }
     try {
       if (!watcherState) watcherState = loadState();
@@ -266,8 +229,8 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     return dll;
   }
   if (sys.isWindows) {
-    Promise.all([isVoiceVisible(), isLegacyVoiceVisible()])
-      .then(([active, legacy]) => (active || legacy ? refreshVoiceDll() : null))
+    isVoiceVisible()
+      .then((active) => (active ? refreshVoiceDll() : null))
       .catch((e) => log(`Could not update the invisible voice: ${e.message}`));
   }
   // macOS: the silent voice ships inside the app and is on unless the player
@@ -452,7 +415,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     async installAddon() {
       if (!wowDirValid()) throw err('needGameFolder');
       const wowRunning = await isWowRunningAsync();
-      install(cfg, { wowDir: cfg.wowDir, log, wowRunning });
+      install(cfg, { wowDir: cfg.wowDir, log });
       if (watcherState) watcherState.nextSig = 1; // install() emptied the signal files: numbering restarts there too
       await restartWatcher();
       return { wowRunning };
@@ -486,18 +449,11 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       if (sys.isMac) return macVoiceStatus();
       if (!sys.isWindows) return { supported: false };
       const active = await isVoiceVisible();
-      // Set up by a version from before the rename (the voice's previous name,
-      // or its engine still the previous name's DLL): it keeps working, but the
-      // window offers to update it (one administrator prompt).
-      const legacyName = !active && await isLegacyVoiceVisible();
-      const legacyEngine = (active || legacyName) && await isLegacyEngineRegistered();
-      // Registered machine-wide from the user's own folder (installs before
-      // the protected copy), or from an older engine: one prompt updates it.
-      const machine = active && !legacyEngine ? await machineEngineState(engineSourceHash()).catch(() => 'ok') : 'ok';
-      const unprotected = machine === 'outside' || machine === 'stale';
-      const legacy = legacyName || legacyEngine || unprotected;
-      const legacyReason = legacyName || legacyEngine ? 'name' : unprotected ? 'protect' : null;
-      return { supported: true, active: active || legacyName, legacy, legacyReason, dll: fs.existsSync(voiceDll()) };
+      // Registered machine-wide outside the admin-only folder or built from an
+      // older engine source: one administrator prompt updates it.
+      const machine = active ? await machineEngineState(engineSourceHash()).catch(() => 'ok') : 'ok';
+      const needsUpdate = machine === 'outside' || machine === 'stale';
+      return { supported: true, active, needsUpdate, dll: fs.existsSync(voiceDll()) };
     },
 
     // Compiles the silent voice and registers it (one administrator prompt).
@@ -513,8 +469,6 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       const dll = await refreshVoiceDll(true);
       await installVoiceMachineWide(dll, env.dataDir, { sourceHash: engineSourceHash() });
       log('Invisible voice enabled.');
-      // The old install folder was kept only for the previous voice's DLL.
-      if (sys.isPackaged()) removeLegacyInstallDir(sys.legacyInstallDir());
       if (cfg.channel !== 'voice') await save({ channel: 'voice' });
       return { active: await isVoiceVisible(), wowRunning: await isWowRunningAsync() };
     },
@@ -684,8 +638,6 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       guideUpdates.stop();
       topicsUpdates.stop();
       updater?.stop();
-      if (legacyTimer) clearInterval(legacyTimer);
-      legacyTimer = null;
       if (watcher) watcher.stop();
       watcher = null;
     },
@@ -705,9 +657,6 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
       }
       try { fs.rmSync(env.dataDir, { recursive: true, force: true }); } catch { /* retried after exit */ }
       if (sys.isPackaged()) {
-        // Leftovers of the project's previous name, if any.
-        removeLegacyInstallDir(sys.legacyInstallDir());
-        try { fs.rmSync(sys.legacyAppDataDir(), { recursive: true, force: true }); } catch { /* in use */ }
         const extraDirs = [env.dataDir];
         if (!sys.isSandbox()) extraDirs.push(sys.localDataDir());
         sys.scheduleSelfDelete(sys.installDir(), { extraDirs });

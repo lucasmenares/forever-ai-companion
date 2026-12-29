@@ -1,4 +1,4 @@
-# Draws the Forever AI Companion icon (gold ring like the in-game floating
+# Draws the WoW Copilot icon (gold ring like the in-game floating
 # button, an engineering gear and the AI sparkle) at every size Windows uses,
 # and packs them into assets/app.ico. Also writes PNGs for the app window.
 #   powershell -ExecutionPolicy Bypass -File scripts/make-icon.ps1

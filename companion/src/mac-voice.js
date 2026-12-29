@@ -1,4 +1,4 @@
-// macOS invisible sending: the silent "ForeverAICompanion" voice
+// macOS invisible sending: the silent "WoWCopilot" voice
 // (macos/Voice.swift) is a speech synthesis provider extension inside the
 // app bundle (Contents/PlugIns). macOS lists its voice to every program, WoW
 // included, once the extension is registered: no administrator permission
@@ -10,7 +10,7 @@ import { APP_ID, roamingDir } from './config.js';
 import { VOICE_NAME } from './tts-voice.js';
 import { bundlePath, exec, nativeHelper, runNative } from './app/system.js';
 
-export const VOICE_EXTENSION_ID = 'io.github.lucasmenares.ForeverAICompanion.Voice';
+export const VOICE_EXTENSION_ID = 'io.github.mistereman22.WoWCopilot.Voice';
 // Read by the extension (macos/Voice.swift): while it exists, no voice is offered.
 export const voiceOffFlag = () => path.join(roamingDir(), APP_ID, 'voice-off');
 const PLUGINKIT = '/usr/bin/pluginkit';
@@ -19,7 +19,7 @@ const PLUGINKIT = '/usr/bin/pluginkit';
 export function voiceExtensionPath() {
   const exe = nativeHelper();
   const bundle = bundlePath() || (exe ? path.resolve(exe, '..', '..', '..') : null);
-  const appex = bundle && path.join(bundle, 'Contents', 'PlugIns', 'ForeverAICompanionVoice.appex');
+  const appex = bundle && path.join(bundle, 'Contents', 'PlugIns', 'WoWCopilotVoice.appex');
   return appex && fs.existsSync(appex) ? appex : null;
 }
 
@@ -61,7 +61,7 @@ export async function macVoiceStatus() {
     supported: true,
     active: voices.some(isOurVoice) && !fs.existsSync(voiceOffFlag()),
     registered: Boolean(ours),
-    legacy: false,
+    needsUpdate: false,
     // Permission for the on-screen line (the other way to send questions).
     screen,
   };
@@ -94,7 +94,7 @@ export async function enableMacVoice({ log = () => {} } = {}) {
 
 export async function disableMacVoice({ log = () => {} } = {}) {
   fs.mkdirSync(path.dirname(voiceOffFlag()), { recursive: true });
-  fs.writeFileSync(voiceOffFlag(), 'Invisible sending is off (Forever AI Companion).\n');
+  fs.writeFileSync(voiceOffFlag(), 'Invisible sending is off (WoW Copilot).\n');
   await runNative(['--refresh-voices']).catch(() => {});
   for (let i = 0; i < 10 && (await macVoices()).some(isOurVoice); i++) await sleep(500);
   log('Invisible voice disabled.');

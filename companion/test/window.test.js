@@ -3,7 +3,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from '../src/app/server.js';
-import { LEGACY_NAME } from '../src/config.js';
 
 test('closing the window is detected quickly; a reload or another window is not', async () => {
   let closed = 0;
@@ -11,7 +10,7 @@ test('closing the window is detected quickly; a reload or another window is not'
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const closeWin = (page) => fetch(base + '/api/window-closed', {
-    method: 'POST', headers: { 'x-forever-ai-companion': '1', 'content-type': 'application/json' }, body: JSON.stringify({ page }),
+    method: 'POST', headers: { 'x-wow-copilot': '1', 'content-type': 'application/json' }, body: JSON.stringify({ page }),
   });
   const status = (page) => fetch(`${base}/api/status?page=${page}`);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,13 +37,8 @@ test('closing the window is detected quickly; a reload or another window is not'
   // Without the app's header, other websites cannot trigger it.
   const r = await fetch(base + '/api/window-closed', { method: 'POST' });
   assert.equal(r.status, 403);
-  // A window left open from before the rename still sends the previous header.
-  const old = await fetch(base + '/api/window-closed', {
-    method: 'POST', headers: { [`x-${LEGACY_NAME.toLowerCase()}`]: '1', 'content-type': 'application/json' }, body: JSON.stringify({ page: 'old' }),
-  });
-  assert.equal(old.status, 200);
   // Other copies of the app recognize this one by its id.
-  assert.deepEqual(await (await fetch(base + '/api/ping')).json(), { app: 'ForeverAICompanion' });
+  assert.deepEqual(await (await fetch(base + '/api/ping')).json(), { app: 'WoWCopilot' });
   server.close();
 });
 

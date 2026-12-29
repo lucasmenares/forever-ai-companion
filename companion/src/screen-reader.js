@@ -26,7 +26,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-public static class FaicReader {
+public static class WwcpReader {
   [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
   [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
@@ -154,7 +154,7 @@ $ProgressPreference = 'SilentlyContinue'
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 ${CSHARP}
 '@
-[FaicReader]::Run(${captureHeight}, $${wholeScreen ? 'true' : 'false'})
+[WwcpReader]::Run(${captureHeight}, $${wholeScreen ? 'true' : 'false'})
 `;
 }
 

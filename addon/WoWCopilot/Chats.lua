@@ -1,6 +1,6 @@
 -- Conversations, like the Claude / Codex apps: several chats, each with its
 -- own messages. Only the current chat's earlier turns are sent to the AI.
--- Stored in ForeverAICompanion_DB.chats (account-wide).
+-- Stored in WoWCopilot_DB.chats (account-wide).
 local _, ns = ...
 local L = ns.L
 
@@ -33,17 +33,6 @@ end
 function Chats:Init()
   local db = ns.db
   db.chats = db.chats or {}
-  -- Older versions kept one single history: keep it as a chat.
-  if type(db.history) == "table" and #db.history > 0 then
-    table.insert(db.chats, 1, {
-      id = newId(),
-      title = L.PREVIOUS_CONVERSATION,
-      created = db.history[1].t or time(),
-      updated = db.history[#db.history].t or time(),
-      messages = db.history,
-    })
-  end
-  db.history = nil
   if not self:Get(db.currentChat) then
     local all = self:All()
     db.currentChat = all[1] and all[1].id or nil

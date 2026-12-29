@@ -1,5 +1,5 @@
 // Updates from inside the app: checks the project's latest GitHub release,
-// downloads ForeverAICompanion.exe (macOS: ForeverAICompanion-mac.zip) and
+// downloads WoWCopilot.exe (macOS: WoWCopilot-mac.zip) and
 // checks it (size, SHA-256 published by GitHub, Windows executable / zip).
 // Installing it on Windows is just running it: the new exe closes this one,
 // replaces it in the install folder and starts (see app/main.js selfInstall),
@@ -8,10 +8,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const REPO = 'lucasmenares/forever-ai-companion';
+export const REPO = 'mistereman22/wow-copilot';
 export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`;
-export const WINDOWS_ASSET = 'ForeverAICompanion.exe';
-export const MAC_ASSET = 'ForeverAICompanion-mac.zip';
+export const WINDOWS_ASSET = 'WoWCopilot.exe';
+export const MAC_ASSET = 'WoWCopilot-mac.zip';
 export const assetName = (platform = process.platform) => (platform === 'darwin' ? MAC_ASSET : WINDOWS_ASSET);
 export const ASSET_NAME = assetName();
 const DOWNLOAD_PREFIX = `https://github.com/${REPO}/releases/download/`;
@@ -72,7 +72,7 @@ export function createUpdater({
       state.error = null;
       try {
         const res = await fetchImpl(apiUrl, {
-          headers: { accept: 'application/vnd.github+json', 'user-agent': 'ForeverAICompanion' },
+          headers: { accept: 'application/vnd.github+json', 'user-agent': 'WoWCopilot' },
           signal: AbortSignal.timeout(20000),
         });
         if (res.status === 404) throw new Error('no releases published');
@@ -116,10 +116,10 @@ export function createUpdater({
       state.progress = 0;
       state.error = null;
       fs.mkdirSync(dir, { recursive: true });
-      const target = path.join(dir, `ForeverAICompanion-${rel.version}${mac ? '-mac.zip' : '.exe'}`);
+      const target = path.join(dir, `WoWCopilot-${rel.version}${mac ? '-mac.zip' : '.exe'}`);
       const tmp = `${target}.part`;
       try {
-        const res = await fetchImpl(rel.url, { headers: { 'user-agent': 'ForeverAICompanion' }, signal: AbortSignal.timeout(15 * 60000) });
+        const res = await fetchImpl(rel.url, { headers: { 'user-agent': 'WoWCopilot' }, signal: AbortSignal.timeout(15 * 60000) });
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
         const total = Number(res.headers.get('content-length')) || rel.size || 0;
         const hash = crypto.createHash('sha256');

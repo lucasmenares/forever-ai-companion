@@ -18,7 +18,7 @@ const isMac = process.platform === 'darwin';
 const winNames = { skip: isMac ? 'Windows file names' : false };
 
 test('the disk search finds Codex and skips what is not worth walking', winNames, async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-walk-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-walk-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const deep = touch(path.join(root, 'tools', 'ai', 'codex', 'bin', 'codex.exe'));
   const npm = touch(path.join(root, 'npm', 'node_modules', '@openai', 'codex-win32-x64', 'vendor', 'codex.exe'));
@@ -33,7 +33,7 @@ test('the disk search finds Codex and skips what is not worth walking', winNames
 });
 
 test('Codex is found inside the open desktop app, which itself is never run', winNames, async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-app-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-app-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const app = touch(path.join(root, 'Codex', 'Codex.exe'));
   touch(path.join(root, 'Codex', 'ffmpeg.dll'));
@@ -51,7 +51,7 @@ test('Codex is found inside the open desktop app, which itself is never run', wi
 });
 
 test('nothing found: the window is told so', async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-none-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-none-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   touch(path.join(root, 'a', 'b', 'notes.txt'));
   const fakeOnly = touch(path.join(root, 'a', 'codex.exe')); // a file named codex.exe that isn't Codex
@@ -77,12 +77,12 @@ function fakeCodexExe(dir, name = 'codex.exe') {
 
 // Points the user folders at a temp dir for the test.
 function sandboxEnv(t) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-codex-home-'));
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-codex-home-'));
   const saved = {};
-  for (const k of ['LOCALAPPDATA', 'APPDATA', 'USERPROFILE', 'HOME', 'FAIC_INSTALL_DIR']) saved[k] = process.env[k];
+  for (const k of ['LOCALAPPDATA', 'APPDATA', 'USERPROFILE', 'HOME', 'WWCP_INSTALL_DIR']) saved[k] = process.env[k];
   Object.assign(process.env, {
     LOCALAPPDATA: path.join(home, 'Local'), APPDATA: path.join(home, 'Roaming'), USERPROFILE: home, HOME: home,
-    FAIC_INSTALL_DIR: path.join(home, 'Local', 'Programs', 'ForeverAICompanion'),
+    WWCP_INSTALL_DIR: path.join(home, 'Local', 'Programs', 'WoWCopilot'),
   });
   t.after(() => {
     for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
@@ -92,7 +92,7 @@ function sandboxEnv(t) {
 }
 
 test('a file found by the search runs only if Windows says OpenAI signed it', winNames, async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-sign-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-sign-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const planted = touch(path.join(root, 'Downloads', 'codex.exe'));
   const launcher = touch(path.join(root, 'share', 'codex.cmd'));
@@ -134,7 +134,7 @@ test('only the official, checkable Codex build is downloaded', () => {
 });
 
 test('macOS: the search finds codex, never runs app bundles, and only runs what OpenAI signed', { skip: !isMac }, async (t) => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-mac-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-mac-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const real = touch(path.join(root, 'tools', 'codex', 'codex'));
   const release = touch(path.join(root, 'dl', 'codex-aarch64-apple-darwin'));
@@ -186,7 +186,7 @@ test('Codex installed with winget (or by this app) is found', { skip: !canBuildE
 test('the app installs the official Codex when it is missing, verified', { skip: !canBuildExe }, async (t) => {
   const home = sandboxEnv(t);
   // The release archive, as OpenAI publishes it.
-  const build = fs.mkdtempSync(path.join(os.tmpdir(), 'faic-codex-build-'));
+  const build = fs.mkdtempSync(path.join(os.tmpdir(), 'wwcp-codex-build-'));
   t.after(() => fs.rmSync(build, { recursive: true, force: true }));
   fakeCodexExe(build, 'codex-x86_64-pc-windows-msvc.exe');
   const archive = path.join(build, 'codex.tar.gz');

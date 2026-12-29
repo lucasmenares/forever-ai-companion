@@ -40,7 +40,7 @@ view is tall enough to need more than a screen or two of scrolling.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Forever AI Companion v1.4.2                            ● Running     │  top bar
+│ WoW Copilot v1.4.2                            ● Running     │  top bar
 ├──────────────┬───────────────────────────────────────────────────────┤
 │ Status       │                                                       │
 │ History      │              content of selected view                 │
@@ -233,7 +233,7 @@ the update state when the user goes looking.
   toast, "restart the game" when WoW is open), the AI row and the AI-issue
   "Review" line jump to Settings ▸ AI.
 
-## 8. The native WebView2 window (Windows default; opt out with FAIC_WIN_HOST=0)
+## 8. The native WebView2 window (Windows default; opt out with WWCP_WIN_HOST=0)
 
 Windows traditionally has no app window of its own: `openWindow` starts
 `msedge --app=<url>`, and every profile prompt, ignored size flag and
@@ -242,9 +242,9 @@ doc). The app replaces that with a real native window:
 
 - `windows/Host.cs` — a WinForms form hosting WebView2: our title/icon,
   1280×720 default with the last size restored from
-  `%LOCALAPPDATA%\ForeverAICompanion\window.json`, no context menu, no
+  `%LOCALAPPDATA%\WoWCopilot\window.json`, no context menu, no
   status bar, external links handed to the default browser. It injects
-  `window.__faicNative = true` (the page already hides browser workarounds
+  `window.__wwcpNative = true` (the page already hides browser workarounds
   behind it), posts `window-closed` on close so the tray question /
   keep-running / quit behavior stays server-side, lets a second copy show
   the open window (mutex + window message), and self-exits when `api/ping`
@@ -253,14 +253,14 @@ doc). The app replaces that with a real native window:
   `Microsoft.Web.WebView2`, net462 + x64 loader, ~950 KB vendored).
 - `src/win-host.js` — runtime registry probe, hash-cached `csc.exe`
   compile, and the detached spawn; same pipeline as `tray.js`.
-- `src/app/server.js` — `FAIC_PORT` override so a dev copy does not join
+- `src/app/server.js` — `WWCP_PORT` override so a dev copy does not join
   the installed instance (needed to test while the app is running).
 
 Verified on this Windows machine: compiled at runtime, window opened at
 1280×720 with the app title, killing the server exited the window within
 seconds, a compile failure fell back to the Edge window with a log line.
 This is now the default on Windows when the WebView2 runtime is present;
-`FAIC_WIN_HOST=0` opts out back to the Edge window.
+`WWCP_WIN_HOST=0` opts out back to the Edge window.
 
 Still open before this ships as the default: gate the host close on the
 close behavior (the tray "ask" question), keep a maximized window

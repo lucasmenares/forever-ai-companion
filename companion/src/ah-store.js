@@ -13,10 +13,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { containerInfo, decodeCbor } from './cbor.js';
-import { savedVariablesDirs } from './migrate.js';
 import { normalizeText } from './guide.js';
 import { cleanName, readItemIndex } from './item-names.js';
 import { readGameDbItemNames } from './game-db.js';
+
+function subdirs(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => path.join(dir, d.name));
+  } catch {
+    return [];
+  }
+}
+
+function savedVariablesDirs(wowDir) {
+  const out = [];
+  for (const account of subdirs(path.join(wowDir, 'WTF', 'Account'))) {
+    out.push(path.join(account, 'SavedVariables'));
+    for (const realm of subdirs(account)) {
+      if (path.basename(realm).toLowerCase() === 'savedvariables') continue;
+      for (const character of subdirs(realm)) out.push(path.join(character, 'SavedVariables'));
+    }
+  }
+  return out.filter((d) => fs.existsSync(d));
+}
 
 export const PRICE_DB_VERSION = 8;
 const SOURCE_FILE = 'Auctionator.lua';

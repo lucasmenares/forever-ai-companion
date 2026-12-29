@@ -1,9 +1,9 @@
-// Forever AI Companion silent "voice" for macOS: a speech synthesis provider
+// WoW Copilot silent "voice" for macOS: a speech synthesis provider
 // (an Audio Unit app extension, macOS 13+) that produces no sound. WoW for Mac
 // speaks with AVSpeechSynthesizer, which lists the voices of every provider
 // installed on the Mac; when the game "reads" text with this voice, the text
 // is handed to the app instead (as a file in its data folder), like the SAPI
-// voice does on Windows (tts/ForeverAICompanionTts.cs).
+// voice does on Windows (tts/WoWCopilotTts.cs).
 //
 // It lives inside the app bundle (Contents/PlugIns) and runs sandboxed: the
 // only place it may write is the app's data folder, through a temporary
@@ -18,8 +18,8 @@ import AVFoundation
 import AudioToolbox
 import Foundation
 
-@objc(ForeverAICompanionVoiceFactory)
-public class ForeverAICompanionVoiceFactory: NSObject, AUAudioUnitFactory {
+@objc(WoWCopilotVoiceFactory)
+public class WoWCopilotVoiceFactory: NSObject, AUAudioUnitFactory {
     var unit: AUAudioUnit?
 
     public func beginRequest(with context: NSExtensionContext) {}
@@ -37,15 +37,15 @@ private func realHome() -> String {
     return NSHomeDirectory()
 }
 
-private let dataDir = realHome() + "/Library/Application Support/ForeverAICompanion"
+private let dataDir = realHome() + "/Library/Application Support/WoWCopilot"
 private let maxText = 200_000 // the game sends at most ~30 000 characters per phrase
 private var counter = 0
 private let lock = NSLock()
 
-// Requests: "FAIC:<id>:<part>/<parts>:<base64>". The addon's voice test:
-// "FAIC-VOICE-TEST ..." / "FAIC-VOICE-LONG ...".
-private let request = try! NSRegularExpression(pattern: "^\\s*(?:FAIC|AZIA):[^:\\s]{1,64}:\\d{1,4}/\\d{1,4}:[A-Za-z0-9+/=\\s]*$")
-private let voiceTest = try! NSRegularExpression(pattern: "^\\s*FAIC-VOICE-(?:TEST|LONG) [A-Za-z0-9 ]*$")
+// Requests: "WWCP:<id>:<part>/<parts>:<base64>". The addon's voice test:
+// "WWCP-VOICE-TEST ..." / "WWCP-VOICE-LONG ...".
+private let request = try! NSRegularExpression(pattern: "^\\s*WWCP:[^:\\s]{1,64}:\\d{1,4}/\\d{1,4}:[A-Za-z0-9+/=\\s]*$")
+private let voiceTest = try! NSRegularExpression(pattern: "^\\s*WWCP-VOICE-(?:TEST|LONG) [A-Za-z0-9 ]*$")
 
 private func matches(_ re: NSRegularExpression, _ s: String) -> Bool {
     re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
@@ -145,10 +145,10 @@ final class SilentVoiceUnit: AVSpeechSynthesisProviderAudioUnit {
         get {
             // Invisible sending turned off in the app: no voice to offer.
             if access(dataDir + "/voice-off", F_OK) == 0 { return [] }
-            // The addon looks for a voice whose name starts with "ForeverAICompanion".
+            // The addon looks for a voice whose name starts with "WoWCopilot".
             let v = AVSpeechSynthesisProviderVoice(
-                name: "ForeverAICompanion",
-                identifier: "io.github.lucasmenares.ForeverAICompanion.voice",
+                name: "WoWCopilot",
+                identifier: "io.github.mistereman22.WoWCopilot.voice",
                 primaryLanguages: ["en-US"],
                 supportedLanguages: ["en-US", "en-GB", "es-ES", "es-MX", "es-US", "pt-BR", "fr-FR", "de-DE", "it-IT"])
             v.gender = .female
