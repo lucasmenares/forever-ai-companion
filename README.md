@@ -85,7 +85,7 @@ You get an assistant with personality: **Fizzi**, a gnome inventor, for the Alli
 
 > **Does "Windows protected your PC" appear?** That's normal for new programs that don't have a digital signature yet. Click **More info** and then **Run anyway**.
 
-The app installs itself for your user (no permissions needed), creates a **WoW Copilot** shortcut on the desktop and in the Start menu, and opens its window. You can delete the downloaded file afterwards.
+The installer installs WoW Copilot for your user (no administrator permissions needed), creates a **WoW Copilot** shortcut on the desktop and in the Start menu, and opens its window. You can delete the downloaded installer afterwards.
 
 ### 2. Follow the app's setup
 
@@ -109,9 +109,9 @@ If the game was open, **close it completely and open it again** (`/reload` is no
 
 The Mac app works exactly like the Windows one, invisible sending included. Requirements: macOS 13 Ventura or later, on Apple silicon or Intel.
 
-1. Download [**WoWCopilot-mac.zip**](https://github.com/mistereman22/wow-copilot/releases/latest/download/WoWCopilot-mac.zip) and double-click it: you get **WoW Copilot**.
-2. Open it. The first time macOS says it can't check it for malware (the app isn't notarized by Apple yet): click **Done**, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to *WoW Copilot*. You only do this once.
-3. The app moves itself to the **Applications** folder of your user (no password needed) and opens its window. Follow the same setup as on Windows.
+1. Download [**WoWCopilot-mac.zip**](https://github.com/mistereman22/wow-copilot/releases/latest/download/WoWCopilot-mac.zip) and double-click it to unpack **WoW Copilot.app**.
+2. Drag **WoW Copilot** into your **Applications** folder and open it.
+3. The first time macOS says it can't check it for malware (the app isn't notarized by Apple yet): click **Done**, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to *WoW Copilot*. You only do this once. Follow the same setup as on Windows.
 
 Differences from Windows:
 
@@ -125,11 +125,9 @@ Differences from Windows:
 
 ### Updating
 
-**From version 1.7.0 on, the app updates itself.** Every few hours it checks this repository for a new release. When there is one, you get a notice next to the Windows clock and an **Update now** button in the app's dashboard: one click downloads it, checks that it is exactly the file published here (SHA-256), and restarts the app with the new version, keeping your chats, settings and keys. The addon is updated with it (restart WoW or `/reload` afterwards).
+**The app updates itself.** Every few hours it checks this repository for a new release. When there is one, you get a notice next to the Windows clock (or menu bar on Mac) and an **Update now** button in the app's dashboard: one click downloads it, verifies its SHA-256 checksum against the release published here, and restarts the app with the new version, keeping your chats, settings and keys. The addon is updated with it (restart WoW or `/reload` afterwards).
 
-For older versions, download the new `.exe` and open it: it replaces the old version in the same way.
-
-> **Coming from a version before 1.10.1 with invisible sending on:** this version moved the silent voice to a protected Windows folder. You get a notice next to the clock and at the top of the dashboard: click **Update invisible sending**, accept the Windows prompt, and restart WoW.
+You can also download the latest installer (`WoWCopilot.exe` / `WoWCopilot-mac.zip`) and run it directly to update in place.
 
 The WoW Forever guide the AI uses updates by itself from the internet, with nothing to download.
 
@@ -144,6 +142,7 @@ The WoW Forever guide the AI uses updates by itself from the internet, with noth
 - **Chats by topic**: each chat remembers its conversation (gear, quests, dungeons…). Right-click the minimap button to start a new chat.
 - **Ask about a specific item**: while typing, shift-click an item (in your bags, a vendor, a quest reward…) to put it in the question, like in the chat box: *"Is [this ring] better than mine?"*. The AI gets its full stats, and the link stays clickable in your message.
 - **Clickable items in the answers**: when the assistant names an item from your gear, bags, bank, quest rewards or an open vendor, it shows up as a real item link. Hover it for the tooltip, click to open it, shift-click to paste it in the chat or ctrl-click to try it on. Items that aren't in your data (for example, dungeon loot) are written as plain text.
+- **Clickable places (waypoints)**: when the assistant mentions a zone and coordinates, it renders a clickable waypoint link that sets a map pin (and TomTom waypoint if installed).
 - **Macros**: ask *"make me a burst macro"* and the answer carries a macro card. Click the card: it creates the real in-game macro and puts its icon **on your cursor**, ready to drop on your action bar (or press-hold-drag the card itself onto a slot). The card checks the game as it renders: **Create "X"** when the name is free, **Update "X"** when you already have that macro (clicking it when your macro already says exactly that just puts it back on the cursor, without rewriting anything). If the name exists with a different body, the game asks first: **Cancel · Overwrite · Create as "X 2"**, with the full new macro shown. To update a macro you have, the assistant reuses its exact name; nothing is ever overwritten without that dialog. If the assistant guesses an icon name the game does not have, the card simply uses the question-mark icon: with `#showtooltip` the game puts the real spell icon on the button anyway, so a wrong guess costs nothing. In combat the card simply does nothing (its note says so): make the same click again once you're out.
 - **Ask about what's open**: with a quest, vendor, trainer, Beast Training, flight map, auction house or loot window open, the AI sees it, and a new chat suggests questions about that window. Try *"Should I accept this quest?"*, *"Which reward should I pick?"*, *"What should I buy here?"*, *"What should I teach my pet?"* or *"What from my bags should I sell here?"*.
 - **Auction prices**: if you use **Auctionator**, the app reads the price database that addon already saves (it never writes to it) and answers for the whole realm: for gear it gives every auction suffix its own price, so *"what's my pauldron of the Tiger worth"* gets the Tiger's price, not the cheapest pauldron's.
@@ -186,7 +185,7 @@ Every command works with both **`/ai`** and **`/ia`**: `/ai` comes from English 
 | **ChatGPT with an API key** | No subscription | Pay per use | Yes (the app's search tools) |
 | **Gemini with an API key** | API key from Google AI Studio | Free usage with limits | Yes (the app's search tools) |
 | **Grok** | You prefer xAI's Grok | Pay per use | Yes (the app's search tools) |
-| **AI on your PC (Ollama)** | You have a powerful PC | Free, fully offline if you want | Yes (the app's search tools) |
+| **AI server (OpenAI-compatible)** | Local (Ollama, LM Studio, MLX, llama.cpp…) or any compatible endpoint | Free locally, fully offline if you want | Yes (the app's search tools) |
 | **Test mode** | Check that the game and the app are connected | Free (not an AI) | — |
 
 With the subscriptions, the app installs the official program (**Claude Code** by Anthropic, **Codex** by OpenAI, or **Antigravity CLI** by Google) and opens your browser to sign in. Your questions count toward your plan's usage limit.
@@ -302,7 +301,7 @@ build: <build number>  ← the game's build number
 
 Tips: write full dates ("opened on December 9, 2026", not "opening soon"), mark with "per guides" whatever Blizzard hasn't confirmed, and keep it under 200 KB.
 
-**Detailed topics.** Next to it, [`companion/knowledge-builtin/wow-forever-topics.toml`](companion/knowledge-builtin/wow-forever-topics.toml) holds the details: every dungeon and raid (location, how to get in, bosses, loot, quests), zones and leveling, classes and races, professions and systems. It's too long to send whole, so with each question the AI gets only the sections that match it. The file is TOML, not Markdown: each `[[sections]]` entry is data — a unique `id`, a `title`, a `keywords` list with the English and Spanish names a player might type, an optional `always = true`, and the `body` facts in a multiline `'''` string (the section is picked when the question contains one of the keywords or names something written in the body, like an item or an NPC, and a little when it's the player's zone, race or class; `always = true` sends a section with every question). `date`, `gameVersion` and `build` sit at the top and it's updated the same way (set `date` to today). A missing or malformed field rejects the whole file, so `npm test` failing right after a topics edit is the system working. This file needs app version 1.14.0 or later; older versions only use the base guide.
+**Detailed topics.** Next to it, [`companion/knowledge-builtin/wow-forever-topics.toml`](companion/knowledge-builtin/wow-forever-topics.toml) holds the details: every dungeon and raid (location, how to get in, bosses, loot, quests), zones and leveling, classes and races, professions and systems. It's too long to send whole, so with each question the AI gets only the sections that match it. The file is TOML, not Markdown: each `[[sections]]` entry is data — a unique `id`, a `title`, a `keywords` list with the English and Spanish names a player might type, an optional `always = true`, and the `body` facts in a multiline `'''` string (the section is picked when the question contains one of the keywords or names something written in the body, like an item or an NPC, and a little when it's the player's zone, race or class; `always = true` sends a section with every question). `date`, `gameVersion` and `build` sit at the top and it's updated the same way (set `date` to today). A missing or malformed field rejects the whole file, so `npm test` failing right after a topics edit is the system working.
 
 Each player can also add their own knowledge from the app's dashboard (**Server knowledge…**): `.md` or `.txt` files in that folder are included with every question and take priority over the guide.
 
@@ -313,7 +312,7 @@ Each player can also add their own knowledge from the app's dashboard (**Server 
 - **Your data only goes to the AI you chose.** This project has no servers: it never receives your questions, your data or your keys.
 - The app's only connection of its own is downloading the WoW Forever guide from this repository (a read, nothing is sent). Internet searches are made by the AI you chose, with its own tools.
 - API keys are stored only on your PC, in `%APPDATA%\WoWCopilot\config.json`, **encrypted with Windows DPAPI** for your Windows account: a copy of that file on another PC or account doesn't reveal them. Keys saved in plain text by earlier versions are encrypted the next time the app starts. On a Mac they are in `~/Library/Application Support/WoWCopilot/config.json`, encrypted (AES-256-GCM) with a key kept in your **login Keychain** (*WoW Copilot (API keys)*), with the same protection.
-- **Invisible sending:** the silent voice's file used by elevated programs lives in `%ProgramFiles%\WoWCopilot`, which only administrators can change (installs from before this change are offered **Update invisible sending** to move it). The voice keeps only this app's own messages: anything else any program speaks with it is dropped without being written or logged.
+- **Invisible sending:** the silent voice's DLL used by elevated programs lives in `%ProgramFiles%\WoWCopilot`, which only administrators can change. The voice keeps only this app's own messages: anything else any program speaks with it is dropped without being written or logged.
 - **Codex:** when the app searches the PC for Codex, or installs it, it only runs a `codex.exe` that Windows confirms is signed by OpenAI. If a future Codex stops accepting one of the safety switches the app relies on (no commands, no file or browser access), the app refuses to use it rather than dropping the switch.
 - The `/ai probe` channel test only watches the game's files while a test is running (and for 15 minutes after, for files the game writes at logout).
 - The app window is a local page (`127.0.0.1`) that doesn't accept connections from other computers or other web pages.
@@ -351,7 +350,7 @@ Blizzard's Terms of Use and EULA forbid bots, cheats and unauthorized third-part
 | Plays for you, presses keys or clicks | **No.** You type every question, and every answer is just text you read, like looking something up on a website. |
 | Reads or changes the game's memory | **No.** It doesn't read, inject into or modify the game process. |
 | Changes the game's files | **No.** The app only writes inside its own addon folders in `Interface\AddOns`. |
-| Works during combat | **You can ask, but it only shows text.** It never acts in the game for you. While you're in combat the window shows a red "In combat" bar and flashes when you get hit, so your attention goes back to the game. Versions before 1.11.1 refused questions in combat: asking for advice in the middle of a fight is the closest this project gets to what Blizzard doesn't want addons to give, so keep that in mind. |
+| Works during combat | **You can ask, but it only shows text.** It never acts in the game for you. While you're in combat the window shows a red "In combat" bar and flashes when you get hit, so your attention goes back to the game. Asking for advice in the middle of a fight is the closest this project gets to what Blizzard doesn't want addons to give, so keep that in mind. |
 | Can be inspected | **Yes.** All of the code is public in this repository. |
 
 ### Where the risks are
@@ -391,7 +390,7 @@ Yes, while you play. When you close its window it can keep running next to the W
 In the game, open **Options → AddOns → WoW Copilot** and turn off **Let the assistant speak up on its own** (or just the moments you don't want). To silence it right away, type `/ai proactive off`.
 
 **Does it work on Mac?**
-Yes, from version 1.11.0: macOS 13 Ventura or later, Apple silicon or Intel. See [On a Mac](#on-a-mac).
+Yes: macOS 13 Ventura or later, Apple silicon or Intel. See [On a Mac](#on-a-mac).
 
 **Mac: "WoW Copilot" can't be opened / Apple can't check it.**
 That's macOS protecting you from apps that aren't notarized yet. Go to **System Settings › Privacy & Security** and click **Open Anyway** (once). Updates installed from inside the app don't ask again.
@@ -414,39 +413,42 @@ Open the app and, under **More options**, click **Uninstall**. It removes the ad
 The tree is only at folder level on purpose: every module starts with a comment saying what it does and what it touches, and that stays true while a file list here rots.
 
 ```
-addon/WoWCopilot/   The WoW addon: collects the character data, carries questions
-                            and answers over both channels, and shows the window, the
-                            macro cards and the tips (Lua 5.1, modern client, interface 16001)
-companion/                  The app and everything it ships:
-  src/app/                  The app itself: self-install, tray, controller, local window,
-                            system layer for Windows and macOS
-  src/                      One module per job: the channels in and out, the chosen AI,
-                            the guide, the game database, prices, search, updates, secrets
-  tts/ tray/ windows/       Small C# helpers, compiled on the player's PC with the
-                            compiler Windows includes: the silent voice, the tray icon,
-                            the native window
-  macos/                    The Mac native part (Swift): menu bar, window, silent voice
+addon/WoWCopilot/           The WoW addon: collects character data, carries questions
+                            and answers over both channels, and shows the window,
+                            macro cards, waypoints and tips (Lua 5.1, interface 16001)
+companion/                  The Electron desktop app and everything it ships:
+  src/app/                  Electron entry point, BrowserWindow/tray shell, controller,
+                            local HTTP server, static UI assets (`ui/`), OS integration
+  src/                      One module per job: uplink/downlink channels, AI providers,
+                            guide/topics, CASC/QuestieDB game database, DPS comparison,
+                            Auctionator prices, wiki/web search, updates, secrets
+  tts/                      Windows SAPI silent voice (`WoWCopilotTts.cs`), compiled
+                            on the player's PC with the built-in .NET C# compiler
+  macos/                    macOS Swift helpers (`App.swift` for ScreenCaptureKit +
+                            voices, `Voice.swift` for the sandboxed silent voice appex)
   knowledge-builtin/        WoW Forever guide (base) and detailed topics
   knowledge/                The "Server knowledge" folder players can fill in
-  scripts/                  Packaging (the .exe, the Mac app, the CurseForge zip) and
-                            one-off reports about one real install
-  bin/                      The terminal entry points (start, ask, install-addon)
-  test/                     Tests (they run the addon's real Lua)
+  scripts/                  `after-pack.cjs` (macOS Swift embedding), CurseForge zip/
+                            upload, Windows installer smoke test, icon helper
+  bin/                      Terminal entry points (start, ask, install-addon)
+  test/                     Test suite (runs the addon's real Lua via Fengari)
 ```
 
 ### Build and test
 
-Requirements: Windows and Node.js 25.5 or later (for `--build-sea`; Node 22.13 or later is enough for development). For the Mac app: a Mac with Xcode's command line tools (`xcode-select --install`) and Node.js 22.13 or later; `npm run build` on a Mac builds the Mac app.
+Requirements: Node.js 22.13 or later. For building the Mac app: macOS with Xcode's command line tools (`xcode-select --install`).
 
 ```bash
 cd companion
 npm install
-npm test            # tests
-npm run app         # the app with its window, from source
-npm run build       # creates dist/WoWCopilot.exe
+npm test            # test suite
+npm run app         # launch the Electron app from source
+npm run build       # build for the current OS (electron-builder)
+npm run build:win   # build dist/WoWCopilot.exe (Windows NSIS installer)
+npm run build:mac   # build dist/WoWCopilot-mac.zip (universal macOS app)
 ```
 
-The `.exe` is a single executable (Node SEA) that includes Node.js, the app, the addon, the guide and the icons. The C# helpers (silent voice and tray) are compiled on the player's PC with the .NET Framework compiler included in Windows.
+The desktop app is packaged with **Electron** and **electron-builder**. On Windows, `npm run build:win` creates `dist/WoWCopilot.exe`, a one-click per-user NSIS installer bundling the app, addon, guide, and icons. The silent voice C# engine (`tts/WoWCopilotTts.cs`) is compiled on the player's PC with the `.NET Framework` compiler included in Windows.
 
 Terminal mode, without a window:
 
@@ -456,28 +458,28 @@ npm start
 npm run ask -- "Which dungeon do you recommend?"
 ```
 
-On a Mac, `npm run build` creates `dist/mac/WoW Copilot.app` (universal: Apple silicon and Intel; it downloads the Intel copy of Node from nodejs.org once, checked against its SHA-256) and `dist/WoWCopilot-mac.zip`. The bundle holds the native part (`Contents/MacOS/WoWCopilot`, Swift), the service (`Contents/MacOS/WoWCopilotService`, the same Node code as the `.exe`) and the silent voice (`Contents/PlugIns/WoWCopilotVoice.appex`). It is ad-hoc signed by default; set `WWCP_SIGN_IDENTITY` to a *Developer ID Application* identity, and `WWCP_NOTARY_PROFILE` to a `notarytool` keychain profile, to sign and notarize it so players don't see the Gatekeeper warning. `WWCP_MAC_ARCHS=arm64` builds for Apple silicon only.
+On macOS, `npm run build:mac` builds a universal (Apple silicon + Intel) `WoW Copilot.app` and packages it as `dist/WoWCopilot-mac.zip`. The `scripts/after-pack.cjs` hook compiles and embeds the two Swift helpers that Electron cannot replace: `Contents/Resources/WoWCopilotHelper` (ScreenCaptureKit + voice enumeration) and `Contents/PlugIns/WoWCopilotVoice.appex` (sandboxed silent TTS extension). They are ad-hoc signed by default; set `WWCP_SIGN_IDENTITY` to a *Developer ID Application* identity when signing, or `WWCP_MAC_ARCHS=arm64` to build Apple silicon only.
 
-Test variables: `WWCP_DATA_DIR` (data folder), `WWCP_WOW_DIR`, `WWCP_PROVIDER`, `WWCP_NO_SHORTCUTS`, `WWCP_LANG` (`en` / `es` / `de`), `WWCP_INSTALL_DIR` (install into a test folder; nothing machine-wide is touched) and `WWCP_UPDATE_API` (a local stand-in for GitHub's latest-release API, for testing updates). `.exe` arguments: `--no-install`, `--no-window`, `--background`.
+Test variables: `WWCP_DATA_DIR` (data folder), `WWCP_WOW_DIR`, `WWCP_PROVIDER`, `WWCP_LANG` (`en` / `es` / `de`), `WWCP_PORT` (local server port override), `WWCP_INSTALL_DIR` (sandboxed install folder; nothing machine-wide is touched), and `WWCP_UPDATE_API` (a local stand-in for GitHub's latest-release API, for testing updates). App arguments: `--background`, `--no-window`, `--no-tray`.
 
 ### Releasing a new version
 
-Installed apps (1.7.0 and later) pick up every new release by themselves (`src/updater.js`), so:
+Installed apps pick up every new release automatically (`src/updater.js`), so:
 
-1. Bump the number in `companion/src/app/controller.js` (`VERSION`) and, if the addon changed, in `addon/WoWCopilot/WoWCopilot.toc`. If Blizzard raised the game's interface number, update `## Interface:` in the toc too, or WoW will treat the addon as out of date.
-2. `npm test` and `npm run build`. The Windows `.exe` can also be built on GitHub's Windows machines: **Actions › Windows build › Run workflow** with the release's tag runs every test on Windows, builds the exe and attaches it to that release (a draft works).
-3. On GitHub, **Releases → Draft a new release**, create the tag **`v` + the exact `VERSION`** (for example `v1.7.0`) and attach `dist/WoWCopilot.exe` with that exact name, and `dist/WoWCopilot-mac.zip` (built on a Mac) with that exact name too: Mac apps update from it. Don't mark it as a pre-release (pre-releases are not offered to players). The README's download link and the in-app updater always use the latest release.
+1. Bump the version in `companion/package.json`, `companion/src/app/controller.js` (`VERSION`), and (if the addon changed) `addon/WoWCopilot/WoWCopilot.toc`. If Blizzard raised the game's interface number, update `## Interface:` in the toc too, or WoW will treat the addon as out of date.
+2. Run `npm test` and `npm run build`. The Windows installer can also be built on GitHub's Windows runners: **Actions › Windows build › Run workflow** with the release tag runs the test suite, builds `dist/WoWCopilot.exe`, runs the end-to-end Windows smoke test (`scripts/smoke-windows.mjs`), and attaches the installer to the release (a draft release works).
+3. On GitHub, **Releases → Draft a new release**, create the tag **`v` + the exact `VERSION`** (for example `v1.14.0`) and attach `dist/WoWCopilot.exe` and `dist/WoWCopilot-mac.zip` (built on a Mac) with those exact filenames. Don't mark it as a pre-release (pre-releases are not offered to players). The README's download links and the in-app updater always use the latest release.
 
-**CurseForge.** Publishing the release on GitHub also uploads the addon to [CurseForge](https://www.curseforge.com/wow/addons/wow-copilot) (`.github/workflows/curseforge.yml`): the zip is made by the app's installer (`npm run curseforge -- zip` builds it locally), tagged with the WoW Forever version in the guide's header, with the release notes as its changelog. It needs the repository secret `CURSEFORGE_TOKEN` (CurseForge › Authors › My API Tokens). **Actions › CurseForge upload › Run workflow** with *dry run* checks the token without uploading.
+**CurseForge.** Publishing a GitHub release also uploads the addon to [CurseForge](https://www.curseforge.com/wow/addons/wow-copilot) (`.github/workflows/curseforge.yml`): the zip is built by the app's installer (`npm run curseforge -- zip` builds it locally), tagged with the WoW Forever version from the guide's header, with the release notes as its changelog. Set the repository secrets `CURSEFORGE_TOKEN` (CurseForge › Authors › My API Tokens) and `CURSEFORGE_PROJECT_ID`. **Actions › CurseForge upload › Run workflow** with *dry run* checks the token and game version without uploading.
 
 ### Contributing
 
-Pull requests are welcome: bug fixes, more game data for the AI, translations, safety improvements. Thanks to [@Zemnexx](https://github.com/Zemnexx) for the security hardening merged in 1.10.1 (protected silent voice, encrypted API keys, signed Codex only, fenced guide). Thanks to [@lammertw](https://github.com/lammertw) for adding Grok (xAI) as an AI option.
+Pull requests are welcome: bug fixes, more game data for the AI, translations, safety improvements. Thanks to [@Zemnexx](https://github.com/Zemnexx) for security hardening (protected silent voice, encrypted API keys, signed Codex only, fenced guide) and [@lammertw](https://github.com/lammertw) for adding Grok (xAI).
 
 ### To do
 
-- **Code signing** for the `.exe` to remove the SmartScreen warning (a code signing certificate or Azure Trusted Signing).
-- **Notarizing** the Mac app (an Apple Developer account: `WWCP_SIGN_IDENTITY` + `WWCP_NOTARY_PROFILE`) to remove the "Open Anyway" step.
+- **Code signing** for the Windows installer to remove the SmartScreen warning (a code signing certificate or Azure Trusted Signing).
+- **Code signing and notarization** for the Mac app (Apple Developer account) to remove the "Open Anyway" step.
 - Ask Blizzard (a support ticket or the official UI & Macro forum) whether this kind of companion app is allowed, and update [Blizzard's rules and your own risk](#blizzards-rules-and-your-own-risk) with the answer.
 
 ---
