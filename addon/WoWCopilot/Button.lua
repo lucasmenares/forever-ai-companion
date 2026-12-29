@@ -4,9 +4,9 @@
 --   Left click: open / close the chats.   Right click: new chat.
 --   Shift + right click: hide it (/ia button brings it back).
 -- Round, like the minimap buttons of other addons: the WoW Copilot icon
--- inside a gold ring, with a small gear on the side. The ring glows on hover,
--- the gear spins and the ring pulses while the answer is on its way, the icon
--- hops when it arrives, and a round badge counts chats with unread answers.
+-- inside a gold ring. The ring glows on hover and pulses while a chat has
+-- unread answers, the small spinner on the side turns while an answer is on
+-- its way, and the icon hops when it arrives.
 local _, ns = ...
 local L = ns.L
 local floor = math.floor
@@ -100,6 +100,14 @@ local function rotate(texture, angle)
   if texture.SetRotation then pcall(texture.SetRotation, texture, angle) end
 end
 
+-- Whether the client actually ships a texture file (a missing SetTexture path
+-- would silently draw nothing).
+local function hasTexture(path)
+  if not GetFileIDFromPath then return true end
+  local ok, id = pcall(GetFileIDFromPath, path)
+  return ok and id ~= nil and id > 0
+end
+
 function Button:Init()
   if self.frame then return end
   local map = _G.Minimap
@@ -135,42 +143,47 @@ function Button:Init()
 
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  -- Activity gear: a small disc on the lower left that spins while the answer
-  -- is on its way.
-  local gadgetFrame = CreateFrame("Frame", nil, b)
-  gadgetFrame:SetSize(16, 16)
-  gadgetFrame:SetPoint("BOTTOMLEFT", -4, -4)
-  gadgetFrame:SetFrameLevel((b:GetFrameLevel() or 20) + 4)
-  local gadgetEdge = gadgetFrame:CreateTexture(nil, "BACKGROUND")
-  gadgetEdge:SetAllPoints()
-  gadgetEdge:SetColorTexture(0.067, 0.067, 0.082, 1)
-  round(gadgetFrame, gadgetEdge)
-  local gadget = gadgetFrame:CreateTexture(nil, "ARTWORK")
-  gadget:SetPoint("TOPLEFT", 1.5, -1.5)
-  gadget:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
-  gadget:SetTexture("Interface\\Icons\\INV_Misc_Gear_02")
-  if gadget.SetTexCoord then gadget:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
-  round(gadgetFrame, gadget)
-
-  -- Unread badge: small blue disc with the count.
-  local badge = CreateFrame("Frame", nil, b)
-  badge:SetSize(17, 17)
-  badge:SetPoint("TOPRIGHT", 5, 5)
-  badge:SetFrameLevel((b:GetFrameLevel() or 20) + 5)
-  local badgeEdge = badge:CreateTexture(nil, "BACKGROUND")
-  badgeEdge:SetAllPoints()
-  badgeEdge:SetColorTexture(0.067, 0.067, 0.082, 1)
-  round(badge, badgeEdge)
-  local badgeBg = badge:CreateTexture(nil, "BORDER")
-  badgeBg:SetPoint("TOPLEFT", 2, -2)
-  badgeBg:SetPoint("BOTTOMRIGHT", -2, 2)
-  local bc = ns.UI.COLORS.badge
-  badgeBg:SetColorTexture(bc[1], bc[2], bc[3], bc[4] or 1)
-  self.badgeBg = badgeBg
-  round(badge, badgeBg)
-  local badgeText = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  badgeText:SetPoint("CENTER", 0, 0)
-  badge:Hide()
+  -- Waiting spinner: the game's own wait spinner, gold, on a small disc on
+  -- the lower left, shown (and turning) only while the answer is on its way.
+  local spinnerFrame = CreateFrame("Frame", nil, b)
+  spinnerFrame:SetSize(19, 19)
+  spinnerFrame:SetPoint("BOTTOMLEFT", -5.5, -5.5)
+  spinnerFrame:SetFrameLevel((b:GetFrameLevel() or 20) + 4)
+  -- The disc sits inside the ring's outer edge so no dark rim shows around
+  -- the gold; it is only visible through the ring's hole.
+  local spinnerEdge = spinnerFrame:CreateTexture(nil, "BACKGROUND")
+  spinnerEdge:SetPoint("TOPLEFT", 2, -2)
+  spinnerEdge:SetPoint("BOTTOMRIGHT", -2, 2)
+  spinnerEdge:SetColorTexture(0.067, 0.067, 0.082, 1)
+  round(spinnerFrame, spinnerEdge)
+  local spinner = spinnerFrame:CreateTexture(nil, "ARTWORK")
+  spinner:SetPoint("TOPLEFT", 1, -1)
+  spinner:SetPoint("BOTTOMRIGHT", -1, 1)
+  local spark
+  if hasTexture("Interface\\COMMON\\StreamCircle") then
+    -- The game's own loading spinner art (LoadingSpinnerTemplate), tinted with
+    -- Blizzard's gold. The art takes only the middle half of its canvas, so
+    -- crop to it (measured x17-46, y15-46 of 64) to fill the disc.
+    spinner:SetTexture("Interface\\COMMON\\StreamCircle")
+    spinner:SetTexCoord(0.25, 0.75, 0.22, 0.75)
+    spinner:SetVertexColor(1, 0.82, 0)
+    if hasTexture("Interface\\COMMON\\StreamSpark") then
+      -- Full spark canvas (its dot sits on the ring at 12 o'clock), sized so
+      -- one canvas pixel of either texture covers the same screen distance.
+      spark = spinnerFrame:CreateTexture(nil, "OVERLAY")
+      spark:SetSize(36, 34)
+      spark:ClearAllPoints()
+      spark:SetPoint("CENTER", spinner, "CENTER", 0, 0.8)
+      spark:SetTexture("Interface\\COMMON\\StreamSpark")
+      spark:SetBlendMode("ADD")
+      round(spinnerFrame, spark)
+    end
+  else
+    spinner:SetTexture("Interface\\Icons\\INV_Misc_Gear_02")
+    if spinner.SetTexCoord then spinner:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+  end
+  round(spinnerFrame, spinner)
+  spinnerFrame:Hide()
 
   -- Dragging slides it around the minimap (OnUpdate follows the mouse).
   b:SetScript("OnDragStart", function(self)
@@ -229,12 +242,13 @@ function Button:Init()
     if GameTooltip then GameTooltip:Hide() end
   end)
 
-  -- Animations: ring glow on hover; while thinking the gadget spins and the
-  -- ring pulses; the portrait hops when an answer arrives.
+  -- Animations: ring glow on hover; the ring pulses while chats hold unread
+  -- answers; the spinner turns while an answer is on its way; the portrait
+  -- hops when it arrives.
   local t, angle, ringAtRest = 0, 0, false
   b:SetScript("OnUpdate", function(self, elapsed)
-    -- The angle term keeps one final frame alive to park the ring and gadget.
-    if not (Button.thinking or Button.hopUntil or self.moving or angle ~= 0) then
+    -- The angle term keeps one final frame alive to park the ring and spinner.
+    if not (Button.thinking or Button.pulse or Button.hopUntil or self.moving or angle ~= 0) then
       if not ringAtRest then setRing(ring, 1); ringAtRest = true end
       return
     end
@@ -242,14 +256,20 @@ function Button:Init()
     elapsed = elapsed or 0
     t = t + elapsed
     if self.moving then place(self, cursorAngle()) end
-    if Button.thinking then
+    if Button.pulse then
       local wave = math.abs(math.sin(t * 2.2))
       setRing(ring, 0.5 + 0.5 * wave)
-      angle = (angle - elapsed * 3) % (2 * math.pi)
-      rotate(gadget, angle)
     else
       setRing(ring, 1)
-      if angle ~= 0 then angle = 0; rotate(gadget, 0) end
+    end
+    if Button.thinking then
+      angle = (angle - elapsed * 3) % (2 * math.pi)
+      rotate(spinner, angle)
+      if spark then rotate(spark, angle) end
+    elseif angle ~= 0 then
+      angle = 0
+      rotate(spinner, 0)
+      if spark then rotate(spark, 0) end
     end
     if Button.hopUntil then
       local left = Button.hopUntil - GetTime()
@@ -264,12 +284,13 @@ function Button:Init()
   end)
 
   b.hovered, b.dragging, b.moving = false, false, false
-  self.frame, self.icon, self.ring, self.gadget = b, icon, ring, gadget
-  self.badge, self.badgeText = badge, badgeText
+  self.frame, self.icon, self.ring, self.spinner = b, icon, ring, spinner
+  self.spinnerFrame = spinnerFrame
   place(b)
   b:SetShown(settings().shown ~= false)
   self:Update()
-  -- Badge changes call Update themselves; this ticker mops up what they miss.
+  -- Unread/pending changes call Update themselves; this ticker mops up what
+  -- they miss.
   C_Timer.NewTicker(5, function() Button:Update() end)
 end
 
@@ -287,12 +308,8 @@ function Button:Update()
   if not self.frame then return end
   local unread, pending = self:Counts()
   self.thinking = pending > 0
-  if unread > 0 then
-    self.badgeText:SetText(unread > 9 and "9+" or tostring(unread))
-    self.badge:Show()
-  else
-    self.badge:Hide()
-  end
+  self.pulse = unread > 0
+  if self.spinnerFrame then self.spinnerFrame:SetShown(self.thinking) end
 end
 
 -- A short hop when an answer arrives.

@@ -497,6 +497,7 @@ function Core:Ask(question, extra, chatId, again, opts)
   end
 
   ns.UI:Refresh()
+  if ns.Button then ns.Button:Update() end
   status(L.PREPARING)
   self.working = true
 
