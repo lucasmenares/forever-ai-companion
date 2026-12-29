@@ -135,7 +135,7 @@ export async function handleRequest(req, {
   const ch = req.context?.character || {};
   const who = `${ch.name ?? '?'} (${ch.class ?? '?'} ${ch.level ?? '?'})` +
     (req.chat?.title ? ` · chat «${req.chat.title}»` : '');
-  log(`Question from ${who}${req.assistant ? ` for ${req.assistant}` : ''}: ${req.question}`);
+  log(`Question from ${who}: ${req.question}`);
   if (req.context && typeof req.context === 'object') {
     log(`Sections sent: ${sentNow.filter((k) => k !== 'diagnostics').join(', ') || '(none)'}` +
       ` · unchanged: ${Object.keys(req.same || {}).join(', ') || '(none)'}`);
@@ -215,7 +215,6 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
   const paths = wowPaths(wowDir);
   fs.mkdirSync(paths.screenshots, { recursive: true });
   const state = shared ?? loadState();
-  // The personality depends on the assistant the player picked (req.assistant).
   const knowledge = loadKnowledge();
   const system = (req, { dataPlane = null, forceNoSearch = false } = {}) => {
     const client = req.context?.client || null;
@@ -226,7 +225,7 @@ export function startWatcher({ cfg, wowDir, log = () => {}, onEvent = () => {}, 
     const topics = guides?.topics?.();
     const useTools = Boolean(dataPlane && !dataPlane.lookupOnly) || (!req.probeStart && !req.probe && supportsContextTools(cfg) && dataPlane === undefined);
     const hasWikiTools = !forceNoSearch && Boolean(dataPlane?.hasWikiTools);
-    return buildSystem(knowledge, req.assistant, {
+    return buildSystem(knowledge, {
       canSearch: forceNoSearch ? false : canSearch(cfg), hasWikiTools, client, lang: req.lang,
       question: req.question, context: req.context, proactive: req.proactive, ...(guide ? { guide } : {}), ...(topics ? { topics } : {}),
       // Same gate handleRequest applies: with the tools on, the question's JSON

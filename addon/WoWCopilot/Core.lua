@@ -453,12 +453,6 @@ function Core:Ask(question, extra, chatId, again, opts)
     if not silent then ns.UI:SetStatus(msg) end
   end
 
-  -- Asking before choosing an assistant: keep the one of the character's faction.
-  if not silent then
-    if not ns.Personas:Chosen() then ns.Personas:Set(ns.Personas:Suggested().id) end
-    ns.UI.choosing = false
-  end
-
   -- The question belongs to the open chat (or to the given one, for resends).
   -- A tip only goes by the invisible voice, never the strip on screen.
   if silent and not ns.Voice:Available() then return end
@@ -482,7 +476,6 @@ function Core:Ask(question, extra, chatId, again, opts)
     sig = sig,
     resetSignals = resetSignals,
     charKey = (UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "?"),
-    assistant = ns.Personas:Current().id,
     lang = L.code,                  -- the app writes its error messages in this language
     history = silent and {} or self:RecentTurns(chatData, HISTORY_TURNS_SENT),
     seen = { count = seenCount, last = seenLast },
@@ -544,14 +537,14 @@ function Core:Ask(question, extra, chatId, again, opts)
     if err == "voice" then
       entry.viaVoice = true
       Core.working = false
-      status(string.format(L.SENT_TO, ns.Personas:Current().name))
+      status(L.SENT)
       ns.Live:OnSent()
       return
     end
     status(string.format(L.SENDING, ns.Uplink.last.bytes / 1024))
     ns.Uplink:Reveal(function()
       Core.working = false
-      status(string.format(L.SENT_TO, ns.Personas:Current().name))
+      status(L.SENT)
       ns.Live:OnSent()
     end)
   end)
@@ -809,7 +802,6 @@ local COMMANDS = {
   ["test-voice"] = "voice", ["probar-voz"] = "voice",
   button = "button", boton = "button", ["botón"] = "button",
   sound = "sound", sonido = "sound",
-  assistant = "assistant", asistente = "assistant",
   proactive = "proactive", proactivo = "proactive",
   macros = "macros",
   show = "show", mostrar = "show",
@@ -851,11 +843,6 @@ SlashCmdList.WOWCOPILOT = function(msg)
     ns.Chats:New()
     ns.UI:Show()
     ns.UI:Refresh()
-  elseif cmd == "assistant" and rest == "" then
-    ns.UI:ShowChooser()
-  elseif cmd == "assistant" and (rest == "fizzi" or rest == "rizzik" or rest == "byte") then
-    ns.Personas:Set(rest)
-    chat(string.format(L.NOW_YOUR_ASSISTANT, ns.Personas:Current().name))
   elseif cmd == "proactive" and (rest == "" or rest == "on" or rest == "off") then
     chat(ns.Proactive:Command(rest))
   elseif cmd == "macros" and rest == "" then

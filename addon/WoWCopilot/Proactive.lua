@@ -296,7 +296,7 @@ function Proactive:Quiet()
   -- Tips only go by the invisible voice: the strip would flash on screen
   -- while the player is playing (they wait in the queue until it is back).
   if not (ns.Voice and ns.Voice:Available()) then return false end
-  return ns.Personas:Chosen() and true or false
+  return true
 end
 
 -- Whether the app is open and ready, from a few checks in a row (the app's

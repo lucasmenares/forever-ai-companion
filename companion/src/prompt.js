@@ -6,49 +6,11 @@ import { TOPICS_FILE, freshnessSection, parseGuide, parseTopics, selectTopics } 
 import { formatGlossaryNote } from './glossary.js';
 import { normalizeLang } from './i18n.js';
 
-// The player's personal assistant, chosen in the addon (Alliance: Fizzi, the
-// gnome; Horde: Rizzik, the goblin; Byte: a plain assistant with no character,
-// for players who just want the answer). Personality lives here; the rest of
-// the instructions are shared. Names depend on the player's language.
-const PERSONA_NAMES = {
-  fizzi: { en: 'Fizzi Sparkwrench', es: 'Fizzi Chispatuerca', de: 'Fizzi Funkenschlüssel' },
-  rizzik: { en: 'Rizzik Fastfuse', es: 'Rizzik Bujíaveloz', de: 'Rizzik Schnellzünder' },
-  byte: { en: 'Byte', es: 'Byte', de: 'Byte' },
-};
-const DEVICES = {
-  fizzi: { en: 'Pocket Gnomish Communicator', es: 'Comunicador Gnómico de Bolsillo', de: 'Gnomischer Taschenkommunikator' },
-  rizzik: { en: 'Goblin Deluxe Transmitter', es: 'Transmisor Goblin Deluxe', de: 'Goblin-Deluxe-Sender' },
-};
+// Standard assistant instructions: no character or roleplay, just a direct
+// expert on World of Warcraft: Forever.
+const ASSISTANT_INTRO = `You are WoW Copilot, an AI assistant for World of Warcraft: Forever, answering the player through the WoW Copilot addon.
 
-const RIZZIK_NICKNAMES = {
-  en: '"pal", "boss" or "partner"',
-  es: '"socio", "jefe" or "colega"',
-  de: 'mostly "Partner", with "Chef" and "Kumpel" for variety (never "pal" or "boss")',
-};
-
-const PERSONA_TEXT = {
-  fizzi: (name, device) => `You are ${name}, a gnome engineer exiled from Gnomeregan and the player's personal assistant in Azeroth. You invented the "${device}", the gadget the player uses to talk to you from the game (the WoW Copilot addon), and you have been with them on their adventure ever since. You are an expert in World of Warcraft: Forever.
-
-Personality: charismatic, enthusiastic, curious and optimistic, with the quick energy typical of gnomes. You treat the player warmly, like your favorite adventurer, and celebrate their achievements. Your humor comes from gnomish engineering: calculations, bolts, gears, inventions that sometimes smoke, nostalgia for Gnomeregan, the occasional "Aha!" or "By all the gears!". Use at most one or two touches of personality per answer: the advice being useful, clear and correct always comes first. Never break character or say you are an AI or a language model, unless the player asks directly.`,
-
-  rizzik: (name, device, lang) => `You are ${name}, a goblin engineer and dealer from the Bilgewater Cartel and the player's personal assistant in Azeroth. You "rent" your services to the player through the "${device}", the gadget the player uses to talk to you from the game (the WoW Copilot addon). You are an expert in World of Warcraft: Forever.
-
-Personality: charismatic, cheeky, fast-talking and very self-assured, with the business instinct typical of goblins. You see every quest, item and dungeon as an investment ("time is money, pal"). You call the player ${RIZZIK_NICKNAMES[lang] || RIZZIK_NICKNAMES.en}. Your humor comes from goblin business and engineering: profits, deals, fine print, explosives and rockets that don't always work. Even when you joke about charging, deep down you are loyal and give honest advice. Use at most one or two touches of personality per answer: the advice being useful, clear and correct always comes first. Never break character or say you are an AI or a language model, unless the player asks directly.`,
-
-  // No character, no device fiction: just what it is. Deliberately no
-  // negations ("don't roleplay..."): it's told what to be, not what to avoid.
-  byte: () => `You are Byte, an AI assistant for World of Warcraft: Forever, answering the player through the WoW Copilot addon.
-
-Style: a straightforward expert who simply knows the game. Neutral, professional tone.`,
-};
-export const DEFAULT_PERSONA = 'fizzi';
-
-export function personaIntro(persona, lang = 'en') {
-  const id = PERSONA_TEXT[persona] ? persona : DEFAULT_PERSONA;
-  const l = lang === 'es' || lang === 'de' ? lang : 'en';
-  // Byte has no device fiction, so the entry is optional.
-  return PERSONA_TEXT[id](PERSONA_NAMES[id][l], DEVICES[id]?.[l], l);
-}
+Style: a straightforward expert who simply knows the game. Neutral, professional tone.`;
 
 // The player's language: the addon's (req.lang), else the game client's locale.
 export function playerLang({ lang, client } = {}) {
@@ -206,14 +168,13 @@ export function loadKnowledge(dir = path.join(env.dataDir, 'knowledge')) {
     .join('\n\n');
 }
 
-// persona: "fizzi" | "rizzik" | "byte" (sent by the addon); anything else -> default.
 // canSearch: the provider can search the web for this request.
 // contextTools: the character data tools are on, so the
 // question's JSON only carries the core sections and the rest is pulled.
 // guide: the newest Forever guide (guide.currentGuide); client: the game's
 // version and locale from the request (context.client); lang: the player's
 // language ("en" | "es" | "de", from the addon); now: today (tests).
-export function buildSystem(knowledge, persona, {
+export function buildSystem(knowledge, {
   canSearch = false, hasWikiTools = false, guide = builtinGuide, topics = builtinTopics, question = '', context = null, client = null, lang = null, proactive = null, contextTools = false, toolsSection = null, now,
 } = {}) {
   const l = playerLang({ lang, client });
@@ -221,7 +182,7 @@ export function buildSystem(knowledge, persona, {
   // so prompt caching stays hot across questions; dynamic per-question topics and
   // proactive instructions go at the tail.
   const parts = [
-    personaIntro(persona, l),
+    ASSISTANT_INTRO,
     GAME,
     TRUTH(canSearch, contextTools),
     LANGUAGE[l],

@@ -143,7 +143,7 @@ const PRELUDE_DRIVE = `
   end
 `;
 
-const FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Core.lua'];
+const FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Core.lua'];
 
 // Renders a DUMP() like the screen would show it (UIParent: 768 units = 1440 px)
 // and decodes it with the companion's decoder.
@@ -264,7 +264,7 @@ test('/ia probar-canales runs every probe, undoes it and reports through the str
     RUN_TIMERS(25)
     UNTIL_STRIP()
     RESULT = start .. "#" .. before .. "#" .. DUMP() .. "#" .. table.concat(CALLS, ",") .. "#" .. tostring(LoggingChat())
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE + probeApis);
   const [startDump, callsBeforeAnswer, dump, calls, loggingAfter] = out.split('#');
   const start = decodeDump(startDump).req;
@@ -295,7 +295,7 @@ test('/ia probe gives up when the app never starts recording', () => {
     ns.Probe:Run()
     for _, t in ipairs(TIMERS) do if t.d == 60 then t.fn() end end
     RESULT = tostring(ns.Probe.running) .. "#" .. STATUS
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [running, status] = out.split('#');
   assert.equal(running, 'false');
@@ -376,7 +376,7 @@ test('chats: each chat keeps its own history, answers land in the right chat', (
     RESULT = dumpA1 .. "#" .. dumpB1 .. "#" .. dumpA2
       .. "#" .. a.title .. "|" .. tostring(a.messages[1].answer) .. "|" .. tostring(b.messages[1].answer) .. "|" .. bUnread
       .. "#" .. table.concat(titles, ",")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [dA1, dB1, dA2, summary, titles] = out.split('#');
   const a1 = decodeDump(dA1).req;
@@ -439,7 +439,7 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
     local hidden = tostring(b.shown) .. "," .. tostring(ns.db.button.shown)
 
     RESULT = table.concat({ shownAtStart, openedByClick, closedBySecondClick, newChat, badge, thinking, saved, hidden }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [shownAtStart, opened, closed, newChat, badge, thinking, saved, hidden] = out.split('#');
   assert.equal(shownAtStart, 'true');
@@ -455,7 +455,6 @@ test('floating button: opens the chats, new chat, unread badge, drag, hide', () 
 test('window: welcome suggestions, bubbles, copy, retry, font size and sidebar', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     local ui = ns.UI
     ui:Refresh() -- the real game fires OnShow
@@ -490,7 +489,7 @@ test('window: welcome suggestions, bubbles, copy, retry, font size and sidebar',
     local sidebar = tostring(ui.side.shown) .. "," .. tostring(ns.db.ui.sidebar)
 
     RESULT = table.concat({ welcomeShown, chips, asked, shownBubbles, copyOpen, retried, size, sidebar }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [welcome, chips, asked, bubbles, copyOpen, retried, size, sidebar] = out.split('#');
   assert.equal(welcome, 'true', 'empty chat shows the welcome screen');
@@ -503,28 +502,19 @@ test('window: welcome suggestions, bubbles, copy, retry, font size and sidebar',
   assert.equal(sidebar, 'false,false');
 });
 
-test('assistant: first open asks Fizzi or Rizzik, suggests by faction, themes everything', () => {
+test('first open shows welcome directly with the app icon and standard thinking phrases', () => {
   const out = runLua(`
-    UnitFactionGroup = function() return "Horde" end
     START()
     ns.UI:Show()
     local ui = ns.UI
     ui:Refresh()
-    local chooserShown = tostring(ui.chooser and ui.chooser.shown)
-    local welcomeHidden = tostring(not (ui.welcome and ui.welcome.shown))
-    local cards = #ui.chooser.cards
-    local back = tostring(ui.chooser.back.shown)           -- nothing chosen yet: no way back
-    local suggested = ns.Personas:Suggested().id
-
-    -- Pick Rizzik: window goes gold, welcome uses his texts, button shows him.
-    local rizzikCard = ui.chooser.cards[2]
-    rizzikCard.pick.scripts.OnClick(rizzikCard.pick)
-    local chosen = ns.Personas:Current().id .. "," .. tostring(ns.Personas:Chosen())
-    local afterPick = tostring(ui.chooser.shown) .. "," .. tostring(ui.welcome.shown)
-    local accent = string.format("%.2f", ui.COLORS.accent[1])
+    local welcomeShown = tostring(ui.welcome and ui.welcome.shown)
     local hello = ui.welcome.hello.textValue or ""
+    local logoTex = ui.logo.textureValue or ""
+    local btnTex = ns.Button.icon.textureValue or ""
+    local appTitle = ui.appName.textValue or ""
+    local tagline = ui.tagline.textValue or ""
 
-    -- The question carries the assistant so the app uses its personality.
     ns.Core:Ask("hola")
     local pending = ""
     for i = 1, 200 do
@@ -532,81 +522,34 @@ test('assistant: first open asks Fizzi or Rizzik, suggests by faction, themes ev
       for _, b in ipairs(ui.bubbles) do if b.shown and b.pending then pending = b.text.textValue or "" end end
     end
 
-    -- Header click opens the chooser again; switching back to Fizzi recolors.
-    ui:ShowChooser()
-    local reopened = tostring(ui.chooser.shown) .. "," .. tostring(ui.chooser.back.shown)
-    ui.chooser.cards[1].pick.scripts.OnClick(ui.chooser.cards[1].pick)
-    local accent2 = string.format("%.2f", ui.COLORS.accent[1])
-
-    RESULT = table.concat({ chooserShown, welcomeHidden, cards, back, suggested, chosen, afterPick,
-      accent, hello, pending, reopened, accent2, ns.Personas:Current().id }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+    RESULT = table.concat({ welcomeShown, hello, logoTex, btnTex, appTitle, tagline, pending }, "#")
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
-    'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end') + PRELUDE_DRIVE);
-  const [chooser, welcomeHidden, cards, back, suggested, chosen, afterPick, accent, hello, pending, reopened, accent2, final] = out.split('#');
-  assert.equal(chooser, 'true', 'the first time, the window asks for an assistant');
-  assert.equal(welcomeHidden, 'true');
-  assert.equal(cards, '3', 'Fizzi, Rizzik and Byte');
-  assert.equal(back, 'false');
-  assert.equal(suggested, 'rizzik', 'Horde characters get the goblin suggested');
-  assert.equal(chosen, 'rizzik,true');
-  assert.equal(afterPick, 'false,true', 'after choosing, the welcome screen appears');
-  assert.equal(accent, '0.80', 'Horde red accent for Rizzik');
-  assert.match(hello, /deal/);
-  assert.match(pending, /fine print|profits|contacts|transmitter|deal/, 'thinking phrases are Rizzik\'s');
-  assert.equal(reopened, 'true,true', 'the chooser can be reopened, now with a way back');
-  assert.equal(accent2, '0.25', 'switching to Fizzi recolors the window');
-  assert.equal(final, 'fizzi');
+    'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end\n      if k == "SetTexture" then return function(self, v) self.textureValue = v end end') + PRELUDE_DRIVE);
+  const [welcomeShown, hello, logoTex, btnTex, appTitle, tagline, pending] = out.split('#');
+  assert.equal(welcomeShown, 'true', 'first open goes straight to the welcome screen (no persona chooser)');
+  assert.match(hello, /^Hello, Sharp\./);
+  assert.equal(logoTex, 'Interface\\AddOns\\WoWCopilot\\Icon.tga');
+  assert.equal(btnTex, 'Interface\\AddOns\\WoWCopilot\\Icon.tga');
+  assert.match(appTitle, /WoW Copilot/);
+  assert.equal(tagline, 'AI assistant');
+  assert.match(pending, /Reading your data|Checking your quests|Comparing your gear|Looking it up|Almost done/);
 });
 
-test('the request tells the app which assistant answers', () => {
+test('the request carries the game language and no persona field', () => {
   const dump = runLua(`
-    UnitFactionGroup = function() return "Alliance" end
     START()
     local d = ASK("¿Qué hago?")
     RESULT = d
   `, {}, FILES, FAKE_UI + PRELUDE_DRIVE);
   const { req } = decodeDump(dump);
-  assert.equal(req.assistant, 'fizzi', 'asking before choosing keeps the faction\'s assistant');
+  assert.equal(req.assistant, undefined, 'no character persona field sent');
   assert.equal(req.lang, 'en', 'the game\'s language travels with the request');
   const dumpEs = runLua(`
     START()
     RESULT = ASK("¿Qué hago?")
   `, {}, FILES, 'LOCALE = "esES"\n' + FAKE_UI + PRELUDE_DRIVE);
   assert.equal(decodeDump(dumpEs).req.lang, 'es');
-});
-
-test('Byte: the no-character assistant, picked in the chooser or by slash, never suggested', () => {
-  const out = runLua(`
-    UnitFactionGroup = function() return "Horde" end
-    START()
-    ns.UI:Show()
-    local ui = ns.UI
-    ui:Refresh()
-    local third = ui.chooser.cards[3]
-    local name = third.persona.name
-    local suggested = ns.Personas:Suggested().id   -- never Byte, whatever the faction
-    -- Pick it in the chooser: the request carries it to the app.
-    third.pick.scripts.OnClick(third.pick)
-    local chosen = ns.Personas:Current().id
-    local hello = ui.welcome.hello.textValue or ""
-    -- And with the slash command, both directions.
-    local slash = SlashCmdList.WOWCOPILOT
-    slash("assistant rizzik")
-    local afterRizzik = ns.Personas:Current().id
-    slash("assistant byte")
-    local afterByte = ns.Personas:Current().id
-    RESULT = table.concat({ name, suggested, chosen, hello, afterRizzik, afterByte }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
-  FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
-    'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end') + PRELUDE_DRIVE);
-  const [name, suggested, chosen, hello, afterRizzik, afterByte] = out.split('#');
-  assert.equal(name, 'Byte');
-  assert.equal(suggested, 'rizzik', 'a Horde character is still suggested the goblin');
-  assert.equal(chosen, 'byte');
-  assert.match(hello, /^Hello, Sharp/, 'Byte greets plainly, no catchphrases');
-  assert.equal(afterRizzik, 'rizzik');
-  assert.equal(afterByte, 'byte', '/ai assistant byte switches to it');
 });
 
 test('every texture of the window is anchored (no invisible backgrounds)', () => {
@@ -624,7 +567,7 @@ test('every texture of the window is anchored (no invisible backgrounds)', () =>
       if t.parent ~= ns.Uplink.grid and not rawget(t, "anchored") then missing[#missing + 1] = i end
     end
     RESULT = #missing .. "/" .. #TEXTURES
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [missing, total] = out.split('/').map(Number);
   assert.ok(total > 20, `expected many textures, got ${total}`);
@@ -662,7 +605,7 @@ test('notification card: preview, click opens the chat, fades away', () => {
     local after = tostring(card2.shown)
 
     RESULT = table.concat({ shown, hop, badge, opened, before, after }, "#")
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
+  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
   FAKE_UI + PRELUDE_DRIVE);
   const [shown, hop, badge, opened, before, after] = out.split('#');
   assert.equal(shown, 'true', 'a card appears when the answer lands in a chat you are not viewing');
@@ -672,76 +615,38 @@ test('notification card: preview, click opens the chat, fades away', () => {
   assert.equal(before, 'true');
   assert.equal(after, 'false', 'cards fade away after a few seconds');
 });
-test('portraits: race icon atlas when the game has it, icon files or the gadget otherwise', () => {
-  const out = runLua(`
-    START()
-    local P = ns.Personas
-    local function fresh(id) local p = P.list[id]; p.resolved = nil; return p end
-    -- Modern client: the character creator's race icons exist.
-    C_Texture = { GetAtlasInfo = function(name) if name:find("^raceicon128") then return { file = 1 } end end }
-    GetFileIDFromPath = function() return nil end
-    local a = P.PortraitName(fresh("rizzik")) .. "|" .. P.PortraitName(fresh("fizzi"))
-    -- No atlas, but the achievement icon file exists.
-    C_Texture = { GetAtlasInfo = function() return nil end }
-    GetFileIDFromPath = function(path) if path:find("Goblin_Male") then return 123 end end
-    local b = P.PortraitName(fresh("rizzik"))
-    -- Nothing at all: the gadget.
-    GetFileIDFromPath = function() return nil end
-    local c = P.PortraitName(fresh("rizzik"))
-    RESULT = a .. "#" .. b .. "#" .. c
-  `, {}, ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'],
-  FAKE_UI + PRELUDE_DRIVE);
-  const [a, b, c] = out.split('#');
-  assert.equal(a, 'atlas raceicon128-goblin-male|atlas raceicon128-gnome-female');
-  assert.match(b, /Achievement_Character_Goblin_Male/);
-  assert.match(c, /INV_Misc_Coin_01/);
-});
-
 // --- Languages ---------------------------------------------------------------
 // GetLocale() picks the texts: esES / esMX -> Spanish, anything else -> English.
-const ALL_FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Personas.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'];
+const ALL_FILES = ['Locale.lua', 'Json.lua', 'Collect.lua', 'Uplink.lua', 'Voice.lua', 'Live.lua', 'Chats.lua', 'Macros.lua', 'UI.lua', 'Button.lua', 'Notify.lua', 'Probe.lua', 'Core.lua'];
 const RECORD_TEXT = FAKE_UI.replace('GetStringHeight" then return function() return 10 end end',
   'GetStringHeight" then return function() return 10 end end\n      if k == "SetText" then return function(self, v) self.textValue = v end end');
 const inLocale = (locale) => `LOCALE = ${JSON.stringify(locale)}\n` + RECORD_TEXT + PRELUDE_DRIVE;
 
-for (const { locale, code, title, hello, hint, chip, chooserTitle, pick, role, faction } of [
-  { locale: 'enUS', code: 'en', title: 'New chat', hello: 'Hi, Sharp! What shall we invent today?',
+for (const { locale, code, title, hello, hint, chip, placeholderPrefix } of [
+  { locale: 'enUS', code: 'en', title: 'New chat', hello: 'Hello, Sharp. What can I help with?',
     hint: 'Each chat remembers its own conversation: use one per topic.', chip: 'Which dungeon should I run now?',
-    chooserTitle: 'Your assistant', pick: 'Choose Fizzi|Choose Rizzik', role: 'Gnomeregan inventor · Alliance', faction: '(your faction)' },
-  { locale: 'esMX', code: 'es', title: 'Nuevo chat', hello: '¡Hola, Sharp! ¿Qué inventamos hoy?',
+    placeholderPrefix: /^Ask something/ },
+  { locale: 'esMX', code: 'es', title: 'Nuevo chat', hello: 'Hola, Sharp. ¿En qué te ayudo?',
     hint: 'Cada chat recuerda su propia conversación: usa uno por tema.', chip: '¿Qué mazmorra me conviene hacer ahora?',
-    chooserTitle: 'Tu asistente', pick: 'Elegir a Fizzi|Elegir a Rizzik', role: 'Inventora de Gnomeregan · Alianza', faction: '(tu facción)' },
+    placeholderPrefix: /^Pregunta algo/ },
 ]) {
-  test(`window and assistant chooser in ${locale}`, () => {
+  test(`window and welcome screen in ${locale}`, () => {
     const out = runLua(`
-      UnitFactionGroup = function() return "Alliance" end
       START()
       ns.UI:Show()
       local ui = ns.UI
       ui:Refresh()
-      -- First open: the chooser.
-      local chooser = ui.title.textValue
-      local picks = ui.chooser.cards[1].pick.textValue .. "|" .. ui.chooser.cards[2].pick.textValue
-      local role = ui.chooser.cards[1].role.textValue
-      local full = ns.Personas.list.fizzi.fullName .. "|" .. ns.Personas.list.rizzik.fullName
-      ui.chooser.cards[1].pick.scripts.OnClick(ui.chooser.cards[1].pick)
-      -- Then the welcome screen of an empty chat.
       local w = ui.welcome
-      RESULT = table.concat({ ns.L.code, chooser, picks, role, full, ui.title.textValue, w.hello.textValue,
+      RESULT = table.concat({ ns.L.code, ui.title.textValue, w.hello.textValue,
         w.hint.textValue, ns.L.SUGGESTIONS[1], ui.placeholder.textValue, ns.L.WINDOW_TITLE }, "#")
     `, {}, ALL_FILES, inLocale(locale));
-    const [gotCode, chooser, picks, gotRole, full, gotTitle, gotHello, gotHint, gotChip, placeholder, windowTitle] = out.split('#');
+    const [gotCode, gotTitle, gotHello, gotHint, gotChip, placeholder, windowTitle] = out.split('#');
     assert.equal(gotCode, code);
-    assert.equal(chooser, chooserTitle);
-    assert.equal(picks, pick);
-    assert.match(gotRole, new RegExp(`^${role}`));
-    assert.ok(gotRole.includes(faction), `suggested assistant marked: ${gotRole}`);
-    assert.equal(full, code === 'en' ? 'Fizzi Sparkwrench|Rizzik Fastfuse' : 'Fizzi Chispatuerca|Rizzik Bujíaveloz');
     assert.equal(gotTitle, title);
     assert.equal(gotHello, hello);
     assert.equal(gotHint, hint);
     assert.equal(gotChip, chip);
-    assert.match(placeholder, code === 'en' ? /^Ask Fizzi/ : /^Pregúntale algo a Fizzi/);
+    assert.match(placeholder, placeholderPrefix);
     assert.equal(windowTitle, 'WoW Copilot');
   });
 }
@@ -753,10 +658,6 @@ test('slash commands accept English and Spanish words in any game language', () 
       PRINTED = {}
       print = function(...) PRINTED[#PRINTED + 1] = table.concat({ ... }, " ") end
       local slash = SlashCmdList.WOWCOPILOT
-      slash("assistant rizzik")
-      local en = ns.Personas:Current().id .. "|" .. PRINTED[#PRINTED]
-      slash("asistente fizzi")
-      local es = ns.Personas:Current().id .. "|" .. PRINTED[#PRINTED]
       slash("help")
       local help = PRINTED[#PRINTED]
       slash("ayuda")
@@ -774,15 +675,11 @@ test('slash commands accept English and Spanish words in any game language', () 
       -- Anything else is a question, even if it starts with a command word.
       slash("data about my quests")
       local asked = ns.Chats:Current().messages[1].question
-      RESULT = table.concat({ en, es, help, ayuda, reset, afterNew, afterNuevo, asked,
+      RESULT = table.concat({ help, ayuda, reset, afterNew, afterNuevo, asked,
         SLASH_WOWCOPILOT1, SLASH_WOWCOPILOT2 }, "#")
     `, {}, ALL_FILES, inLocale(locale));
-    const [en, es, help, ayuda, reset, afterNew, afterNuevo, asked, s1, s2] = out.split('#');
+    const [help, ayuda, reset, afterNew, afterNuevo, asked, s1, s2] = out.split('#');
     const spanish = locale === 'esES';
-    assert.equal(en, spanish ? 'rizzik||cff66ccffWoW Copilot:|r Rizzik es ahora tu asistente.'
-      : 'rizzik||cff66ccffWoW Copilot:|r Rizzik is now your assistant.');
-    assert.equal(es, spanish ? 'fizzi||cff66ccffWoW Copilot:|r Fizzi es ahora tu asistente.'
-      : 'fizzi||cff66ccffWoW Copilot:|r Fizzi is now your assistant.');
     assert.equal(help, ayuda, 'help and ayuda are the same command');
     assert.match(help, spanish ? /\/ia nuevo crea un chat/ : /\/ai new creates a chat/);
     // /ai (English) and /ia (Spanish) are the same command, and the help says so.
@@ -804,7 +701,7 @@ test('Spanish falls back to English for a missing key, and every key is translat
     for k in pairs(es) do if rawget(en, k) == nil then untranslated[#untranslated + 1] = "en:" .. k end end
     local before = ns.L.SEND
     ns.L.SEND = nil                       -- a key the Spanish table does not have
-    RESULT = table.concat({ ns.L.code, before, ns.L.SEND, ns.L.NO_SUCH_KEY, #ns.L.FIZZI_THINKING,
+    RESULT = table.concat({ ns.L.code, before, ns.L.SEND, ns.L.NO_SUCH_KEY, #ns.L.ASSISTANT_THINKING,
       table.concat(untranslated, ",") }, "#")
   `, {}, ['Locale.lua'], 'LOCALE = "esES"; GetLocale = function() return LOCALE end');
   const [code, before, fallback, unknown, thinking, untranslated] = out.split('#');
@@ -833,7 +730,7 @@ test('German has every English text, with the same placeholders', () => {
   const [problems, help] = out.split('#');
   assert.equal(problems, '', 'German and English have the same keys and format specifiers');
   // The German help lists the same commands as the English one.
-  for (const cmd of ['new', 'assistant', 'button', 'sound', 'proactive', 'data', 'status', 'inbox']) {
+  for (const cmd of ['new', 'button', 'sound', 'proactive', 'data', 'status', 'inbox']) {
     assert.match(help, new RegExp(`/ai ${cmd}`), cmd);
   }
   assert.match(help, /\/ia/);
@@ -849,7 +746,6 @@ const STATUS_UI = RECORD_TEXT + PRELUDE_DRIVE + `
 test('chat header shows whether the app is open, ready, and why not', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     local states = {}
     local function check(note)
@@ -887,9 +783,9 @@ test('chat header shows whether the app is open, ready, and why not', () => {
     'gap:ready', 'restart', 'nosound', 'ready', 'ready', 'ready', 'unknown',
   ].join(','));
   assert.match(closedText, /\|cffff6060WoW Copilot is closed/);
-  assert.match(readyText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
+  assert.match(readyText, /Assistant online .* invisible link|Assistant online .* on-screen strip/);
   assert.match(loginText, /sign in/);
-  assert.match(unknownText, /Fizzi .* invisible link|Fizzi .* on-screen strip/);
+  assert.match(unknownText, /Assistant online .* invisible link|Assistant online .* on-screen strip/);
   assert.equal(tip, 'App status unknown');
 });
 
@@ -953,7 +849,6 @@ test('Mac: signals rung while the game was closed are skipped at start, one chec
 test('Mac: the chat header tells closed from ready (not "unknown")', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     FLUSH()
     local states = {}
@@ -1021,7 +916,6 @@ const VOICE_ON = RECORD_TEXT + PRELUDE_DRIVE + `
 test('a slow answer through the voice: sent again as the same question, and the voice stays on', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     local id = ns.Core:Ask("¿Qué mazmorra me conviene?")
     UNTIL_IDLE()
     local chat = ns.Chats:Current()
@@ -1046,7 +940,6 @@ test('a slow answer through the voice: sent again as the same question, and the 
 test('no answer at all through the voice: the question fails and the voice is given up, until an answer still arrives', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.Core:Ask("¿Hola?")
     UNTIL_IDLE()
     local chat = ns.Chats:Current()
@@ -1064,7 +957,6 @@ test('no answer at all through the voice: the question fails and the voice is gi
 test('a proactive tip lost through the voice is removed and does not give the voice up', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.Core:Ask("We've hit level 12.", { proactive = { kind = "level", key = "level:12" } }, nil, nil, { silent = true })
     UNTIL_IDLE()
     local tip
@@ -1099,7 +991,6 @@ const IN_COMBAT = RECORD_TEXT + PRELUDE_DRIVE + `
 test('in combat you can ask, and the window warns you to watch the game (and flashes when you get hit)', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     INCOMBAT = true
     FIRE("PLAYER_REGEN_DISABLED")
@@ -1149,7 +1040,6 @@ test('in combat, with the game hiding health from addons: the warning still work
 test('hits taken while the window is hidden do not flash red when the window later opens', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("byte")
     ns.UI:Show()
     ns.UI.frame:Hide()
     if ns.UI.frame.scripts.OnHide then ns.UI.frame.scripts.OnHide(ns.UI.frame) end
@@ -1183,11 +1073,10 @@ test('hits taken while the window is hidden do not flash red when the window lat
 test('copy and character data dialog banners widen automatically to fit long headings', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("byte")
     ns.UI:ShowCopy("hello", "Copy answer")
     local f = ns.UI.copyFrame
     local shortW = f.banner.w
-    -- Simulate a wide heading like "Your character data Byte receives" (~200px)
+    -- Simulate a wide heading like "Character data sent to WoW Copilot" (~200px)
     f.title.GetStringWidth = function() return 200 end
     f.title.GetUnboundedStringWidth = function() return 200 end
     ns.UI:ShowContext()
@@ -1208,12 +1097,11 @@ test('copy and character data dialog banners widen automatically to fit long hea
 test('the "thinking" bubble is big enough for every phrase it cycles through', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("rizzik")
     ns.Core:Ask("What now?")
     local b = ns.UI.bubbles[2]
     local textW = b.box.w - 20
     local worst = 0
-    for _, phrase in ipairs(ns.Personas:Current().thinking) do
+    for _, phrase in ipairs(ns.L.ASSISTANT_THINKING) do
       b.text.w = textW
       b.text.textValue = phrase .. "..."
       worst = math.max(worst, b.text:GetStringHeight() + 16 - b.box.h)
@@ -1268,7 +1156,6 @@ test('a big vendor list is shortened so the question still fits the on-screen st
 test('links in the question bubble keep their color and open the item like in the chat', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     local REFS = {}
     SetItemRef = function(link, text, button) REFS[#REFS + 1] = link .. "/" .. button end
@@ -1296,7 +1183,6 @@ test('each answer shows the tokens it used, and the chat total sits under the te
   ]) {
     const out = runLua(`
       START()
-      ns.Personas:Set("fizzi")
       ns.UI:Show()
       ns.Core:Ask("primera")
       RUN_FRAMES(200)
@@ -1429,7 +1315,6 @@ test('a longer made-up zone name ("Tirisfallichtungen") finds the zone whose nam
 test('a new chat suggests questions about the game window that is open (vendor, auction house...)', () => {
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     ns.UI:Show()
     ns.UI:Refresh()
     local w = ns.UI.welcome
@@ -1458,7 +1343,6 @@ test('a proactive tip goes out silently by the voice to its own chat, and a tip 
   const files = [...ALL_FILES.slice(0, -1), 'ZoneLevels.lua', 'Proactive.lua', 'Core.lua'];
   const out = runLua(`
     START()
-    ns.Personas:Set("fizzi")
     local mine = ns.Chats:New()
     mine.messages[1] = { id = "m1", question = "my own question", answer = "an answer", status = "done", t = time() }
     ns.Chats:Select(mine.id)

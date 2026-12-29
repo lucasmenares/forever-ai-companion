@@ -25,7 +25,7 @@ console.log(`Provider: ${cfg.provider}\nQuestion: ${question}\n`);
 try {
   const { text, model } = await ask(
     cfg,
-    buildSystem(loadKnowledge(), null, {
+    buildSystem(loadKnowledge(), {
       canSearch: canSearch(cfg),
       hasWikiTools: Boolean(dataPlane?.hasWikiTools),
       contextTools: gated,

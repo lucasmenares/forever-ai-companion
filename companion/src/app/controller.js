@@ -440,7 +440,7 @@ export function createController({ log = () => {}, onUpdateAvailable = () => {},
     async testAI() {
       const req = { id: 'test', question: t('testQuestion'), context: sampleContext(), history: [] };
       const started = Date.now();
-      const system = buildSystem(loadKnowledge(), 'fizzi', { canSearch: canSearch(cfg), client: req.context?.client, ...(guide ? { guide } : {}) });
+      const system = buildSystem(loadKnowledge(), { canSearch: canSearch(cfg), client: req.context?.client, ...(guide ? { guide } : {}) });
       const { text, model } = await ask(cfg, system, buildMessages(req), req);
       return { text: plainAnswer(cleanAnswer(text)), model, seconds: ((Date.now() - started) / 1000).toFixed(1) };
     },

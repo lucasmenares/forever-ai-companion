@@ -1,4 +1,4 @@
--- Notification cards: "Fizzi has an answer!" (or Rizzik's) with the chat name and a preview of
+-- Notification cards: "New answer ready" with the chat name and a preview of
 -- the answer, next to the minimap button (or at the top of the screen).
 -- Click a card to open that chat. Cards fade out after a few seconds and
 -- stack when several answers arrive.
@@ -159,12 +159,11 @@ function Notify:Show(entry, chatData)
   self.counter = (self.counter or 0) + 1
   c.order = self.counter
   c.chatId = chatData and chatData.id or false
-  local p = ns.Personas:Current()
-  ns.Personas.SetPortrait(c.icon, p)
+  ns.UI.SetIcon(c.icon)
   if c.SetBackdropBorderColor then
     if ok then c:SetBackdropBorderColor(1, 0.82, 0.3, 1) else c:SetBackdropBorderColor(0.9, 0.25, 0.2, 1) end
   end
-  c.title:SetText((ok and (p.nameColor .. p.notifyOk .. "|r") or ("|cffff6060" .. p.notifyFail .. "|r"))
+  c.title:SetText((ok and (ns.UI.NAME_COLOR .. L.ASSISTANT_NOTIFY_OK .. "|r") or ("|cffff6060" .. L.ASSISTANT_NOTIFY_FAIL .. "|r"))
     .. (chatData and ("  |cff999999" .. preview(chatData.title, 22) .. "|r") or ""))
   c.body:SetText(preview(ok and entry.answer or (entry.answer or L.ERROR), 110))
 

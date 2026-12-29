@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { buildSystem, cleanAnswer, plainAnswer } from '../src/prompt.js';
 
 test('the AI is told to mark items it saw in the data, never invented ones, and skip raw stat dumps', () => {
-  const system = buildSystem('', 'fizzi', { lang: 'es', contextTools: true });
+  const system = buildSystem('', { lang: 'es', contextTools: true });
   assert.match(system, /\{\{item:ITEMID\|Name\}\}/);
   assert.match(system, /Never make up or guess an id/);
   assert.match(system, /hover tooltip already shows all stats/i);
@@ -13,7 +13,7 @@ test('the AI is told to mark items it saw in the data, never invented ones, and 
 });
 
 test('the AI is told to mark places with coordinates, never invented ones', () => {
-  const system = buildSystem('', 'rizzik', { lang: 'de' });
+  const system = buildSystem('', { lang: 'de' });
   assert.match(system, /\{\{way:Zone\|X\|Y\|Name\}\}/);
   assert.match(system, /never invent coordinates/);
 });
