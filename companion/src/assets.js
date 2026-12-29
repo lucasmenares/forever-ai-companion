@@ -12,13 +12,17 @@ function addonSourceDir() {
   return ADDON_SRC;
 }
 
-// { "WoWCopilot.toc": "...", "Core.lua": "...", ... }
+// { "WoWCopilot.toc": "...", "Core.lua": "...", "Icon.tga": <Buffer>, ... }
+const TEXT_ADDON_FILE = /\.(lua|toc|xml|txt|md)$/i;
 export function addonFiles() {
   const dir = addonSourceDir();
   const out = {};
   for (const name of fs.readdirSync(dir)) {
     const file = path.join(dir, name);
-    if (fs.statSync(file).isFile()) out[name] = fs.readFileSync(file, 'utf8');
+    if (!fs.statSync(file).isFile()) continue;
+    out[name] = TEXT_ADDON_FILE.test(name)
+      ? fs.readFileSync(file, 'utf8')
+      : fs.readFileSync(file);
   }
   return out;
 }

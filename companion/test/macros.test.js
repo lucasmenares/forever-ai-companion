@@ -520,7 +520,7 @@ test('a quoted spell or item name or numeric fileID in icon= resolves to the liv
 });
 
 test('the block the prompt shows the model is parsed by the addon as-is', () => {
-  const system = buildSystem('', 'fizzi', { lang: 'en' });
+  const system = buildSystem('', { lang: 'en' });
   assert.match(system, /icon="Cannibalize"/);
   assert.match(system, /never guess internal texture filenames/i);
   assert.match(system, /Pick Lock.*\/use <item name>, \/use <bag> <slot>/i);

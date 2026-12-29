@@ -3,11 +3,10 @@
 -- (an angle) is remembered.
 --   Left click: open / close the chats.   Right click: new chat.
 --   Shift + right click: hide it (/ia button brings it back).
--- Round, like the minimap buttons of other addons: the assistant's portrait
--- (Fizzi or Rizzik) inside a ring lit in its color, with its gadget (gear or
--- coin) on the side. The ring glows on hover, the gadget spins and the ring
--- pulses while the answer is on its way, the portrait hops when it arrives,
--- and a round badge counts chats with unread answers.
+-- Round, like the minimap buttons of other addons: the WoW Copilot icon
+-- inside a gold ring, with a small gear on the side. The ring glows on hover,
+-- the gear spins and the ring pulses while the answer is on its way, the icon
+-- hops when it arrives, and a round badge counts chats with unread answers.
 local _, ns = ...
 local L = ns.L
 local floor = math.floor
@@ -124,7 +123,7 @@ function Button:Init()
   local icon = b:CreateTexture(nil, "ARTWORK")
   icon:SetSize(SIZE * 0.62, SIZE * 0.62)
   icon:SetPoint("CENTER", 0, 0)
-  if icon.SetTexCoord then icon:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
+  ns.UI.SetIcon(icon)
   round(b, icon)
 
   local ring = b:CreateTexture(nil, "OVERLAY")
@@ -136,8 +135,8 @@ function Button:Init()
 
   b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-  -- The assistant's gadget (Fizzi's gear, Rizzik's coin): a small disc on the
-  -- lower left that spins while the answer is on its way.
+  -- Activity gear: a small disc on the lower left that spins while the answer
+  -- is on its way.
   local gadgetFrame = CreateFrame("Frame", nil, b)
   gadgetFrame:SetSize(16, 16)
   gadgetFrame:SetPoint("BOTTOMLEFT", -4, -4)
@@ -149,6 +148,7 @@ function Button:Init()
   local gadget = gadgetFrame:CreateTexture(nil, "ARTWORK")
   gadget:SetPoint("TOPLEFT", 1.5, -1.5)
   gadget:SetPoint("BOTTOMRIGHT", -1.5, 1.5)
+  gadget:SetTexture("Interface\\Icons\\INV_Misc_Gear_02")
   if gadget.SetTexCoord then gadget:SetTexCoord(0.08, 0.92, 0.08, 0.92) end
   round(gadgetFrame, gadget)
 
@@ -164,6 +164,8 @@ function Button:Init()
   local badgeBg = badge:CreateTexture(nil, "BORDER")
   badgeBg:SetPoint("TOPLEFT", 2, -2)
   badgeBg:SetPoint("BOTTOMRIGHT", -2, 2)
+  local bc = ns.UI.COLORS.badge
+  badgeBg:SetColorTexture(bc[1], bc[2], bc[3], bc[4] or 1)
   self.badgeBg = badgeBg
   round(badge, badgeBg)
   local badgeText = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -209,10 +211,9 @@ function Button:Init()
     self.hovered = true
     if not GameTooltip then return end
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    local p = ns.Personas:Current()
-    GameTooltip:AddLine(p.nameColor .. p.name .. "|r  |cff999999· " .. p.role .. "|r")
+    GameTooltip:AddLine(ns.UI.NAME_COLOR .. L.WINDOW_TITLE .. "|r  |cff999999· " .. L.ASSISTANT_ROLE .. "|r")
     local unread, pending = Button:Counts()
-    if pending > 0 then GameTooltip:AddLine(p.tooltipThinking, 1, 0.82, 0.35) end
+    if pending > 0 then GameTooltip:AddLine(L.ASSISTANT_TOOLTIP_THINKING, 1, 0.82, 0.35) end
     if unread > 0 then
       GameTooltip:AddLine(string.format(unread == 1 and L.UNREAD_ONE or L.UNREAD_MANY, unread), 0.4, 0.75, 1)
     end
@@ -265,23 +266,11 @@ function Button:Init()
   b.hovered, b.dragging, b.moving = false, false, false
   self.frame, self.icon, self.ring, self.gadget = b, icon, ring, gadget
   self.badge, self.badgeText = badge, badgeText
-  self:ApplyPersona()
   place(b)
   b:SetShown(settings().shown ~= false)
   self:Update()
   -- Badge changes call Update themselves; this ticker mops up what they miss.
   C_Timer.NewTicker(5, function() Button:Update() end)
-end
-
--- Portrait, gadget and colors of the current assistant.
-function Button:ApplyPersona()
-  if not self.frame then return end
-  local p = ns.Personas:Current()
-  ns.Personas.SetPortrait(self.icon, p)
-  self.gadget:SetTexture(p.gadget)
-  local c = p.colors.badge
-  self.badgeBg:SetColorTexture(c[1], c[2], c[3], c[4] or 1)
-  setRing(self.ring, 1)
 end
 
 -- Chats with unread answers, and questions still waiting.

@@ -22,9 +22,9 @@
 <p align="center"><sub>Unofficial fan project, not affiliated with Blizzard. Use it at your own risk: <a href="#blizzards-rules-and-your-own-risk">read the risks</a>.</sub></p>
 
 <p align="center">
-  <img src="docs/in-game-item-links.webp" width="900" alt="The WoW Copilot window in WoW Forever: the player links the Naga Heartpiercer and asks if their equipped weapon is better; Fizzi answers with clickable item links, compares weapon DPS and stats, and suggests the Shrapnel Blaster quest reward">
+  <img src="docs/in-game-item-links.webp" width="900" alt="The WoW Copilot window in WoW Forever: the player links the Naga Heartpiercer and asks if their equipped weapon is better; the assistant answers with clickable item links, compares weapon DPS and stats, and suggests the Shrapnel Blaster quest reward">
   <br>
-  <sub>Ask Fizzi anything: the answer uses your own level, quests, location, bags and gear. Link items with shift-click, and the assistant links items back in its answers.</sub>
+  <sub>Ask anything: the answer uses your own level, quests, location, bags and gear. Link items with shift-click, and the assistant links items back in its answers.</sub>
 </p>
 
 ---
@@ -69,8 +69,6 @@ With every question the AI receives, without you having to explain anything:
 - the **items you link** in the question, the **window you have open** (a quest, a vendor, a trainer, Beast Training, the flight map, the auction house, loot) and your **recipes**.
 
 So you can ask things like *"What should I do now?"*, *"Is this ring better?"* or *"Which dungeon should I run?"* and get an answer for **your** character.
-
-You get an assistant with personality: **Fizzi**, a gnome inventor, for the Alliance, or **Rizzik**, a goblin dealer, for the Horde. Prefer no theatrics? Pick **Byte**, a plain assistant that just answers.
 
 ---
 
@@ -135,9 +133,8 @@ The WoW Forever guide the AI uses updates by itself from the internet, with noth
 
 ## Using it in the game
 
-1. **Click the minimap button**: the circle with your assistant's portrait, on the edge of the minimap like other addons' buttons. Drag it to slide it around the minimap.
-2. **The first time, choose your assistant**: Fizzi (Alliance) or Rizzik (Horde). It suggests the one for your faction.
-3. **Type your question** and click Send. The answer arrives in a few seconds; if the window was closed, you get a notification.
+1. **Click the minimap button**: the circle with the WoW Copilot icon, on the edge of the minimap like other addons' buttons. Drag it to slide it around the minimap.
+2. **Type your question** and click Send. The answer arrives in a few seconds; if the window was closed, you get a notification.
 
 - **Chats by topic**: each chat remembers its conversation (gear, quests, dungeons…). Right-click the minimap button to start a new chat.
 - **Ask about a specific item**: while typing, shift-click an item (in your bags, a vendor, a quest reward…) to put it in the question, like in the chat box: *"Is [this ring] better than mine?"*. The AI gets its full stats, and the link stays clickable in your message.
@@ -162,7 +159,6 @@ Every command works with both **`/ai`** and **`/ia`**: `/ai` comes from English 
 | `/ai` or `/ia` | Opens or closes the window |
 | `/ai <question>` | Asks directly in the open chat |
 | `/ai new` (`nuevo`) | Starts a new chat |
-| `/ai assistant` (`asistente`) | Choose between Fizzi, Rizzik and Byte (`/ai assistant fizzi`, `rizzik` or `byte`) |
 | `/ai button` (`boton`) | Shows or hides the minimap button (`/ai button reset` puts it back in place) |
 | `/ai sound` (`sonido`) | Turns the answer notification sound on or off |
 | `/ai proactive` (`proactivo`) | Shows the proactive tips; `/ai proactive off` or `on` turns them off or on (the same switch as in Options) |
@@ -262,7 +258,7 @@ That's why you need to **restart WoW** after installing: the game only sees file
 
 ### What the AI receives
 
-- **The assistant's instructions**: Fizzi's, Rizzik's or Byte's personality (Byte has none: it's a plain assistant), how to read the data and how to answer (short, with coordinates, no web links because the game can't open them). Items it saw in your data come back marked with their id (`{{item:ID|Name}}`) and the addon turns them into item links, only if that id really is the item with that name in your game.
+- **The assistant's instructions**: how to read the data and how to answer (short, direct, with coordinates, no web links because the game can't open them). Items it saw in your data come back marked with their id (`{{item:ID|Name}}`) and the addon turns them into item links, only if that id really is the item with that name in your game.
 - **Today's date and the game version**, to reason about the calendar and patches.
 - **The WoW Forever guide** (see below): the base guide, plus the detailed sections that match the question (a dungeon, a zone, a class...).
 - **Your data and the question**, plus the earlier questions of the same chat.

@@ -241,40 +241,32 @@ test('contextTools is a boolean switch in the config', () => {
   assert.equal(loadConfig(file).contextTools, false, 'the default is off');
   fs.rmSync(dir, { recursive: true, force: true });
 });
-test('each assistant has its own personality over the same rules', () => {
-  const fizzi = buildSystem('', 'fizzi');
-  const rizzik = buildSystem('', 'rizzik');
-  assert.match(fizzi, /Fizzi Sparkwrench/, 'English names by default');
-  assert.match(rizzik, /Rizzik Fastfuse/);
-  assert.ok(!rizzik.includes('Fizzi'), 'no mixing of personalities');
-  for (const s of [fizzi, rizzik]) assert.match(s, /Answer format/);
-  assert.match(buildSystem('', undefined), /Fizzi/, 'old addons without the field get Fizzi');
-  assert.match(buildSystem('', '<script>'), /Fizzi/, 'unknown names are ignored');
-  assert.match(buildSystem('Server fact', 'rizzik'), /Server knowledge[\s\S]*Server fact/);
-  // Spanish players: Spanish names, and the AI is told the client is in Spanish.
-  const es = buildSystem('', 'fizzi', { lang: 'es' });
-  assert.match(es, /Fizzi Chispatuerca/);
+test('standard assistant prompt is neutral across languages with no character personas', () => {
+  const en = buildSystem('');
+  assert.match(en, /You are WoW Copilot, an AI assistant/);
+  assert.ok(!/Fizzi|Rizzik|Byte/.test(en), 'no character personas');
+  assert.match(en, /Answer format/);
+  assert.match(en, /client is in English/);
+  assert.match(buildSystem('Server fact'), /Server knowledge[\s\S]*Server fact/);
+
+  // Spanish and German clients: language section follows lang or client locale.
+  const es = buildSystem('', { lang: 'es' });
+  assert.match(es, /You are WoW Copilot, an AI assistant/);
   assert.match(es, /client is in Spanish/);
-  assert.match(buildSystem('', 'rizzik', { client: { locale: 'esMX' } }), /Rizzik Bujíaveloz/, 'old addons: from the client locale');
-  assert.match(fizzi, /client is in English/);
-  // Byte: no character, no device fiction; it is simply told what it is.
-  const byte = buildSystem('', 'byte');
-  assert.match(byte, /You are Byte, an AI assistant/);
-  assert.ok(!byte.includes('Fizzi') && !byte.includes('Rizzik'), 'no character fiction for Byte');
-  assert.match(byte, /Answer format/, 'the same shared rules as the other assistants');
-  assert.match(buildSystem('', 'byte', { lang: 'de' }), /You are Byte/, 'the same name in every language');
+  assert.match(buildSystem('', { client: { locale: 'esMX' } }), /client is in Spanish/, 'from client locale');
+  assert.match(buildSystem('', { lang: 'de' }), /client is in German/);
 });
 test('the data doc follows the character data tools: inline by default, pulled when on', () => {
-  const inline = buildSystem('', 'fizzi');
+  const inline = buildSystem('');
   assert.match(inline, /Every question comes with a JSON of the character's state/);
   assert.ok(!inline.includes('only carries the core sections'), 'no tools: nothing about pulling');
-  const pulled = buildSystem('', 'fizzi', { contextTools: true });
+  const pulled = buildSystem('', { contextTools: true });
   assert.match(pulled, /only carries the core sections/, 'the JSON no longer carries the heavy sections');
   assert.match(pulled, /pull the sections you need/, 'so the doc points at the tools');
 });
 test('the AI knows WoW Forever and searches only when it can', () => {
-  const withSearch = buildSystem('', 'fizzi', { canSearch: true });
-  const without = buildSystem('', 'fizzi', { canSearch: false });
+  const withSearch = buildSystem('', { canSearch: true });
+  const without = buildSystem('', { canSearch: false });
   assert.match(withSearch, /November 4, 2026/, 'explains Forever is newer than the model');
   assert.match(withSearch, /The Drowned City/, 'built-in Forever guide is included');
   assert.match(withSearch, /## Searching the internet/);
@@ -308,12 +300,12 @@ test('answers never carry links or source lists (the game cannot open them)', ()
 });
 
 test('prompt consistency: no coordinate/tool contradictions, cache-friendly order, and message framing', () => {
-  const inlineSys = buildSystem('Custom rule', 'fizzi', { lang: 'en', contextTools: false });
+  const inlineSys = buildSystem('Custom rule', { lang: 'en', contextTools: false });
   assert.doesNotMatch(inlineSys, /For locations use "Zone \(x, y\)"/, 'no contradiction with {{way:...}}');
   assert.doesNotMatch(inlineSys, /\bget_spells\b|\bget_macros\b|\binspect_items\b|\bcompare_gear\b/, 'no tool names leaked when tools are off');
   assert.match(inlineSys, /## Source priority/);
 
-  const toolSys = buildSystem('Custom rule', 'fizzi', {
+  const toolSys = buildSystem('Custom rule', {
     lang: 'en', contextTools: true, toolsSection: '## Character data tools\n- get_gear: equipped gear.',
     question: 'Where is the Hall of Thanes?',
   });
@@ -339,4 +331,16 @@ test('prompt consistency: no coordinate/tool contradictions, cache-friendly orde
   // Proactive tips omit LENGTH_REMINDER so it doesn't conflict with 2-5 bullets.
   const tip = buildMessages({ question: 'Level 10', proactive: { kind: 'level' }, context: { character: { name: 'S' } } });
   assert.ok(!tip[0].content.includes(LENGTH_REMINDER));
+});
+
+test('addonFiles preserves binary Icon.tga as a valid 256x256 32-bit TGA buffer', async () => {
+  const { addonFiles } = await import('../src/assets.js');
+  const { decodeTGA } = await import('../src/image.js');
+  const files = addonFiles();
+  assert.equal(typeof files['WoWCopilot.toc'], 'string');
+  assert.ok(Buffer.isBuffer(files['Icon.tga']), 'Icon.tga must stay a binary Buffer');
+  assert.equal(files['Icon.tga'][16], 32, '32-bit BGRA with alpha');
+  const decoded = decodeTGA(files['Icon.tga']);
+  assert.equal(decoded.width, 256);
+  assert.equal(decoded.height, 256);
 });

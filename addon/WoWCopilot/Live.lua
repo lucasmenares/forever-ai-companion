@@ -348,8 +348,6 @@ function Live:Status()
   local s = string.format(L.STATUS_BASE,
     (C_AddOns and C_AddOns.GetAddOnMetadata or GetAddOnMetadata or function() return "?" end)("WoWCopilot", "Version") or "?",
     self.soundOK and L.YES or L.NO, db.nextSig or 0, self.SIGNALS, self.usedSlots or 0, self.SLOTS)
-  local p = ns.Personas:Current()
-  s = s .. string.format(L.STATUS_ASSISTANT, p.name, ns.Personas.PortraitName(p))
   local channel = ns.Core.lastChannel
   channel = channel == "voice" and L.CHANNEL_VOICE or channel == "strip" and L.CHANNEL_STRIP or "-"
   s = s .. string.format(L.STATUS_CHANNEL, channel,

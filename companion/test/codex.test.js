@@ -117,19 +117,19 @@ test('asking through Codex end to end (fake codex in a folder with spaces)', { s
   cfg.codex = { ...cfg.codex, bin };
   const messages = [{ role: 'user', content: '¿Qué hago ahora?' }];
   // A Spanish player's request (whatever the language of the machine running the test).
-  const r = await runInLang('es', () => ask(cfg, 'Eres Fizzi.', messages, {}));
+  const r = await runInLang('es', () => ask(cfg, 'Eres WoW Copilot.', messages, {}));
   assert.equal(r.text, 'Respuesta de Codex');
   assert.match(r.model, /suscripción/);
   const call = JSON.parse(fs.readFileSync(logFile, 'utf8'));
-  assert.match(call.system, /^Eres Fizzi\./, 'our prompt reached Codex as its instructions');
+  assert.match(call.system, /^Eres WoW Copilot\./, 'our prompt reached Codex as its instructions');
   assert.match(call.system, /Do not run commands/);
   assert.match(call.stdin, /¿Qué hago ahora\?/);
   assert.ok(call.args.includes("web_search='live'"));
 
   process.env.FAKE_CODEX_FAIL = "You've hit your usage limit. Try again later.";
-  await assert.rejects(runInLang('en', () => ask(cfg, 'Eres Fizzi.', messages, {})), /usage limit/);
+  await assert.rejects(runInLang('en', () => ask(cfg, 'Eres WoW Copilot.', messages, {})), /usage limit/);
   // Inside a Spanish player's request, the same error is in Spanish.
-  await assert.rejects(runInLang('es', () => ask(cfg, 'Eres Fizzi.', messages, {})), /límite de uso de tu plan/);
+  await assert.rejects(runInLang('es', () => ask(cfg, 'Eres WoW Copilot.', messages, {})), /límite de uso de tu plan/);
 });
 
 test('a Codex that fails after writing its last message leaves no answer file behind', { skip: process.platform !== 'win32' }, async (t) => {
@@ -146,7 +146,7 @@ test('a Codex that fails after writing its last message leaves no answer file be
   const cfg = applyPreset({ ...loadConfig(path.join(dir, 'none.json')), preset: 'codex', timeoutMs: 30000 });
   cfg.codex = { ...cfg.codex, bin };
   const messages = [{ role: 'user', content: '¿Qué hago ahora?' }];
-  await assert.rejects(runInLang('en', () => ask(cfg, 'Eres Fizzi.', messages, {})), /usage limit/);
+  await assert.rejects(runInLang('en', () => ask(cfg, 'Eres WoW Copilot.', messages, {})), /usage limit/);
   assert.deepEqual(fs.readdirSync(sandboxDir()).filter((f) => f.startsWith('codex-')), []);
 });
 

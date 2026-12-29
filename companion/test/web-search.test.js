@@ -156,7 +156,7 @@ test('capability gates: wiki & glossary stay available even when webSearch is OF
   assert.ok(namesOff.includes('search_wiki') && namesOff.includes('get_wiki_page') && namesOff.includes('lookup_glossary'));
   assert.ok(!namesOff.includes('web_search') && !namesOff.includes('web_fetch'));
 
-  const sysWikiNoWeb = buildSystem('', 'byte', { canSearch: false, hasWikiTools: true });
+  const sysWikiNoWeb = buildSystem('', { canSearch: false, hasWikiTools: true });
   assert.match(sysWikiNoWeb, /Warcraft Wiki available/);
   assert.match(sysWikiNoWeb, /search_wiki/);
 });
@@ -216,7 +216,7 @@ test('openai-compatible provider serves lookup tools with contextTools OFF and f
       query: { search: [{ title: "Temple of Atal'Hakkar (Classic)", wordcount: 2000, snippet: 'South, North, SW, SE, NW, NE.' }] },
     }, { contentType: 'application/json' });
     const plane = lookupToolsServer(req, { webSearch: false, fetchImpl, skipThrottle: true });
-    const sys = buildSystem('', 'byte', { canSearch: false, hasWikiTools: true, contextTools: false, toolsSection: plane.systemSection() });
+    const sys = buildSystem('', { canSearch: false, hasWikiTools: true, contextTools: false, toolsSection: plane.systemSection() });
     const out = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, plane);
     assert.match(out.text, /South, North/);
     assert.deepEqual(requests[0].tools.map((t) => t.function.name), ['search_wiki', 'get_wiki_page', 'lookup_glossary']);
@@ -226,7 +226,7 @@ test('openai-compatible provider serves lookup tools with contextTools OFF and f
     requests.length = 0;
     mode = 'reject_tools';
     const fallbackOut = await ask(cfg, sys, [{ role: 'user', content: 'Q' }], req, plane, {
-      fallbackSystem: () => buildSystem('', 'byte', { canSearch: false, hasWikiTools: false, contextTools: false }),
+      fallbackSystem: () => buildSystem('', { canSearch: false, hasWikiTools: false, contextTools: false }),
     });
     assert.match(fallbackOut.text, /South, North/);
     assert.equal(requests.length, 2);
@@ -278,14 +278,14 @@ test('handleRequest toggles web_search/web_fetch while keeping wiki & glossary t
       cfg: { ...baseCfg, webSearch: true },
       paths,
       state,
-      system: (r, { dataPlane } = {}) => buildSystem('', 'byte', { canSearch: true, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
+      system: (r, { dataPlane } = {}) => buildSystem('', { canSearch: true, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
       save: () => {},
     });
     await handleRequest(makeReq('off'), {
       cfg: { ...baseCfg, webSearch: false },
       paths,
       state,
-      system: (r, { dataPlane } = {}) => buildSystem('', 'byte', { canSearch: false, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
+      system: (r, { dataPlane } = {}) => buildSystem('', { canSearch: false, hasWikiTools: Boolean(dataPlane?.hasWikiTools), contextTools: false }),
       save: () => {},
     });
 

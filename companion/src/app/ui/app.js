@@ -544,7 +544,6 @@ const VIEWS = {
           <li><div><b>${t('done.s1')}</b><span>${t('done.s1Text')}</span></div></li>
           <li><div><b>${t('done.s2')}</b><span>${t('done.s2Text')}</span></div></li>
           <li><div><b>${t('done.s3')}</b><span>${t('done.s3Text')}</span></div></li>
-          <li><div><b>${t('done.s4')}</b><span>${t('done.s4Text')}</span></div></li>
         </ol>
         ${auto === null ? '' : `<div class="card" style="margin-top:16px"><div class="line"><div class="t"><b>${t('autostart')}</b><p>${t('done.autostartText')}</p></div>
           <label class="switch" title="${esc(t('autostart'))}"><input type="checkbox" id="autostart" ${auto ? 'checked' : ''}><i></i></label></div></div>`}

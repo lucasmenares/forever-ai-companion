@@ -82,9 +82,9 @@ Issues                                  ⚠ 1
   on-screen line.                       [Fix voice]
 
 Activity                                        View all →
-  12m  Fizzi   "Which dungeon should I do now?"   Thinking…
-  1h   Rizzik  "Gear for my Frost mage"           answered · 4 turns
-  2h   Fizzi   "What drops this weapon?"          answered
+  12m  Sharp   "Which dungeon should I do now?"   Thinking…
+  1h   Aldren  "Gear for my Frost mage"           answered · 4 turns
+  2h   Sharp   "What drops this weapon?"          answered
 ```
 
 Rules:
@@ -108,10 +108,10 @@ devtools consoles):
 ```
 History                                     [Search]
 ───────────────┬──────────────────────────────────────────
-Fizzi          │  "Which dungeon should I do now?"  12m · 4.2k tokens
+Sharp          │  "Which dungeon should I do now?"  12m · 4.2k tokens
  Where to go…  │  ─────────────────────────────────────────
   2 · 12m      │  Thought for 4s · tool: gear
-Rizzik         │  <full answer, markdown, wrapped>
+Aldren         │  <full answer, markdown, wrapped>
  Gear for my…  │
   4 · 1h       │  "What should I craft…"   1h · 2.1k tokens
 What drops…    │  ─────────────────────────────────────────
@@ -119,7 +119,7 @@ What drops…    │  ───────────────────�
                │
 ```
 
-Left pane: conversations (persona/chat, title from last question, turn
+Left pane: conversations (character/chat, title from last question, turn
 count, time). Right pane: selected conversation, turns oldest→newest,
 answers shown in full — the "Show whole answer" clamp disappears because
 detail view has room. Search filters questions and answers.

@@ -108,11 +108,11 @@ test('the player\'s zone helps, the budget is respected', () => {
 });
 
 test('the prompt includes only the picked topic sections', () => {
-  const system = buildSystem('', 'fizzi', { topics, question: 'Where is the Hall of Thanes?' });
+  const system = buildSystem('', { topics, question: 'Where is the Hall of Thanes?' });
   assert.match(system, /## WoW Forever details for this question \(reviewed 2026-11-15/);
   assert.match(system, /Levels 13-18/);
   assert.doesNotMatch(system, /Levels 35-42/);
-  const none = buildSystem('', 'fizzi', { topics: null, question: 'Where is the Hall of Thanes?' });
+  const none = buildSystem('', { topics: null, question: 'Where is the Hall of Thanes?' });
   assert.doesNotMatch(none, /details for this question/);
 });
 
@@ -150,15 +150,15 @@ test('the topics file is downloaded and kept like the base guide, with its large
 });
 
 test('the AI searches Forever guides with its own tools, and never says where a fact came from', () => {
-  const withSearch = buildSystem('', 'fizzi', { canSearch: true });
+  const withSearch = buildSystem('', { canSearch: true });
   assert.match(withSearch, /wowhead\.com\/forever\/guide/);
   assert.match(withSearch, /warcrafttavern\.com\/forever/);
   assert.doesNotMatch(withSearch, /wow_lookup|game database/i, 'no app-side lookups');
   // Examples match the player's client language without cross-language leakage.
-  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'en' }), /according to the data/);
-  assert.doesNotMatch(buildSystem('', 'fizzi', { canSearch: false, lang: 'en' }), /según los datos|Leotardos de cuero/);
-  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'es' }), /según los datos/);
-  assert.match(buildSystem('', 'fizzi', { canSearch: false, lang: 'de' }), /laut den Daten/);
+  assert.match(buildSystem('', { canSearch: false, lang: 'en' }), /according to the data/);
+  assert.doesNotMatch(buildSystem('', { canSearch: false, lang: 'en' }), /según los datos|Leotardos de cuero/);
+  assert.match(buildSystem('', { canSearch: false, lang: 'es' }), /según los datos/);
+  assert.match(buildSystem('', { canSearch: false, lang: 'de' }), /laut den Daten/);
 });
 
 test('contextTools mode avoids around-only topic flooding and German stop words are filtered', () => {

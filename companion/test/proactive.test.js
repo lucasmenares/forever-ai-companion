@@ -14,8 +14,8 @@ import { runLua } from './helpers.js';
 // App side ------------------------------------------------------------------------
 
 test('the prompt asks for a short tip and leaves out the player\'s chat history', () => {
-  const normal = buildSystem('', 'fizzi', {});
-  const tip = buildSystem('', 'fizzi', { proactive: { kind: 'level', key: 'level:12' } });
+  const normal = buildSystem('', {});
+  const tip = buildSystem('', { proactive: { kind: 'level', key: 'level:12' } });
   assert.ok(!/Proactive tip/.test(normal));
   assert.match(tip, /## Proactive tip/);
   assert.ok(tip.startsWith(normal), 'the long part stays the same, so it can be cached');
@@ -238,7 +238,6 @@ const SEND_SETUP = `
   ns.Uplink = { busy = false }
   VOICE = true
   ns.Voice = { Available = function() return VOICE end }
-  ns.Personas = { Chosen = function() return true end }
   ns.Live = { CheckApp = function() CHECKS = CHECKS + 1 end, AppState = function() return STATE end }
   ns.Proactive.readyAt = 0
   local function tick(n) for _ = 1, n or 1 do NOW = NOW + 2; ns.Proactive:Tick() end end

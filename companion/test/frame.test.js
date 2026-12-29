@@ -71,7 +71,7 @@ const SCRIPT = `
   ns.Collect = { Gather = function() return snap, meta, {} end }
   local req = {
     v = 2, id = "17965017468338", question = "I'm talking about the weapon I referenced before.",
-    charKey = "Tester-Forever", assistant = "rizzik", lang = "en",
+    charKey = "Tester-Forever", lang = "en",
     history = {
       { id = "17965016511423", q = "is [Electrocutioner Leg] better than what I have equipped?", a = answer:sub(1, 600) },
       { id = "17965017088688", q = "could I put the electro leg in my off hand?", a = answer:sub(1, 600) },
@@ -153,7 +153,7 @@ const LIFECYCLE = `
   ns.Collect = { Gather = function() return snap, meta, {} end }
   local mk = function(n) return {
     v = 2, id = "q" .. n, question = "what should I do now?",
-    charKey = "Tester-Forever", assistant = "rizzik", lang = "en",
+    charKey = "Tester-Forever", lang = "en",
     history = { { id = "t1", q = "earlier question", a = "earlier answer" } },
     seen = { count = 1, last = "t1" },
   } end
@@ -247,7 +247,7 @@ const KEYWORDS = `
     ns.Core:CharData().acked = nil
     local req = {
       v = 2, id = "k" .. n, question = question,
-      charKey = "Tester-Forever", assistant = "rizzik", lang = "en",
+      charKey = "Tester-Forever", lang = "en",
       history = { { id = "t1", q = "earlier question", a = "earlier answer" } },
       seen = { count = 1, last = "t1" },
     }

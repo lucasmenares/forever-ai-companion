@@ -343,11 +343,11 @@ test('asking through Antigravity end to end (fake agy in a folder with spaces)',
 
   // Signed out: pre-check fails fast without hanging and returns localized sign-in error.
   process.env.FAKE_AGY_SIGNED_OUT = '1';
-  await assert.rejects(runInLang('es', () => ask(cfg, 'Eres Fizzi.', messages, {})), /sesión iniciada/);
+  await assert.rejects(runInLang('es', () => ask(cfg, 'Eres WoW Copilot.', messages, {})), /sesión iniciada/);
   delete process.env.FAKE_AGY_SIGNED_OUT;
 
   // Normal request with web search enabled.
-  const r1 = await runInLang('es', () => ask(cfg, 'Eres Fizzi.', messages, {}));
+  const r1 = await runInLang('es', () => ask(cfg, 'Eres WoW Copilot.', messages, {}));
   assert.equal(r1.text, 'Ve a Minas de la Muerte.');
   assert.match(r1.model, /Gemini 4 Hydrogen.*suscripción/);
   assert.deepEqual(r1.usage, { input: 120, cached: 40, output: 15 });
@@ -363,12 +363,12 @@ test('asking through Antigravity end to end (fake agy in a folder with spaces)',
   assert.ok(!fs.existsSync(chat1.args[chat1.args.indexOf('--settings') + 1]), 'temp settings file is removed');
   const prompt1 = JSON.parse(chat1.stdin.trim());
   assert.equal(prompt1.event, 'user');
-  assert.match(prompt1.message.content, /^Eres Fizzi\./);
+  assert.match(prompt1.message.content, /^Eres WoW Copilot\./);
   assert.ok(prompt1.message.content.includes(ANTIGRAVITY_NOTE));
   assert.match(prompt1.message.content, /¿Qué hago ahora\?/);
 
   // Second request with webSearch: false reuses cached login and denies read_url(*).
-  await runInLang('en', () => ask({ ...cfg, webSearch: false }, 'You are Fizzi.', messages, {}));
+  await runInLang('en', () => ask({ ...cfg, webSearch: false }, 'You are WoW Copilot.', messages, {}));
   calls = JSON.parse(fs.readFileSync(logFile, 'utf8'));
   assert.equal(calls.length, 4, 'cached login skipped agy models');
   assert.deepEqual(calls[3].settings.permissions.allow, []);
@@ -376,7 +376,7 @@ test('asking through Antigravity end to end (fake agy in a folder with spaces)',
 
   // Effort fallback retry when account default is Orchestrator.
   process.env.FAKE_AGY_ORCHESTRATOR = '1';
-  const rOrch = await runInLang('en', () => ask(cfg, 'You are Fizzi.', messages, {}));
+  const rOrch = await runInLang('en', () => ask(cfg, 'You are WoW Copilot.', messages, {}));
   assert.equal(rOrch.text, 'Ve a Minas de la Muerte.');
   calls = JSON.parse(fs.readFileSync(logFile, 'utf8'));
   assert.ok(calls[4].args.includes('--effort'));

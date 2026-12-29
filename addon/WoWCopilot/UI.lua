@@ -1,9 +1,9 @@
--- WoW Copilot window, home of the player's assistant (Fizzi the gnome or Rizzik
--- the goblin, see Personas.lua). Built from the game's own art so it looks
--- like part of the real UI: gold dialog border over dark rock, the classic
--- title banner, a round portrait with a gold ring in the corner, the red close
--- button and red panel buttons. Chats on the left; on the right the
--- conversation as messages with avatars, like the in-game messengers.
+-- WoW Copilot window, home of the player's AI assistant. Built from the game's
+-- own art so it looks like part of the real UI: gold dialog border over dark
+-- rock, the classic title banner, a round portrait with a gold ring in the
+-- corner, the red close button and red panel buttons. Chats on the left; on
+-- the right the conversation as messages with avatars, like the in-game
+-- messengers.
 local _, ns = ...
 local L = ns.L
 
@@ -12,7 +12,20 @@ ns.UI = UI
 
 local floor, max, min = math.floor, math.max, math.min
 
-local function persona() return ns.Personas:Current() end
+UI.ICON = "Interface\\AddOns\\WoWCopilot\\Icon.tga"
+UI.NAME_COLOR = "|cff8fb4e8"
+
+function UI.SetIcon(texture)
+  texture:SetTexture(UI.ICON)
+  if texture.SetTexCoord then texture:SetTexCoord(0, 1, 0, 1) end
+end
+
+-- "Reading your data..." : a new phrase every ~2.7 s, dots every tick.
+function UI.ThinkingText(tick)
+  tick = tick or 0
+  local list = L.ASSISTANT_THINKING
+  return list[floor(tick / 6) % #list + 1] .. string.rep(".", tick % 3 + 1)
+end
 
 -- Game art ---------------------------------------------------------------------
 
@@ -46,29 +59,30 @@ local EDGE_GOLD = { 0.78, 0.64, 0.38, 0.95 }
 local EDGE_DIM = { 0.45, 0.4, 0.33, 0.9 }
 
 -- Theme ------------------------------------------------------------------------
--- C holds the assistant's colors (bubbles, highlights). Its tables are updated
--- in place when the assistant changes and painted textures are repainted.
 
 local C = {
-  error = { 0.3, 0.07, 0.06, 0.9 },
-  ok    = { 0.25, 0.95, 0.3, 1 },
-  warn  = { 1, 0.75, 0.2, 1 },
-  bad   = { 0.95, 0.3, 0.25, 1 },
-  idle  = { 0.6, 0.6, 0.6, 1 },
-  panel = { 0, 0, 0, 0.45 },
+  error    = { 0.3, 0.07, 0.06, 0.9 },
+  ok       = { 0.25, 0.95, 0.3, 1 },
+  warn     = { 1, 0.75, 0.2, 1 },
+  bad      = { 0.95, 0.3, 0.25, 1 },
+  idle     = { 0.6, 0.6, 0.6, 1 },
+  panel    = { 0, 0, 0, 0.45 },
+  window   = { 0.055, 0.065, 0.08, 0.97 },
+  sidebar  = { 0.04, 0.048, 0.06, 1 },
+  header   = { 0.072, 0.085, 0.105, 1 },
+  line     = { 0.56, 0.71, 0.91, 0.28 },
+  user     = { 0.11, 0.17, 0.25, 0.95 },
+  ai       = { 0.09, 0.105, 0.13, 0.95 },
+  accent   = { 0.56, 0.71, 0.91, 1 },
+  onAccent = { 0.04, 0.06, 0.1, 1 },
+  button   = { 0.14, 0.17, 0.21, 1 },
+  chip     = { 0.1, 0.125, 0.16, 1 },
+  input    = { 0.08, 0.095, 0.12, 1 },
+  selected = { 0.56, 0.71, 0.91, 0.16 },
+  ring     = { 0.56, 0.71, 0.91 },
+  badge    = { 0.35, 0.55, 0.82, 1 },
 }
 UI.COLORS = C
-
-local function loadPalette(p)
-  for k, v in pairs(p.colors) do
-    local t = C[k] or {}
-    t[1], t[2], t[3], t[4] = v[1], v[2], v[3], v[4] or 1
-    C[k] = t
-  end
-end
-loadPalette(ns.Personas.list.fizzi)
-
-local painted = setmetatable({}, { __mode = "k" })
 
 local DEFAULTS = { width = 860, height = 600, fontSize = 13, sidebar = true }
 local MIN_W, MIN_H = 600, 430
@@ -335,7 +349,6 @@ end
 
 local function fill(region, color)
   region:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
-  painted[region] = color
 end
 
 -- A colored texture (anchors are up to the caller: used for lines).
@@ -417,7 +430,7 @@ UI.ART = ART
 
 -- Round picture inside the gold minimap ring (proportions as LibDBIcon).
 local function ringedPortrait(parent, size)
-  local h = CreateFrame("Button", nil, parent)
+  local h = CreateFrame("Frame", nil, parent)
   h:SetSize(size, size)
   local disc = h:CreateTexture(nil, "BACKGROUND")
   disc:SetTexture(ART.disc)
@@ -427,6 +440,7 @@ local function ringedPortrait(parent, size)
   local icon = h:CreateTexture(nil, "ARTWORK")
   icon:SetSize(size * 0.64, size * 0.64)
   icon:SetPoint("CENTER")
+  UI.SetIcon(icon)
   round(h, icon)
   local ring = h:CreateTexture(nil, "OVERLAY")
   ring:SetTexture(ART.ring)
@@ -636,7 +650,6 @@ function UI:Build()
   if self.frame then return end
   local s = settings()
   makeFonts(s.fontSize)
-  loadPalette(persona())
 
   local f = newFrame("Frame", "WoWCopilotFrame", UIParent)
   f:SetSize(s.width, s.height)
@@ -679,22 +692,20 @@ function UI:Build()
   close:SetPoint("TOPRIGHT", -3, -3)
   close:SetScript("OnClick", function() f:Hide() end)
 
-  -- The assistant: round portrait with a gold ring over the corner, name and
-  -- role beside it. Click either to change assistant.
+  -- App icon: round portrait with a gold ring over the corner, title and
+  -- role beside it.
   local portrait = ringedPortrait(f, 84)
   portrait:SetPoint("TOPLEFT", -22, 20)
   portrait:SetFrameLevel((f:GetFrameLevel() or 1) + 10)
-  portrait:SetScript("OnClick", function() UI:ShowChooser() end)
-  tooltip(portrait, L.CHANGE_ASSISTANT, L.CHANGE_ASSISTANT_TIP)
-  local who = CreateFrame("Button", nil, f)
+  local who = CreateFrame("Frame", nil, f)
   who:SetPoint("TOPLEFT", 66, -26)
   who:SetSize(240, 32)
   local appName = who:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   appName:SetPoint("TOPLEFT", 0, 0)
+  appName:SetText(UI.NAME_COLOR .. L.WINDOW_TITLE .. "|r")
   local tagline = who:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   tagline:SetPoint("TOPLEFT", appName, "BOTTOMLEFT", 0, -2)
-  who:SetScript("OnClick", function() UI:ShowChooser() end)
-  tooltip(who, L.CHANGE_ASSISTANT, L.CHANGE_ASSISTANT_TIP)
+  tagline:SetText(L.ASSISTANT_ROLE)
   self.logo, self.appName, self.tagline = portrait.icon, appName, tagline
 
   -- Tools on the right of the top bar (restrained utility buttons).
@@ -723,7 +734,6 @@ function UI:Build()
   newChat:SetPoint("TOP", 0, -10)
   newChat:SetScript("OnClick", function()
     ns.Chats:New()
-    UI.choosing = false
     UI:Refresh()
     UI.input:SetFocus()
   end)
@@ -888,6 +898,7 @@ function UI:Build()
   end
   local placeholder = input:CreateFontString(nil, "OVERLAY", "GameFontDisable")
   placeholder:SetPoint("LEFT", 2, 0)
+  placeholder:SetText(L.ASSISTANT_PLACEHOLDER)
   self.placeholder = placeholder
   input:SetScript("OnTextChanged", function(self)
     placeholder:SetShown(self:GetText() == "")
@@ -943,14 +954,14 @@ function UI:Build()
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_CLOSE or 840) end
   end)
 
-  -- "Thinking" animation: animated dots and what the assistant "is doing".
+  -- "Thinking" animation: animated dots and progress phrases.
   local elapsedTotal, ticks = 0, 0
   f:SetScript("OnUpdate", function(_, elapsed)
     elapsedTotal = elapsedTotal + (elapsed or 0)
     if elapsedTotal < 0.45 then return end
     elapsedTotal = 0
     ticks = ticks + 1
-    local phrase = ns.Personas:ThinkingText(ticks)
+    local phrase = UI.ThinkingText(ticks)
     for _, b in ipairs(UI.bubbles or {}) do
       if b:IsShown() and b.pending then b.text:SetText(phrase) end
     end
@@ -964,27 +975,6 @@ function UI:Build()
   self.dot, self.channel, self.status = dot, channel, status
   self.rows, self.headings, self.bubbles = {}, {}, {}
   self:SetSidebar(s.sidebar, true)
-  self:ApplyPersona(true)
-end
-
--- Portrait, name and colors of the current assistant.
-function UI:ApplyPersona(silent)
-  if not self.frame then return end
-  local p = persona()
-  loadPalette(p)
-  for region, color in pairs(painted) do
-    region:SetColorTexture(color[1], color[2], color[3], color[4] or 1)
-  end
-  ns.Personas.SetPortrait(self.logo, p)
-  self.appName:SetText(p.nameColor .. p.name .. "|r")
-  self.tagline:SetText(p.role)
-  self.placeholder:SetText(p.placeholder)
-  if self.welcome then
-    ns.Personas.SetPortrait(self.welcome.portrait.icon, p)
-    self.welcome.online:SetText(p.nameColor .. p.online .. "|r")
-    self.welcome.sub:SetText(p.sub)
-  end
-  if not silent then self:Refresh() end
 end
 
 function UI:SetSidebar(shown, silent)
@@ -1080,7 +1070,7 @@ function UI:Row(i)
   name:SetJustifyH("LEFT")
   if name.SetWordWrap then name:SetWordWrap(false) end
   row.name = name
-  -- One line under the title: a long status ("Fizzi is typing...") is cut
+  -- One line under the title: a long status ("Thinking...") is cut
   -- with "..." instead of wrapping up over the title.
   local info = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   info:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -3)
@@ -1118,7 +1108,6 @@ function UI:Row(i)
 
   row:SetScript("OnClick", function(self)
     ns.Chats:Select(self.chatId)
-    UI.choosing = false
     UI.renameBox:Hide()
     UI.titleBtn:Show()
     if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or 856) end
@@ -1129,7 +1118,6 @@ function UI:Row(i)
 end
 
 function UI:RefreshList()
-  local p = persona()
   local chats = ns.Chats:All()
   local estH, lastG = 0, nil
   for _, c in ipairs(chats) do
@@ -1163,7 +1151,7 @@ function UI:RefreshList()
     row.name:SetText(escape(c.title))
     local pending = ns.Chats:HasPendingIn(c)
     if not row.deleteBtn.confirm then
-      row.info:SetText(pending and ("|cffffd100" .. string.format(L.IS_TYPING, p.name) .. "|r")
+      row.info:SetText(pending and ("|cffffd100" .. L.IS_TYPING .. "|r")
         or string.format("%s · %d %s", stamp(c.updated), #c.messages, #c.messages == 1 and L.MESSAGE_ONE or L.MESSAGE_MANY))
     end
     local isCurrent = c.id == ns.db.currentChat
@@ -1243,7 +1231,6 @@ end
 -- between the pieces — part of the message, not a trailer after it.
 function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel, tokens, segments)
   local b = self:Bubble(i)
-  local p = persona()
   local width = self.content:GetWidth()
   local mine = kind == "user"
   local maxText = floor(width * (mine and 0.66 or 0.78)) - 20
@@ -1309,7 +1296,7 @@ function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel,
     local texts = { textValue }
     if kind == "pending" then
       texts = {}
-      for _, phrase in ipairs(p.thinking or {}) do texts[#texts + 1] = phrase .. "..." end
+      for _, phrase in ipairs(L.ASSISTANT_THINKING or {}) do texts[#texts + 1] = phrase .. "..." end
       if #texts == 0 then texts[1] = textValue end
     end
     local function naturalWidth()
@@ -1354,10 +1341,10 @@ function UI:PlaceBubble(i, y, kind, textValue, metaValue, onAction, actionLabel,
     b.box:SetPoint("TOPRIGHT", b.face, "TOPLEFT", -6, -16)
     b.action:SetPoint("RIGHT", b.meta, "LEFT", -6, 0)
   else
-    ns.Personas.SetPortrait(b.face, p)
+    UI.SetIcon(b.face)
     b.face:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2)
     b.who:SetPoint("TOPLEFT", b.face, "TOPRIGHT", 8, 0)
-    b.who:SetText(p.nameColor .. p.name .. "|r")
+    b.who:SetText(UI.NAME_COLOR .. L.WINDOW_TITLE .. "|r")
     b.meta:SetPoint("LEFT", b.who, "RIGHT", 6, 0)
     b.box:SetPoint("TOPLEFT", b.face, "TOPRIGHT", 6, -16)
     b.action:SetPoint("LEFT", b.meta, "RIGHT", 6, 0)
@@ -1444,10 +1431,10 @@ function UI:ShowWelcome()
     local w = CreateFrame("Frame", nil, self.content)
     local portrait = ringedPortrait(w, 70)
     portrait:SetPoint("TOP", 0, -10)
-    portrait:SetScript("OnClick", function() UI:ShowChooser() end)
     w.portrait = portrait
     local online = w:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     online:SetPoint("TOP", 0, -88)
+    online:SetText(UI.NAME_COLOR .. L.ASSISTANT_ONLINE .. "|r")
     w.online = online
     local hello = w:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
     hello:SetPoint("TOP", online, "BOTTOM", 0, -8)
@@ -1455,6 +1442,7 @@ function UI:ShowWelcome()
     local sub = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     sub:SetPoint("TOP", hello, "BOTTOM", 0, -10)
     sub:SetJustifyH("CENTER")
+    sub:SetText(L.ASSISTANT_SUB)
     w.sub = sub
     -- Suggestions look like quest dialog options. Chips are made as needed
     -- (the list changes with the window the player has open).
@@ -1469,13 +1457,11 @@ function UI:ShowWelcome()
     hint:SetText(L.WELCOME_HINT)
     w.hint = hint
     self.welcome = w
-    self:ApplyPersona(true)
   end
   local w = self.welcome
-  local p = persona()
   local width = self.content:GetWidth()
   local name = UnitName and UnitName("player") or nil
-  w.hello:SetText(name and string.format(p.hello, name) or p.helloNoName)
+  w.hello:SetText(name and string.format(L.ASSISTANT_HELLO, name) or L.ASSISTANT_HELLO_NONAME)
   local cols = width > 520 and 2 or 1
   local chipW = floor((min(width, 640) - (cols - 1) * 10) / cols)
   local left = floor((width - (chipW * cols + (cols - 1) * 10)) / 2)
@@ -1511,143 +1497,16 @@ function UI:ShowWelcome()
   return top + 36 + rows * 46
 end
 
--- Assistant chooser ------------------------------------------------------------
--- Shown the first time a character opens the window, and when clicking the
--- assistant's portrait or name.
-
-function UI:ShowChooser()
-  self.choosing = true
-  self:Show()
-  self:Refresh()
-end
-
-local CARD_H = 262
-
-local function chooserCard(parent, p)
-  local card = newFrame("Frame", nil, parent)
-  panel(card, EDGE_GOLD, { 0, 0, 0, 0.55 }, 14)
-  local top = card:CreateTexture(nil, "BORDER")
-  top:SetPoint("TOPLEFT", 4, -4)
-  top:SetPoint("TOPRIGHT", -4, -4)
-  top:SetHeight(3)
-  top:SetColorTexture(p.colors.accent[1], p.colors.accent[2], p.colors.accent[3], 0.9)
-
-  local portrait = ringedPortrait(card, 76)
-  portrait:SetPoint("TOP", 0, -12)
-  ns.Personas.SetPortrait(portrait.icon, p)
-  portrait:SetScript("OnClick", function() UI:PickPersona(p.id) end)
-
-  local name = card:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-  name:SetPoint("TOP", 0, -96)
-  name:SetText(p.nameColor .. p.fullName .. "|r")
-  local role = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  role:SetPoint("TOP", name, "BOTTOM", 0, -3)
-  card.role = role
-  local pitch = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-  pitch:SetPoint("TOP", role, "BOTTOM", 0, -10)
-  pitch:SetJustifyH("CENTER")
-  if pitch.SetWordWrap then pitch:SetWordWrap(true) end
-  pitch:SetText(p.pitch)
-  card.pitch = pitch
-  local sample = card:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-  sample:SetPoint("TOP", pitch, "BOTTOM", 0, -8)
-  sample:SetJustifyH("CENTER")
-  if sample.SetWordWrap then sample:SetWordWrap(true) end
-  sample:SetText(p.sample)
-  card.sample = sample
-
-  local pick = panelButton(card, string.format(L.PICK_PERSONA, p.name), 150, 26)
-  pick:SetPoint("BOTTOM", 0, 14)
-  pick:SetScript("OnClick", function() UI:PickPersona(p.id) end)
-  card.pick = pick
-  return card
-end
-
-function UI:PickPersona(id)
-  self.choosing = false
-  ns.Personas:Set(id)
-  local p = persona()
-  if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.IG_QUEST_LIST_SELECT or 875) end
-  self:SetStatus(string.format(L.NOW_YOUR_ASSISTANT, p.nameColor .. p.name .. "|r"))
-  self:Refresh()
-  if self.input then self.input:SetFocus() end
-end
-
-function UI:LayoutChooser()
-  if not self.chooser then
-    local ch = CreateFrame("Frame", nil, self.content)
-    local title = ch:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
-    title:SetPoint("TOP", 0, -14)
-    title:SetText(L.CHOOSER_TITLE)
-    local sub = ch:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    sub:SetPoint("TOP", title, "BOTTOM", 0, -8)
-    sub:SetJustifyH("CENTER")
-    sub:SetText(L.CHOOSER_SUB)
-    ch.cards = {}
-    for i, id in ipairs(ns.Personas.ORDER) do
-      ch.cards[i] = chooserCard(ch, ns.Personas.list[id])
-      ch.cards[i].persona = ns.Personas.list[id]
-    end
-    local back = linkButton(ch, L.BACK_TO_CHAT, 120, 22, "GameFontNormal")
-    back:SetScript("OnClick", function() UI.choosing = false; UI:Refresh() end)
-    ch.back = back
-    self.chooser = ch
-  end
-  local ch = self.chooser
-  local width = self.content:GetWidth()
-  local cols = width >= 480 and 2 or 1
-  local cardW = floor((min(width, 620) - (cols - 1) * 14) / cols)
-  local left = floor((width - (cardW * cols + (cols - 1) * 14)) / 2)
-  local suggested = ns.Personas:Suggested().id
-  for i, card in ipairs(ch.cards) do
-    local col, rowN = (i - 1) % cols, floor((i - 1) / cols)
-    card:SetSize(cardW, CARD_H)
-    card:ClearAllPoints()
-    card:SetPoint("TOPLEFT", ch, "TOPLEFT", left + col * (cardW + 14), -(84 + rowN * (CARD_H + 14)))
-    card.pitch:SetWidth(cardW - 28)
-    card.sample:SetWidth(cardW - 28)
-    local p = card.persona
-    card.role:SetText(p.role .. " · " .. p.factionLabel
-      .. (p.id == suggested and ("  |cff66dd66" .. L.YOUR_FACTION .. "|r") or ""))
-  end
-  local rows = math.ceil(#ch.cards / cols)
-  local h = 84 + rows * (CARD_H + 14)
-  ch.back:ClearAllPoints()
-  ch.back:SetPoint("TOP", ch, "TOP", 0, -h)
-  ch.back:SetShown(ns.Personas:Chosen())
-  ch:ClearAllPoints()
-  ch:SetPoint("TOPLEFT")
-  ch:SetSize(width, h + 34)
-  ch:Show()
-  return h + 34
-end
-
 function UI:RefreshConversation()
   if not self.frame or not self.frame:IsShown() then return end
   local width = max(200, (self.scroll:GetWidth() or 400) - 4)
   self.content:SetWidth(width)
   local current = ns.Chats:Get(ns.db.currentChat)
 
-  -- First time on this character (or the player asked): pick an assistant.
-  if self.choosing or not ns.Personas:Chosen() then
-    self.title:SetText(L.YOUR_ASSISTANT)
-    self.deleteButton:Hide()
-    if self.welcome then self.welcome:Hide() end
-    for i = 1, #self.bubbles do self.bubbles[i]:Hide() end
-    local h = max(10, self:LayoutChooser())
-    self.content:SetHeight(h)
-    local combatPad = (ns.Combat and ns.Combat.bar and ns.Combat.bar:IsShown()) and (ns.Combat.BAR_H + 4) or 0
-    self.scrollRight = syncScrollbar(self.scroll, h, { 8, -60 }, 66 + combatPad, 28, 8)
-    self.scroll:SetVerticalScroll(0)
-    return
-  end
-  if self.chooser then self.chooser:Hide() end
-
   self.title:SetText(escape(current and current.title or ns.Chats.DEFAULT_TITLE))
   self.deleteButton:SetShown(current ~= nil and #current.messages > 0)
 
   local messages = current and current.messages or {}
-  local p = persona()
   local y, n = 8, 0
   local spent = { i = 0, c = 0, o = 0 }
   if #messages == 0 then
@@ -1660,7 +1519,7 @@ function UI:RefreshConversation()
     y = y + self:PlaceBubble(n, y, "user", e.shown and withLinks(e.shown) or escape(e.question), stamp(e.t)) + 6
     n = n + 1
     if e.status == "pending" then
-      y = y + self:PlaceBubble(n, y, "pending", ns.Personas:ThinkingText(0), nil) + 12
+      y = y + self:PlaceBubble(n, y, "pending", UI.ThinkingText(0), nil) + 12
     elseif e.status == "done" then
       local answer = e.answer
       local meta = stamp(e.t)
@@ -1673,9 +1532,7 @@ function UI:RefreshConversation()
         function() UI:ShowCopy(UI.PlainAnswer(answer)) end, L.COPY, e.tokens, segments) + 12
     else
       local errBody = escape(e.answer or L.SOMETHING_WRONG)
-      local errMsg = (p.errorIntro and p.errorIntro ~= "")
-        and (p.errorIntro .. "\n|cffffb0b0" .. errBody .. "|r")
-        or ("|cffffc2be" .. errBody .. "|r")
+      local errMsg = "|cffffc2be" .. errBody .. "|r"
       y = y + self:PlaceBubble(n, y, "error", errMsg, stamp(e.t),
         function() UI:Retry(e, current) end, L.RETRY) + 12
     end
@@ -1735,7 +1592,6 @@ end
 -- how questions travel, and whether the app is answering.
 function UI:RefreshStatusBar()
   if not self.dot then return end
-  local p = persona()
   local line = APP_LINE[ns.Live:AppState()]
   local offline = line and line[1] == "bad"
   if line then
@@ -1756,14 +1612,14 @@ function UI:RefreshStatusBar()
     end
   elseif ns.Voice and ns.Voice:Find() and not ns.Voice.broken and not ns.Live:StripOnly() then
     fill(self.dot, C.ok)
-    self.channel:SetText(p.name .. " · " .. p.statusOnline .. " · " .. L.VIA_VOICE)
+    self.channel:SetText(L.ASSISTANT_STATUS_ONLINE .. " · " .. L.VIA_VOICE)
     if self.channelBg then
       self.channelBg:SetColorTexture(0, 0, 0, 0)
       self.channelAccent:SetColorTexture(0, 0, 0, 0)
     end
   else
     fill(self.dot, C.ok)
-    self.channel:SetText(p.name .. " · " .. p.statusOnline .. " · " .. L.VIA_STRIP)
+    self.channel:SetText(L.ASSISTANT_STATUS_ONLINE .. " · " .. L.VIA_STRIP)
     if self.channelBg then
       self.channelBg:SetColorTexture(0, 0, 0, 0)
       self.channelAccent:SetColorTexture(0, 0, 0, 0)
@@ -1866,7 +1722,7 @@ end
 function UI:ShowContext()
   local ok, snap = pcall(ns.Collect.Snapshot, ns.Collect)
   local json = ok and ns.Json.Encode(snap) or (L.ERROR .. ": " .. tostring(snap))
-  self:ShowCopy(json, string.format(L.CONTEXT_TITLE, persona().name))
+  self:ShowCopy(json, L.CONTEXT_TITLE)
 end
 
 -- A game window opened or closed (vendor, auction house, trainer...): a new
